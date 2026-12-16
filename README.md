@@ -5,3 +5,110 @@ Interactieve kaart met drie routeopties voor een wandeling langs de beken van de
 - Kaart: `index.html` (één los bestand, werkt ook offline). Online via GitHub Pages: https://lauramoria.github.io/eemwandeling/
 - Alle routes en stops zijn een eerste idee en optioneel; routes zijn berekend, niet verkend.
 - Bronnen: TOP10NL, BGT en AHN via PDOK (Kadaster, CC BY 4.0); paden en wandelroutes © OpenStreetMap-bijdragers (ODbL). Bronnen per stop staan in de stopkaartjes.
+
+---
+
+# Eemwandeling – kaart, routes en stopplaatsen
+
+Alles in deze map is opnieuw te maken met open data en open-source software (Python en QGIS), zonder AI.
+Kaartlagen in RD New (EPSG:28992).
+
+## Wat zit erin
+
+| Map | Inhoud |
+|---|---|
+| `data/stopplaatsen.csv` | De stopplaatsen: id, route, volgorde, `via` (ja = de route loopt erlangs, nee = zijsprong), categorie, verhaal, RD-coördinaten, hoe de positie bepaald is, en bron. **Dit bestand bepaalt de routes**: pas het aan en draai de scripts opnieuw. |
+| `data/rwzi_namen.csv` | Namen van de rwzi's (TOP10NL geeft alleen "zuiveringsinstallatie"). |
+| `data/route_beschrijving.csv` | Per route: sterk, minder sterk, vooral invloed van (handmatige tekst). |
+| `data/water_en_mensen.csv` | Roeivereniging, kano-/bootverhuur, fietsboot (adres, bron). |
+| `scripts/` | De stappen 01 t/m 07 (zie hieronder). |
+| `output/` | GeoPackage, GeoTIFF's, GPX, CSV en het QGIS/QField-project `Eemwandeling.qgz`. |
+| `web/` | Interactieve webkaart (index.html + data). |
+
+Routecodes: **L** = Lunterse Beek (start Lunteren), **V** = Valkse Beek (start Wekerom),
+**H** = Woudenbergse Grift en Heiligenbergerbeek (start Veenendaal), **E** = gezamenlijk deel langs de Eem.
+
+## Opnieuw maken
+
+```
+pip install geopandas pyogrio shapely pyproj networkx rasterio scipy pillow requests pandas numpy
+python scripts/01_download_pdok.py   # PDOK: TOP10NL (OGC API) en AHN (WCS) -> data/raw  (5-15 min)
+python scripts/02_lagen.py           # basislagen -> work/lagen.gpkg
+python scripts/02b_osm_netwerk.py    # padennetwerk en Klompenpaden uit OpenStreetMap (zie downloads hieronder)
+python scripts/03_routes.py          # routes langs het water door de stopplaatsen -> GPX + vergelijking
+python scripts/03c_bgt_controle.py   # elke 10 m van de route getoetst aan de BGT -> soort pad per stuk
+python scripts/04_hoogte.py          # AHN opvullen, hoogte alleen in de beekdalen, lengteprofielen
+python scripts/05_geopackage.py      # alles in output/Eemwandeling_kaartlagen.gpkg
+python scripts/07_webkaart.py        # data voor de webkaart (web/)
+python scripts/08_standalone_html.py # één los HTML-bestand: output/Eemwandeling_kaart.html
+python scripts/09_document.py        # routedocument: output/Eemwandeling_routeopties.md en .docx (pandoc nodig)
+```
+
+Stap 06 maakt het QGIS-project en draait met de Python van QGIS:
+- in QGIS: *Plugins > Python-console > Editor tonen*, open `scripts/06_qgis_project.py`, *Uitvoeren*; of
+- in een terminal: `"C:\Program Files\QGIS 3.40\bin\python-qgis-ltr.bat" scripts\06_qgis_project.py`
+
+Instellingen (gebied, routevoorkeuren, breedte van de hoogtestrook) staan in `scripts/config.py`.
+
+### Downloads die niet in `01_download_pdok.py` zitten
+Met een browser (geen sleutel nodig), opslaan in `data/raw/osm/` en `data/raw/bgt/`:
+- `eem_osm_paden.json`: Overpass API (overpass-api.de), alle `highway`-lijnen binnen 1,5 km van de routes,
+  met `convert` naar id, geometrie, highway, surface, tracktype, foot, access, bicycle, name.
+- `eem_osm_wandelroutes.json`: Overpass, `relation[route=hiking][network~"lwn|rwn|nwn"](51.94,5.28,52.33,5.78); out geom;`.
+  Klompenpaden zijn herkenbaar aan `operator = Klompenpaden (...)`. De Klompenpaden-website zelf biedt geen GPX.
+- `eem_bgt_wegdeel.json`: PDOK OGC API BGT, collectie `wegdeel`, in tegels van 0,006 graad langs de routes;
+  alleen objecten zonder `eind_registratie`.
+
+### Hoe de route wordt berekend
+Het netwerk is OpenStreetMap (`NETWERK` in config.py; `"wegen"` gebruikt TOP10NL). OSM heeft veel meer kleine
+paden dan TOP10NL (de topografische kaart van het Kadaster, 1:10.000). De BGT (Basisregistratie Grootschalige
+Topografie) is nog nauwkeuriger, maar bestaat uit vlakken in plaats van lijnen, zodat je er niet direct over kunt
+routeren; daarom wordt elke berekende route achteraf elke 10 m aan de BGT getoetst (stap 03c).
+Elk stukje pad kost
+`lengte × padfactor × wandelroutefactor × (1 + trek × min(afstand tot het water / 60 m, 12))`.
+Twee profielen (config `PROFIELEN`): *dicht bij het water* en *zo veel mogelijk onverhard*. Gemarkeerde
+wandelroutes (Klompenpaden, streekpaden) krijgen korting (factor 0,85 resp. 0,75). De route loopt in volgorde
+langs alle stops met `via = ja`.
+
+## Interactief delen zonder artifact
+
+- **Eén HTML-bestand** (`output/Eemwandeling_kaart.html`, ca. 2,5 MB): kaart, data, hoogtekaart en Leaflet zitten erin.
+  Dubbelklikken opent het in de browser, ook zonder internet. Delen per mail, Teams, OneDrive/SharePoint of USB-stick.
+  Let op: SharePoint en Teams tonen HTML vaak niet in de browser maar laten het downloaden; daarna gewoon openen.
+- **Als website**: zet de map `web/` (of alleen `Eemwandeling_kaart.html`) op een webserver, bijvoorbeeld GitHub Pages
+  of de website van een van de partners. Dan is er één link voor iedereen. Openbaar = iedereen kan het zien: er staan
+  geen persoonsgegevens in, maar laat de inhoud eerst controleren.
+- **Zelf in QGIS**: de plugin *qgis2web* zet het QGIS-project om naar een interactieve webkaart (Leaflet/OpenLayers),
+  zonder programmeren.
+- **Onderweg met aantekeningen**: QField (zie hieronder).
+
+## Op de telefoon, met aantekeningen (QField)
+
+1. Installeer **QField** (gratis, open source; Android/iOS).
+2. Kopieer de hele map `output/` naar de telefoon (kabel, of via QFieldCloud met de QFieldSync-plugin in QGIS).
+3. Open `Eemwandeling.qgz` in QField.
+4. Laag **Aantekeningen (bewerkbaar)**: punt toevoegen met titel, notitie, categorie en foto. Datum wordt automatisch ingevuld.
+5. De achtergrondkaart (BRT Achtergrondkaart van PDOK) heeft internet nodig. Zonder bereik: zet de laag
+   *Wegen en paden (OpenStreetMap, offline)* aan.
+6. Terug op kantoor: de aantekeningen staan in `Eemwandeling_kaartlagen.gpkg`, laag `aantekeningen`.
+
+Alleen navigeren kan ook met elke wandelapp die GPX leest (bijv. OsmAnd, Organic Maps): gebruik `output/*.gpx`.
+
+## Bronnen en licenties
+- BRT TOP10NL, BGT en BRT Achtergrondkaart: Kadaster en bronhouders via PDOK, CC BY 4.0.
+- Paden en wandelroutes: © OpenStreetMap-bijdragers, ODbL.
+- Letters webkaart: Cormorant Garamond, SIL Open Font License (`web/lib/fonts`).
+- Landschapsnamen (Gelderse Vallei, Eemland, ...): handmatig geplaatst, `data/landschapsnamen.csv`.
+- AHN: Rijkswaterstaat/Het Waterschapshuis via PDOK, CC0.
+- Teksten en bronnen per stop: zie `data/stopplaatsen.csv`.
+
+## Kanttekeningen
+- Routes zijn berekend, niet verkend: toegankelijkheid, afsluitingen en oversteken in het veld controleren.
+- Posities met "bij benadering" zijn niet ter plekke gecontroleerd.
+- Klompenpaden komen uit OpenStreetMap (door vrijwilligers ingetekend); de officiële route kan afwijken of
+  tijdelijk verlegd zijn (bijv. broedseizoen). Kijk in de Klompenpaden-app voor de actuele route.
+- In OSM ontbreekt bij veel paden de verharding; de BGT-toets (laag *Route volgens BGT*) laat zien wat de BGT zegt.
+  Gele stukken staan niet als pad in de BGT: daar vooral in het veld kijken of het pad bestaat en open is.
+- Werkversie, gemaakt met hulp van AI; laat inhoud en routes nakijken voordat je ze extern deelt.
+- Stap 01 is opgebouwd uit dezelfde PDOK-verzoeken waarmee de data voor deze versie is opgehaald, maar het script zelf is
+  nog niet in deze vorm gedraaid. Stap 02 t/m 09 zijn wel gedraaid (06 met QGIS 3.40).

@@ -1,0 +1,5 @@
+data/raw/
+work/
+output/
+__pycache__/
+*.aux.xml
