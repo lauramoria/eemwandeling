@@ -149,6 +149,15 @@ if (has_columns(routes, "route_beschrijving.csv",
         "route_beschrijving.csv: unknown route", routes$route)
 }
 
+bronnen <- read_table("bronnen.csv")
+if (has_columns(bronnen, "bronnen.csv", c("id", "titel", "stops"))) {
+  check(!duplicated(bronnen$id), "bronnen.csv: duplicate id", bronnen$id)
+  check(filled(bronnen$titel), "bronnen.csv: empty titel", bronnen$id)
+  bron_stops <- unlist(strsplit(bronnen$stops[filled(bronnen$stops)], ";"))
+  check(bron_stops %in% stops$id,
+        "bronnen.csv: stop id in 'stops' does not exist", bron_stops)
+}
+
 # Web map data matches the tables -------------------------------------------
 
 web_file <- file.path("web", "data.json")

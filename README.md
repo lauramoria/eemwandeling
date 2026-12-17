@@ -20,7 +20,7 @@ Kaartlagen in RD New (EPSG:28992).
 | `data/stopplaatsen.csv` | De stopplaatsen: id, route, volgorde, `via` (ja = de route loopt erlangs, nee = zijsprong), categorie, verhaal, RD-coördinaten, hoe de positie bepaald is, en bron. **Dit bestand bepaalt de routes**: pas het aan en draai de scripts opnieuw. |
 | `data/rwzi_namen.csv` | Namen van de rwzi's (TOP10NL geeft alleen "zuiveringsinstallatie"). |
 | `data/route_beschrijving.csv` | Per route: waarom deze route en waarom niet (kolommen `sterk` en `minder`, handmatige tekst). |
-| `data/bronnen.csv` | Openbare bronnen voor nutriënten, waterkwaliteit en natuur: titel, uitgever, jaar, periode, link, bij welke stops, wat is gebruikt en hoe het is bewerkt. Op de kaart als laag *Bronnen nutriënten en natuur* (standaard uit). |
+| `data/bronnen.csv` | Alle bronnen van kaart en stopteksten (42), per onderwerp: titel, uitgever, jaar, link, bij welke stops of kaartlaag gebruikt, en bij de nutriënten- en natuurrapporten wat is overgenomen en hoe het is bewerkt. Op de kaart als laag *Bronnen per stop* (standaard uit) en als sectie *Bronnen*. |
 | `data/water_en_mensen.csv` | Roeivereniging, kano-/bootverhuur, fietsboot (adres, bron). |
 | `scripts/` | De stappen 01 t/m 10 (zie hieronder). |
 | `R/` | R-functies voor het relatieve hoogtemodel (stap 10). |

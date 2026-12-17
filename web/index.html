@@ -25,6 +25,7 @@ header{padding:20px 20px 12px;max-width:1240px;margin:auto}
 header h1{font-weight:300;font-size:clamp(28px,4.6vw,48px)}header h1 b{font-weight:600}
 header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 .pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+@media (min-width:1100px) and (min-aspect-ratio:4/3){.top{display:grid;grid-template-columns:clamp(340px,26vw,460px) 1fr;height:100vh;border-bottom:1px solid var(--line)}.top header{margin:0;max-width:none;overflow-y:auto;padding:20px 20px 16px 24px}.top header h1{font-size:clamp(26px,2.2vw,36px)}.top #map{height:100vh;min-height:0;border-block:0;border-left:1px solid var(--line)}}
 .pick button{font:600 15px Inter,sans-serif;border:2px solid var(--c);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 16px;min-height:44px;cursor:pointer;display:flex;gap:8px;align-items:center}
 .pick .sep{flex-basis:100%;height:0}.pick button.pf{font-weight:500;font-size:14px;min-height:40px;padding:7px 14px}
 .pick button i{width:14px;height:14px;border-radius:50%;background:var(--c)}
@@ -45,7 +46,9 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 .nm{background:none;border:0;box-shadow:none;color:#3a3530;font:600 13px Cormorant,Georgia,serif;letter-spacing:.06em;text-shadow:0 0 3px #fffdf6,0 0 3px #fffdf6,0 0 2px #fffdf6;padding:0}.nm::before{display:none}.nm.big{font-size:15px;font-variant:small-caps;letter-spacing:.14em;color:#1f1b17}.nm.it{font-style:italic;font-weight:500;color:#5a4a2a;letter-spacing:.1em}
 .wm{background:#00b4d8;border:2px solid #03045e;transform:rotate(45deg);width:14px!important;height:14px!important}
 .ck{width:0!important;height:0!important;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:14px solid #ff006e;background:none}.ck.w{border-bottom-color:#fb8500}.ck.s{border-bottom-color:#e0a800}
+.src{font-size:12.5px;color:var(--mute);margin-top:8px;line-height:1.4}.src b{color:var(--ink);font-weight:600}.src ul{margin:2px 0 0;padding-left:16px}.src li{margin:1px 0}
 .bn{background:#fff;border:2px solid #5a3e85;border-radius:50%;display:grid;place-items:center;font:700 10px Inter,sans-serif;color:#5a3e85;width:18px!important;height:18px!important}
+.bsh{font:600 19px Inter,sans-serif;margin:22px 0 10px}
 .bsrc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px}.bsrc h3{font:600 16px Inter,sans-serif;margin:0 0 4px}.bsrc p{margin:4px 0;font-size:14px}.bsrc .m{color:var(--mute);font-size:13px}
 .bg{background:#d4a017;border:2px solid #1b2329;border-radius:3px;width:12px!important;height:12px!important}
 .dl{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}.dl button{font:600 14px Inter,sans-serif;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;min-height:40px;cursor:pointer}
@@ -62,6 +65,7 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 .leaflet-control-layers-toggle{background-image:none!important;width:auto!important;height:auto!important;padding:6px 10px;font:600 13px Inter,sans-serif;color:#1b2329;text-decoration:none}
 .leaflet-control-layers-toggle::after{content:"Lagen"}
 </style>
+<div class="top">
 <header>
 <h1>Eemwandeling: <b>drie routeopties van beek naar Eemmeer</b></h1>
 <p>Kies een route. Op de kaart zie je voetpaden, fietspaden en onverharde paden rond de routes, het hoogteverschil (van de Veluwe en de Utrechtse Heuvelrug naar de lage polders bij het Eemmeer), en stopplaatsen over beekherstel, geschiedenis, verhalen en waterdiertjes. Tik op een stop voor het verhaal.</p>
@@ -70,6 +74,7 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 <div class="pick" id="pick" role="group" aria-label="Kies een route"></div>
 </header>
 <div id="map" role="region" aria-label="Wandelkaart"></div>
+</div>
 
 <style>
 .wrap{max-width:1240px;margin:auto;padding:24px 20px}
@@ -125,9 +130,9 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 </section>
 
 <section class="wrap">
-<h2>Bronnen nutriënten en natuur</h2>
-<p>Welke openbare rapporten de stopteksten over nutriënten, waterkwaliteit en natuur gebruiken, wat eruit is overgenomen en wat er is herberekend. De twee WEnR-rapporten verschillen in periode, gebiedsindeling en definitie van historische bemesting: hun cijfers zijn niet één op één te combineren. Op de kaart: laag 'Bronnen nutriënten en natuur' (standaard uit).</p>
-<div class="bsrc" id="bsrc"></div>
+<h2>Bronnen</h2>
+<p>Alle bronnen van de kaart en de stopteksten, per onderwerp, met de stops waar ze gebruikt worden. Bij de rapporten over nutriënten en natuur staat ook wat eruit is overgenomen en wat er is herberekend. De twee WEnR-rapporten verschillen in periode, gebiedsindeling en definitie van historische bemesting: hun cijfers zijn niet één op één te combineren. Op de kaart: laag 'Bronnen per stop' (standaard uit).</p>
+<div id="bsrc"></div>
 </section>
 
 <style>
@@ -152,6 +157,8 @@ const RS={L:'start Lunteren',V:'start Wekerom',H:'start Veenendaal'};
 const CC={water_en_wijk:['#c77dff','Water en de stad (optioneel)'],beekherstel:['#2a9d8f','Beekherstel'],geschiedenis:['#b07a4a','Geschiedenis van het water'],waterdiertjes:['#5aa9e6','Waterdiertjes zoeken'],verhalen:['#e9a03b','Verhalen van mensen'],ontmoeten:['#f4d35e','Samenkomen bij het water'],beek:['#9ec9f0','De beek zelf'],waterkwaliteit:['#9a9a9a','Waterkwaliteit (rwzi)']};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nl=v=>String(v).replace('.',',');
+const cap=t=>t?t.charAt(0).toUpperCase()+t.slice(1):t;
+const srcBlock=p=>'<div class="src"><div><b>Locatie bepaald:</b> '+esc(cap(p.positie))+'</div><div><b>Bron:</b></div><ul>'+String(p.bron||'').split(';').map(x=>x.trim()).filter(Boolean).map(x=>'<li>'+esc(cap(x))+'</li>').join('')+'</ul></div>';
 let D,map,sel='L',selP='water',routeLayers={},stopMarkers={};
 const PN={water:'dicht bij het water',onverhard:'zo veel mogelijk onverhard'};
 async function boot(){
@@ -159,7 +166,7 @@ async function boot(){
  D=E?E.data:await fetch('data.json').then(r=>r.json());
  const b=L.latLngBounds(D.bounds);
  window._m=map=L.map('map',{preferCanvas:true,zoomSnap:0.25,minZoom:9,maxZoom:17,maxBounds:b.pad(0.35),maxBoundsViscosity:0.9});
- map.attributionControl.setPrefix(false).addAttribution('TOP10NL, BGT, AHN © Kadaster/PDOK (CC BY 4.0) · paden © OpenStreetMap (ODbL)');
+ map.attributionControl.setPrefix(false).addAttribution('TOP10NL © Kadaster (CC BY 4.0), BGT en AHN (CC0) via PDOK · paden © OpenStreetMap-bijdragers (ODbL)');
  const reliefUrl=E?E.relief:URL.createObjectURL(await fetch('relief.webp').then(r=>r.blob()));
  const relief=L.imageOverlay(reliefUrl,D.bounds,{opacity:1}).addTo(map);
  const remInfo=E?E.rem:await fetch('rem.json').then(r=>r.ok?r.json():null).catch(()=>null);
@@ -175,7 +182,7 @@ async function boot(){
  for(const [n,t,la,lo] of D.namen){const k=t==='woonkern'?'big':(t==='polder'||t==='heuvel, berg'||t==='heidegebied'||t==='deelkern')?'mid':'small';
   NG[k].addLayer(L.tooltip({permanent:true,direction:'center',className:'nm '+k+(t==='polder'||t==='heuvel, berg'||t==='heidegebied'?' it':''),interactive:false}).setLatLng([la,lo]).setContent(esc(n)))}
  const zn=()=>{const z=map.getZoom();for(const [k,minz] of [['big',9],['mid',11.5],['small',13]]){if(z>=minz)NG[k].addTo(map);else map.removeLayer(NG[k])}};map.on('zoomend',zn);zn();
- const wm=L.geoJSON(D.watermensen,{pointToLayer:(f,ll)=>L.marker(ll,{icon:L.divIcon({className:'wm',iconSize:[14,14]}),title:f.properties.naam}).bindPopup('<b>'+esc(f.properties.naam)+'</b><br>'+esc(f.properties.toelichting)+'<br><small>'+esc(f.properties.adres)+' · bron: '+esc(f.properties.bron)+'</small>')}).addTo(map);
+ const wm=L.geoJSON(D.watermensen,{pointToLayer:(f,ll)=>L.marker(ll,{icon:L.divIcon({className:'wm',iconSize:[14,14]}),title:f.properties.naam}).bindPopup('<b>'+esc(f.properties.naam)+'</b><br>'+esc(f.properties.toelichting)+'<br><small>'+esc(f.properties.adres)+' · Bron: '+esc(f.properties.bron)+'</small>')}).addTo(map);
  window._chk=L.layerGroup().addTo(map);
  const kern=L.layerGroup([L.geoJSON(D.kern_v,{style:{color:'#1f6fb4',weight:1,fillColor:'#1f6fb4',fillOpacity:.9},interactive:false}),L.geoJSON(D.kern_l,{style:{color:'#1f6fb4',weight:2.4},interactive:false})]).addTo(map);
  const labels=L.layerGroup().addTo(map);const lr=L.svg({padding:.5});let bkid=0;const bks=[];
@@ -192,7 +199,9 @@ async function boot(){
  const BR=D.bronnen||[];
  const brHtml=b=>'<b>'+(b.url?'<a href="'+esc(b.url)+'" target="_blank" rel="noopener">'+esc(b.titel)+'</a>':esc(b.titel))+'</b><br><small>'+esc(b.uitgever)+(b.jaar?', '+esc(b.jaar):'')+(b.periode?' · cijfers '+esc(b.periode):'')+'</small>'+(b.wat_gebruikt?'<br><i>Gebruikt:</i> '+esc(b.wat_gebruikt):'')+(b.bewerking?'<br><i>Bewerking:</i> '+esc(b.bewerking):'');
  const bronL=L.layerGroup(D.stops.features.filter(f=>BR.some(b=>(b.stops||'').split(';').includes(f.properties.id))).map(f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:L.divIcon({className:'bn',html:'B',iconSize:[18,18],iconAnchor:[-8,22]}),title:'Bronnen bij '+f.properties.id}).bindPopup('<b>Bronnen bij '+esc(f.properties.id)+' '+esc(f.properties.naam)+'</b><hr>'+BR.filter(b=>(b.stops||'').split(';').includes(f.properties.id)).map(brHtml).join('<hr>'),{maxWidth:360})));
- document.getElementById('bsrc').innerHTML=BR.map(b=>'<div><h3>'+(b.url?'<a href="'+esc(b.url)+'" target="_blank" rel="noopener">'+esc(b.titel)+'</a>':esc(b.titel))+'</h3><p class="m">'+esc(b.uitgever)+(b.jaar?', '+esc(b.jaar):'')+(b.periode?' · cijfers '+esc(b.periode):'')+' · stops '+esc((b.stops||'').split(';').join(', '))+'</p>'+(b.wat_gebruikt?'<p><b>Gebruikt:</b> '+esc(b.wat_gebruikt)+'</p>':'')+(b.bewerking?'<p><b>Bewerking:</b> '+esc(b.bewerking)+'</p>':'')+'</div>').join('');
+ const used=b=>(b.stops?' · stops '+esc(b.stops.split(';').join(', ')):'')+(b.kaartlaag?' · kaart: '+esc(b.kaartlaag):'')+(!b.stops&&!b.kaartlaag?' · niet bij een stop':'');
+ const card=b=>'<div><h3>'+(b.url?'<a href="'+esc(b.url)+'" target="_blank" rel="noopener">'+esc(b.titel)+'</a>':esc(b.titel))+'</h3><p class="m">'+esc(b.uitgever)+(b.jaar?', '+esc(b.jaar):'')+(b.periode?' · cijfers '+esc(b.periode):'')+used(b)+'</p>'+(b.wat_gebruikt?'<p><b>Gebruikt:</b> '+esc(b.wat_gebruikt)+'</p>':'')+(b.bewerking?'<p><b>Bewerking:</b> '+esc(b.bewerking)+'</p>':'')+'</div>';
+ document.getElementById('bsrc').innerHTML=[...new Set(BR.map(b=>b.onderwerp))].map(o=>'<h3 class="bsh">'+esc(cap(o))+'</h3><div class="bsrc">'+BR.filter(b=>b.onderwerp===o).map(card).join('')+'</div>').join('');
  const rw=L.geoJSON(D.rwzi,{pointToLayer:(f,ll)=>L.marker(ll,{icon:L.divIcon({className:'rw'+(f.properties.eem_systeem?'':' out'),iconSize:[13,13]}),title:f.properties.naam}).bindPopup('<b>'+esc(f.properties.naam)+'</b><br>'+esc(f.properties.toelichting))}).addTo(map);
  const st=L.layerGroup().addTo(map);
  for(const f of D.stops.features){const p=f.properties,c=(CC[p.categorie]||['#ccc'])[0];
@@ -200,10 +209,10 @@ async function boot(){
    .bindPopup(()=>{const k=D.stopkm.find(x=>x.id===p.id&&x.route===sel&&x.profiel===selP);
     return `<div class="pp"><div class="pc" style="color:${c}">${esc((CC[p.categorie]||['',''])[1])}${k?' · km '+nl(k.km_langs_route):''}</div><b>${esc(p.id+' '+p.naam)}</b><p>${esc(p.verhaal)}</p>`+
      (p.goed?`<div class="inv"><span>Wat helpt het water hier:</span> ${esc(p.goed)}</div>`:'')+(p.speelt?`<div class="inv sp"><span>Wat speelt hier:</span> ${esc(p.speelt)}</div>`:'')+
-     (p.let_op?`<div class="lo">Let op: ${esc(p.let_op)}</div>`:'')+`<small>${esc(p.positie)}. Bron: ${esc(p.bron)}</small></div>`},{maxWidth:320,minWidth:240,autoPanPadding:[20,20]});
+     (p.let_op?`<div class="lo">Let op: ${esc(p.let_op)}</div>`:'')+srcBlock(p)+`</div>`},{maxWidth:320,minWidth:240,autoPanPadding:[20,20]});
   m.on('add',()=>{const e=m.getElement();if(e)e.style.background=c});
   stopMarkers[p.id]=m;st.addLayer(m)}
- L.control.layers(null,{'Te controleren':window._chk,'Route volgens BGT':window._bgtL,'Bronnen nutriënten en natuur':bronL,'Klompenpaden en streekpaden':wroutes,'Water en mensen':wm,'Hoofdwegen':hoofd,'Spoor':spoor,'Hoogte (AHN)':relief,...(remL?{'Hoogte t.o.v. de Eem (REM)':remL}:{}),'Beken Eem-systeem':kern,'Namen beken':labels,'Landschapsnamen':land,'Wegen':wegen,'Paden':paden,'Overig water':water,'Rwzi':rw,'Stopplaatsen':st},{collapsed:true}).addTo(map);
+ L.control.layers(null,{'Te controleren':window._chk,'Route volgens BGT':window._bgtL,'Bronnen per stop':bronL,'Klompenpaden en streekpaden':wroutes,'Water en mensen':wm,'Hoofdwegen':hoofd,'Spoor':spoor,'Hoogte (AHN)':relief,...(remL?{'Hoogte t.o.v. de Eem (REM)':remL}:{}),'Beken Eem-systeem':kern,'Namen beken':labels,'Landschapsnamen':land,'Wegen':wegen,'Paden':paden,'Overig water':water,'Rwzi':rw,'Stopplaatsen':st},{collapsed:true}).addTo(map);
  const lg=L.control({position:'bottomleft'});
  lg.onAdd=()=>{const d=L.DomUtil.create('div','legend');d.innerHTML='<b>Hoogte maaiveld (m NAP)</b><div class="ramp"></div><div class="rampl"><span>−4</span><span>0</span><span>5</span><span>10</span><span>15+</span></div>'+
   '<div class="k"><i style="background:#8fc31f;opacity:.55;height:4px;border-radius:2px"></i>Klompenpad</div><div class="k"><i style="background:#e08a2c;opacity:.45;height:3px;border-radius:2px"></i>streekpad / LAW-route</div>'+
@@ -289,7 +298,7 @@ function stops(){
  document.getElementById('stops').innerHTML=list.map(f=>{const p=f.properties,k=by[p.id],c=(CC[p.categorie]||['#ccc','?']);
   return `<article class="stop" tabindex="0" data-id="${esc(p.id)}" style="--c:${RC[sel]}"><h3><em style="background:${c[0]}">${esc(p.id)}</em>${esc(p.naam)}</h3>
   <div class="m">km ${nl(k.km_langs_route)} · ${esc(c[1])}${k.afstand_tot_route_m>200?' · zijsprong ±'+Math.round(k.afstand_tot_route_m/100)*100+' m':''}</div>
-  <p>${esc(p.verhaal)}</p>${p.goed?`<div class="inv"><span>Wat helpt het water hier:</span> ${esc(p.goed)}</div>`:''}${p.speelt?`<div class="inv sp"><span>Wat speelt hier:</span> ${esc(p.speelt)}</div>`:''}<small>${esc(p.positie)}. Bron: ${esc(p.bron)}</small></article>`}).join('');
+  <p>${esc(p.verhaal)}</p>${p.goed?`<div class="inv"><span>Wat helpt het water hier:</span> ${esc(p.goed)}</div>`:''}${p.speelt?`<div class="inv sp"><span>Wat speelt hier:</span> ${esc(p.speelt)}</div>`:''}${srcBlock(p)}</article>`}).join('');
 }
 document.getElementById('stops').addEventListener('click',e=>go(e));
 document.getElementById('stops').addEventListener('keydown',e=>{if(e.key==='Enter')go(e)});
