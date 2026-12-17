@@ -15,6 +15,13 @@ test_that("rem_palette puts the river level on white", {
   expect_false(identical(cols[1], rem_palette(c(-4, 4), 1, "blauw", 100)[1]))
 })
 
+test_that("the onder-boven style is blue below and brown above the river level", {
+  cols <- grDevices::col2rgb(rem_palette(c(-4, 4), 1, "onder-boven", 100))
+  expect_gt(cols["blue", 10], cols["red", 10])
+  expect_gt(cols["red", 90], cols["blue", 90])
+  expect_true(all(cols[, 50:51] > 230))
+})
+
 test_that("idw_surface reproduces a constant level and stays within the data range", {
   template <- terra::rast(terra::ext(0, 1000, 0, 1000), resolution = 10, crs = "EPSG:28992")
   pts <- sf::st_as_sf(data.frame(x = c(100, 900, 500), y = c(100, 100, 900), z = -0.4),

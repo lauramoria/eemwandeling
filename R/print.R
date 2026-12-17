@@ -34,6 +34,7 @@ print_themes <- function() {
   list(
     ahn = c(light, title = "AHN: hoogte boven NAP", legend = "hoogte maaiveld (m NAP)"),
     rem = c(dark, title = "REM: hoogte ten opzichte van het water", legend = rem_legend),
+    rem_bruin = c(light, title = "REM: blauw laag, bruin hoog", legend = rem_legend),
     rem_ahn = c(light, title = "REM in de kleuren van de AHN", legend = rem_legend),
     patroon = c(dark, title = "Patroon: kleine hoogteverschillen", legend = "hoogte ten opzichte van de omgeving, straal 250 m (m)"),
     schrijfkaart = list(
@@ -110,7 +111,7 @@ print_background <- function(name, dtm, rem, bb, res, water = "#1f6fb4") {
     cols <- rem_palette(range, gamma, "patroon", n)
   } else {
     v <- prep(rem)
-    cols <- rem_palette(range, gamma, if (name == "rem") "boven-onder" else "ahn", n)
+    cols <- rem_palette(range, gamma, switch(name, rem = "boven-onder", rem_bruin = "onder-boven", "ahn"), n)
   }
   lim <- signed_stretch(range, gamma)
   x <- signed_stretch(pmin(pmax(terra::values(v, mat = FALSE), range[1]), range[2]), gamma)
@@ -807,7 +808,7 @@ walking_sheet <- function(file, w, i, cfg) {
 #' @param codes Route codes for the walking map.
 #' @param background Backgrounds of the poster; one file for each.
 #' @return Paths of the files, invisibly.
-step_print <- function(cfg = eem_config(), what = c("vergelijking", "wandelkaart", "a0"), codes = c("V", "L", "H"), background = c("rem", "schrijfkaart")) {
+step_print <- function(cfg = eem_config(), what = c("vergelijking", "wandelkaart", "a0"), codes = c("V", "L", "H"), background = c("rem", "rem_bruin", "schrijfkaart")) {
   dtm_file <- file.path(cfg$raw, "ahn_5m", "ahn_dtm_5m_filled.tif")
   rem_file <- file.path(cfg$out, "rem", "eemsysteem_rem_5m.tif")
   if (!all(file.exists(dtm_file, rem_file))) {
