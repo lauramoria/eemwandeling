@@ -340,6 +340,7 @@ step_webmap <- function(cfg = eem_config()) {
     routes = geojson_list(routes, 4, c("route", "profiel", "naam", "km")),
     stops = geojson_list(stops, 1, c("id", "naam", "categorie", "verhaal", "goed", "speelt", "let_op", "routes", "positie", "bron")),
     stopkm = records(st_drop_geometry(stops_route)[c("id", "route", "profiel", "km_langs_route", "afstand_tot_route_m")]),
+    dagen = records(read_days(cfg, stops_route)[c("route", "profiel", "naam", "dag", "van", "tot", "van_naam", "tot_naam", "km_van", "km_tot", "km")]),
     rwzi = geojson_list(rd("rwzi"), 1, c("naam", "eem_systeem", "toelichting")),
     kern_l = geojson_list(kern, 6, "naam"),
     kern_v = geojson_list(rd("eem_systeem_vlak"), 6, "naam"),

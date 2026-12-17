@@ -46,6 +46,7 @@ De twee WEnR-rapporten verschillen in periode, gebiedsindeling en definitie van 
 | `rwzi_namen.csv` | Namen van 7 rwzi's, gekoppeld op ligging binnen 1,5 km. |
 | `route_beschrijving.csv` | Per route: waarom deze route en waarom niet. |
 | `water_en_mensen.csv` | Roeivereniging, kano- en supverhuur, fietsboot. |
+| `dagindeling.csv` | Kortere starts en dagen van stop tot stop; eigen voorstel, nog niet verkend. |
 | `landschapsnamen.csv` | 7 landschapsnamen, met de hand geplaatst. |
 
 Er staan geen persoonsgegevens of klantdata in.
