@@ -1,7 +1,8 @@
-# Loads the packages and all helper files of the pipeline. Every step script
-# starts with:
-#   source(file.path(<repo root>, "R", "load.R"))
-# (see the top of scripts/01_download_pdok.R for the snippet that finds the root).
+# Loads the packages and all helper files of the pipeline. To try one function
+# in an R session, with the repository as working directory:
+#   source("R/load.R")
+#   step_print(eem_config(), "wandelkaart", codes = "L")
+# To run a step: Rscript scripts/run_pipeline.R 06
 
 suppressPackageStartupMessages({
   library(sf)

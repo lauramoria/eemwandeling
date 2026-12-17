@@ -39,30 +39,15 @@ bb <- sf::st_bbox(sf::st_buffer(waters, 2000))
 bbox_rd <- unname(c(floor(bb[1:2] / 1000) * 1000, ceiling(bb[3:4] / 1000) * 1000))
 message("Frame (RD): ", paste(bbox_rd, collapse = ", "))
 
-rem_file <- file.path(out_dir, "eemsysteem_rem_5m.tif")
-dtm_file <- file.path(raw_dir, "ahn_dtm_5m_filled.tif")
-
-pts_file <- file.path(out_dir, "eemsysteem_waterpeilpunten.gpkg")
-
-if (file.exists(dtm_file) && file.exists(pts_file)) {
-  # Re-use the terrain and the water level points; delete them to recompute
-  dtm_filled <- terra::rast(dtm_file)
-  level_pts <- thin_points(sf::st_read(pts_file, quiet = TRUE), 100)
-} else {
-  dtm <- ahn_dtm(bbox_rd, res = res, tile_m = 10000, dir = raw_dir)
-  dtm <- terra::crop(dtm, terra::ext(bbox_rd[1], bbox_rd[3], bbox_rd[2], bbox_rd[4]))
-  level_pts <- river_level_points(dtm, waters, spacing = 100, bank_width = 15, fast = TRUE)
-  dtm_filled <- fill_gaps(dtm, passes = 3)
-  rm(dtm)
-  terra::writeRaster(dtm_filled, dtm_file, overwrite = TRUE, gdal = c("COMPRESS=DEFLATE", "PREDICTOR=3"))
-  sf::st_write(level_pts, pts_file, delete_dsn = TRUE, quiet = TRUE)
-}
-message("Water level points: ", nrow(level_pts),
-        " (z ", paste(round(range(level_pts$z), 2), collapse = " to "), " m NAP)")
-level <- idw_surface(level_pts, dtm_filled, k = 128, power = 1.5, coarse_res = 100)
-rem <- relative_elevation(dtm_filled, level)
-rm(level)
-terra::writeRaster(rem, rem_file, overwrite = TRUE, gdal = c("COMPRESS=DEFLATE", "PREDICTOR=3"))
+model <- make_rem(
+  bbox_rd, waters,
+  dtm_file = file.path(raw_dir, "ahn_dtm_5m_filled.tif"),
+  pts_file = file.path(out_dir, "eemsysteem_waterpeilpunten.gpkg"),
+  rem_file = file.path(out_dir, "eemsysteem_rem_5m.tif"),
+  res = res, tile_m = 10000, spacing = 100, passes = 3, coarse_res = 100, bank_width = 15, fast = TRUE
+)
+dtm_filled <- model$dtm
+rem <- model$rem
 
 sources <- "Bronnen: AHN4 dtm 0,5 m via PDOK, herbemonsterd naar 5 m (CC0); TOP10NL waterdelen, Kadaster (CC BY 4.0)."
 title <- "De Eem en haar beken"

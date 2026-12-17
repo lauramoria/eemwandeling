@@ -243,6 +243,47 @@ fill_gaps <- function(r, passes = 4) {
   r
 }
 
+#' Terrain and relative elevation model of an area
+#'
+#' Downloads the terrain, samples the water level along the river, fills the
+#' gaps and subtracts the interpolated water level. The filled terrain and the
+#' water level points are re-used when both files exist; delete them to
+#' compute them again.
+#'
+#' @param bbox_rd Frame `c(xmin, ymin, xmax, ymax)` in RD New metres.
+#' @param river `sf` polygons and/or lines of the river and brooks.
+#' @param dtm_file,pts_file,rem_file Files for the filled terrain, the water
+#'   level points and the result. Downloaded tiles go next to `dtm_file`.
+#' @param res Cell size (m).
+#' @param tile_m Tile size of the download (m).
+#' @param spacing Distance between the water level points (m).
+#' @param passes Passes of [fill_gaps()].
+#' @param coarse_res Cell size for the interpolation of the water level (m).
+#' @param ... Passed to [river_level_points()].
+#' @return A list with the `SpatRaster`s `dtm` (filled) and `rem`.
+#' @export
+make_rem <- function(bbox_rd, river, dtm_file, pts_file, rem_file, res, tile_m = 5000, spacing = 50,
+                     passes = 4, coarse_res = 50, ...) {
+  tif <- c("COMPRESS=DEFLATE", "PREDICTOR=3")
+  if (file.exists(dtm_file) && file.exists(pts_file)) {
+    filled <- terra::rast(dtm_file)
+    level_pts <- thin_points(sf::st_read(pts_file, quiet = TRUE), spacing)
+  } else {
+    dtm <- ahn_dtm(bbox_rd, res = res, tile_m = tile_m, dir = dirname(dtm_file))
+    dtm <- terra::crop(dtm, terra::ext(bbox_rd[1], bbox_rd[3], bbox_rd[2], bbox_rd[4]))
+    level_pts <- river_level_points(dtm, river, spacing = spacing, ...)
+    filled <- fill_gaps(dtm, passes = passes)
+    terra::writeRaster(filled, dtm_file, overwrite = TRUE, gdal = tif)
+    sf::st_write(level_pts, pts_file, delete_dsn = TRUE, quiet = TRUE)
+  }
+  message("Water level points: ", nrow(level_pts),
+          " (z ", paste(round(range(level_pts$z), 2), collapse = " to "), " m NAP)")
+  level <- idw_surface(level_pts, filled, k = 128, power = 1.5, coarse_res = coarse_res)
+  rem <- relative_elevation(filled, level)
+  terra::writeRaster(rem, rem_file, overwrite = TRUE, gdal = tif)
+  list(dtm = filled, rem = rem)
+}
+
 #' Signed power stretch
 #'
 #' `sign(x) * abs(x)^gamma`: with `gamma < 1` small differences near the river
