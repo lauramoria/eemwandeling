@@ -46,9 +46,11 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 .nm{background:none;border:0;box-shadow:none;color:#3a3530;font:600 13px Cormorant,Georgia,serif;letter-spacing:.06em;text-shadow:0 0 3px #fffdf6,0 0 3px #fffdf6,0 0 2px #fffdf6;padding:0}.nm::before{display:none}.nm.big{font-size:15px;font-variant:small-caps;letter-spacing:.14em;color:#1f1b17}.nm.it{font-style:italic;font-weight:500;color:#5a4a2a;letter-spacing:.1em}
 .wm{background:#00b4d8;border:2px solid #03045e;transform:rotate(45deg);width:14px!important;height:14px!important}
 .ck{width:0!important;height:0!important;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:14px solid #ff006e;background:none}.ck.w{border-bottom-color:#fb8500}.ck.s{border-bottom-color:#e0a800}
-.src{font-size:12.5px;color:var(--mute);margin-top:8px;line-height:1.4}.src b{color:var(--ink);font-weight:600}.src ul{margin:2px 0 0;padding-left:16px}.src li{margin:1px 0}
+.src{font-size:12.5px;color:var(--mute);margin:8px 0 0;line-height:1.4;display:grid;grid-template-columns:max-content 1fr;column-gap:6px;row-gap:3px}.src dt{color:var(--ink);font-weight:600;white-space:nowrap}.src dd{margin:0}.src dd div{margin:0 0 1px}
 .bn{background:#fff;border:2px solid #5a3e85;border-radius:50%;display:grid;place-items:center;font:700 10px Inter,sans-serif;color:#5a3e85;width:18px!important;height:18px!important}
 .bsh{font:600 19px Inter,sans-serif;margin:22px 0 10px}
+.bfl{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.bfl button{font:500 13px Inter,sans-serif;border:1px solid #c9d3dc;background:#fff;border-radius:16px;padding:4px 11px;cursor:pointer}.bfl button[aria-pressed=true]{background:#1f3b57;color:#fff;border-color:#1f3b57}
+.btw{overflow-x:auto}.btab{border-collapse:collapse;width:100%;font-size:14px;min-width:680px}.btab th{text-align:left;font:600 13px Inter,sans-serif;color:var(--mute);border-bottom:2px solid #c9d3dc;padding:6px 8px}.btab td{border-bottom:1px solid #e3e8ed;padding:7px 8px;vertical-align:top}.btab td.t{white-space:nowrap;font-weight:600}.btab .m{color:var(--mute);font-size:13px}.btab details{margin-top:3px;font-size:13px}.btab summary{cursor:pointer;color:var(--mute)}.btab .sid{display:inline-block;font-size:12px;background:#eef2f5;border-radius:4px;padding:1px 5px;margin:1px 3px 1px 0}.btab .no{color:var(--mute);font-style:italic}.btab td:last-child{white-space:nowrap}
 .bsrc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px}.bsrc h3{font:600 16px Inter,sans-serif;margin:0 0 4px}.bsrc p{margin:4px 0;font-size:14px}.bsrc .m{color:var(--mute);font-size:13px}
 .bg{background:#d4a017;border:2px solid #1b2329;border-radius:3px;width:12px!important;height:12px!important}
 .dl{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}.dl button{font:600 14px Inter,sans-serif;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;min-height:40px;cursor:pointer}
@@ -100,7 +102,7 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 </section>
 
 <style>
-.stops{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+.stops{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:12px}
 .stop{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer}
 .stop:hover,.stop:focus-visible{outline:2px solid var(--c,#555);outline-offset:1px}
 .stop h3{margin:0;font:600 16px/1.3 Inter,sans-serif;display:flex;gap:8px;align-items:center}
@@ -129,7 +131,7 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 
 <section class="wrap">
 <h2>Bronnen</h2>
-<p>Alle bronnen van de kaart en de stopteksten, per onderwerp, met de stops waar ze gebruikt worden. Bij de rapporten over nutriënten en natuur staat ook wat eruit is overgenomen en wat er is herberekend. De twee WEnR-rapporten verschillen in periode, gebiedsindeling en definitie van historische bemesting: hun cijfers zijn niet één op één te combineren. Op de kaart: laag 'Bronnen per stop' (standaard uit).</p>
+<p>Alle bronnen van de kaart en de stopteksten in één tabel, per thema, met de stops en kaartlagen waar ze gebruikt worden. Kies een thema om alleen die bronnen te zien. Bij de rapporten over nutriënten en natuur staat ook wat eruit is overgenomen en wat er is herberekend. De twee WEnR-rapporten verschillen in periode, gebiedsindeling en definitie van historische bemesting: hun cijfers zijn niet één op één te combineren. Op de kaart: laag 'Bronnen per stop' (standaard uit).</p>
 <div id="bsrc"></div>
 </section>
 
@@ -158,7 +160,7 @@ const nl=v=>String(v).replace('.',',');
 const cap=t=>t?t.charAt(0).toUpperCase()+t.slice(1):t;
 const SURVEY='https://survey123.arcgis.com/share/a280a97d3e8f4a16bde0c007812dbba3';
 const meeLink=f=>`<a class="mee" href="${SURVEY}?center=${f.geometry.coordinates[1].toFixed(5)},${f.geometry.coordinates[0].toFixed(5)}" target="_blank" rel="noopener">Meet hier mee (citizen science)</a>`;
-const srcBlock=p=>'<div class="src"><div><b>Locatie bepaald:</b> '+esc(cap(p.positie))+'</div><div><b>Bron:</b></div><ul>'+String(p.bron||'').split(';').map(x=>x.trim()).filter(Boolean).map(x=>'<li>'+esc(cap(x))+'</li>').join('')+'</ul></div>';
+const srcBlock=p=>{const bs=String(p.bron||'').split(';').map(x=>x.trim()).filter(Boolean);return '<dl class="src"><dt>Locatie bepaald:</dt><dd>'+esc(cap(p.positie))+'</dd>'+(bs.length?'<dt>Bron:</dt><dd>'+bs.map(x=>'<div>'+esc(cap(x))+'</div>').join('')+'</dd>':'')+'</dl>'};
 let D,map,sel='L',selP='water',routeLayers={},stopMarkers={};
 const PN={water:'dicht bij het water',onverhard:'zo veel mogelijk onverhard'};
 async function boot(){
@@ -197,9 +199,17 @@ async function boot(){
  const BR=D.bronnen||[];
  const brHtml=b=>'<b>'+(b.url?'<a href="'+esc(b.url)+'" target="_blank" rel="noopener">'+esc(b.titel)+'</a>':esc(b.titel))+'</b><br><small>'+esc(b.uitgever)+(b.jaar?', '+esc(b.jaar):'')+(b.periode?' · cijfers '+esc(b.periode):'')+'</small>'+(b.wat_gebruikt?'<br><i>Gebruikt:</i> '+esc(b.wat_gebruikt):'')+(b.bewerking?'<br><i>Bewerking:</i> '+esc(b.bewerking):'');
  const bronL=L.layerGroup(D.stops.features.filter(f=>BR.some(b=>(b.stops||'').split(';').includes(f.properties.id))).map(f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:L.divIcon({className:'bn',html:'B',iconSize:[18,18],iconAnchor:[-8,22]}),title:'Bronnen bij '+f.properties.id}).bindPopup('<b>Bronnen bij '+esc(f.properties.id)+' '+esc(f.properties.naam)+'</b><hr>'+BR.filter(b=>(b.stops||'').split(';').includes(f.properties.id)).map(brHtml).join('<hr>'),{maxWidth:360})));
- const used=b=>(b.stops?' · stops '+esc(b.stops.split(';').join(', ')):'')+(b.kaartlaag?' · kaart: '+esc(b.kaartlaag):'')+(!b.stops&&!b.kaartlaag?' · niet bij een stop':'');
- const card=b=>'<div><h3>'+(b.url?'<a href="'+esc(b.url)+'" target="_blank" rel="noopener">'+esc(b.titel)+'</a>':esc(b.titel))+'</h3><p class="m">'+esc(b.uitgever)+(b.jaar?', '+esc(b.jaar):'')+(b.periode?' · cijfers '+esc(b.periode):'')+used(b)+'</p>'+(b.wat_gebruikt?'<p><b>Gebruikt:</b> '+esc(b.wat_gebruikt)+'</p>':'')+(b.bewerking?'<p><b>Bewerking:</b> '+esc(b.bewerking)+'</p>':'')+'</div>';
- document.getElementById('bsrc').innerHTML=[...new Set(BR.map(b=>b.onderwerp))].map(o=>'<h3 class="bsh">'+esc(cap(o))+'</h3><div class="bsrc">'+BR.filter(b=>b.onderwerp===o).map(card).join('')+'</div>').join('');
+ const TH=['water in de stad','waterkwaliteit','nutriënten en natuur','natuur','beekherstel','geschiedenis','route en recreatie','kaartdata','overig'];
+ const thIdx=o=>{const i=TH.indexOf(o);return i<0?99:i};
+ const SN=Object.fromEntries(D.stops.features.map(f=>[f.properties.id,f.properties.naam]));
+ const usedAt=b=>{const st=(b.stops||'').split(';').filter(Boolean).map(id=>'<span class="sid" title="'+esc(SN[id]||'')+'">'+esc(id)+' '+esc(SN[id]||'')+'</span>').join('');const kl=b.kaartlaag?'<div class="m">Kaart: '+esc(b.kaartlaag)+'</div>':'';return st||kl?st+kl:'<span class="no">niet bij een stop</span>'};
+ const brRow=b=>'<tr><td class="t">'+esc(cap(b.onderwerp))+'</td><td><b>'+esc(b.titel)+'</b><div class="m">'+esc(b.uitgever)+(b.jaar?', '+esc(b.jaar):'')+(b.periode?' · cijfers '+esc(b.periode):'')+'</div>'+(b.wat_gebruikt||b.bewerking?'<details><summary>Wat is gebruikt en hoe bewerkt</summary>'+(b.wat_gebruikt?'<p><b>Gebruikt:</b> '+esc(b.wat_gebruikt)+'</p>':'')+(b.bewerking?'<p><b>Bewerking:</b> '+esc(b.bewerking)+'</p>':'')+'</details>':'')+'</td><td>'+usedAt(b)+'</td><td>'+(b.url?'<a href="'+esc(b.url)+'" target="_blank" rel="noopener">openen</a>':'<span class="no">nog geen link</span>')+'</td></tr>';
+ const brSorted=[...BR].sort((a,b)=>thIdx(a.onderwerp)-thIdx(b.onderwerp));
+ const themes=[...new Set(brSorted.map(b=>b.onderwerp))];
+ const drawBr=t=>{document.querySelectorAll('#bsrc .bfl button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.t===t)));document.querySelector('#bsrc tbody').innerHTML=brSorted.filter(b=>t==='alle'||b.onderwerp===t).map(brRow).join('')};
+ document.getElementById('bsrc').innerHTML='<div class="bfl" role="group" aria-label="Filter op thema">'+['alle',...themes].map(t=>'<button type="button" data-t="'+esc(t)+'">'+esc(t==='alle'?'Alle ('+BR.length+')':cap(t)+' ('+BR.filter(b=>b.onderwerp===t).length+')')+'</button>').join('')+'</div><div class="btw"><table class="btab"><thead><tr><th>Thema</th><th>Bron</th><th>Gebruikt bij</th><th>Link</th></tr></thead><tbody></tbody></table></div>';
+ document.querySelector('#bsrc .bfl').addEventListener('click',e=>{const x=e.target.closest('button');if(x)drawBr(x.dataset.t)});
+ drawBr('alle');
  const rw=L.geoJSON(D.rwzi,{pointToLayer:(f,ll)=>L.marker(ll,{icon:L.divIcon({className:'rw'+(f.properties.eem_systeem?'':' out'),iconSize:[13,13]}),title:f.properties.naam}).bindPopup('<b>'+esc(f.properties.naam)+'</b><br>'+esc(f.properties.toelichting))}).addTo(map);
  const st=L.layerGroup().addTo(map);
  for(const f of D.stops.features){const p=f.properties,c=(CC[p.categorie]||['#ccc'])[0];
