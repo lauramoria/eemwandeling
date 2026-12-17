@@ -2,7 +2,7 @@
 
 Interactieve kaart met drie routeopties voor een wandeling langs de beken van de Gelderse Vallei naar de Eem en het Eemmeer, in de stijl van Drinkable Rivers.
 
-- Kaart: `index.html` (één los bestand, werkt ook offline). Online via GitHub Pages: https://lauramoria.github.io/eemwandeling/
+- Kaart: https://lauramoria.github.io/eemwandeling/ (GitHub Pages). Als één los bestand, dat ook offline werkt: `output/Eemwandeling_kaart.html` (stap 08, alleen lokaal).
 - Alle routes en stops zijn een eerste idee en optioneel; routes zijn berekend, niet verkend.
 - Bronnen: TOP10NL (Kadaster, CC BY 4.0), BGT en AHN (CC0) via PDOK; paden en wandelroutes © OpenStreetMap-bijdragers (ODbL). Bronnen per stop staan in de stopkaartjes.
 
@@ -30,7 +30,7 @@ Kaartlagen in RD New (EPSG:28992).
 | `tests/testthat/` | Tests van de R-functies (pipeline en REM). |
 | `tests/compare/` | Vergelijking van twee uitvoermappen (gebruikt bij de omzetting van Python naar R). |
 | `output/` | GeoPackage, GeoTIFF's, GPX, CSV en het QGIS/QField-project `Eemwandeling.qgz`. |
-| `web/` | Interactieve webkaart (index.html + data). |
+| `web/` | Bron van de webkaart: `index.html` (opmaak en knoppen, zonder data) en de databestanden. Stap 08 maakt er één bestand van. |
 
 Routecodes: **L** = Lunterse Beek (start Lunteren), **V** = Valkse Beek (start Wekerom),
 **H** = Woudenbergse Grift en Heiligenbergerbeek (start Veenendaal), **E** = gezamenlijk deel langs de Eem.
@@ -101,7 +101,7 @@ Bij elke push en pull request draait `.github/workflows/kaart.yml`:
    Lokaal: `Rscript scripts/export_veld_en_word.R release` (R met sf en jsonlite, plus pandoc).
 
 Stap 01 t/m 07 blijven lokaal (`Rscript scripts/run_pipeline.R`): draai ze, commit `web/` en de Action doet de rest. Eenmalig instellen:
-*Settings > Pages > Source: GitHub Actions*. Daarna is de `index.html` in de root niet meer nodig.
+*Settings > Pages > Source: GitHub Actions*.
 
 ### Downloads buiten stap 01
 Stap 02b en 03c halen deze bestanden zelf op als ze ontbreken (geen sleutel nodig). Lukt Overpass niet (de server
