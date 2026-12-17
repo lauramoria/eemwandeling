@@ -22,6 +22,7 @@ Kaartlagen in RD New (EPSG:28992).
 | `data/route_beschrijving.csv` | Per route: waarom deze route en waarom niet (kolommen `sterk` en `minder`, handmatige tekst). |
 | `data/bronnen.csv` | Alle bronnen van kaart en stopteksten (42), per onderwerp: titel, uitgever, jaar, link, bij welke stops of kaartlaag gebruikt, en bij de nutriënten- en natuurrapporten wat is overgenomen en hoe het is bewerkt. Op de kaart als laag *Bronnen per stop* (standaard uit) en als sectie *Bronnen*. |
 | `data/water_en_mensen.csv` | Roeivereniging, kano-/bootverhuur, fietsboot (adres, bron). |
+| `data/extra_controlepunten.csv` | Handmatige controlepunten (route, RD-coördinaten, omschrijving), bijvoorbeeld waar geen pad langs de beek ligt. Stap 03 zet ze op de dichtstbijzijnde plek van elke route en rekent de km uit (soort *pad langs beek*). Optioneel. |
 | `scripts/` | De stappen 01 t/m 11 als korte R-scripts, en `run_pipeline.R` dat ze op volgorde draait (zie hieronder). |
 | `R/` | De R-functies achter de stappen; instellingen in `R/config.R`. |
 | `qgis/` | Sjabloon voor het QGIS/QField-project (stap 06). |

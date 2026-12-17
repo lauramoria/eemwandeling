@@ -13,7 +13,8 @@
 # Paths that field checks (data/veldcontroles) judged not walkable cost
 # `cfg$field_check_penalty` times more; check points judged fine are dropped.
 #
-# Inputs : work/lagen.gpkg, data/stopplaatsen.csv, data/veldcontroles/*.gpkg
+# Inputs : work/lagen.gpkg, data/stopplaatsen.csv, data/extra_controlepunten.csv
+#          (optional, hand-made check points), data/veldcontroles/*.gpkg
 #          and data/veldcontroles_status.csv (optional)
 # Outputs: work/routes.gpkg (routes, stopplaatsen_per_route, controlepunten),
 #          output/Eemwandeling_controlepunten.csv,
@@ -321,6 +322,32 @@ route_checks <- function(line, sub, hw_sp) {
   bind_rows(c(out_cross, out_mixed))
 }
 
+#' Hand-made check points, placed on a route
+#'
+#' Each point of `extra` for this route is moved to the nearest point of the
+#' route line and gets its km along the route.
+#'
+#' @param line An sfc LINESTRING of the route.
+#' @param extra sf of points with columns `route` and `omschrijving`
+#'   (data/extra_controlepunten.csv), or `NULL`.
+#' @param code Route code.
+#' @return A tibble with columns `km`, `soort`, `omschrijving`, `geometry`.
+extra_checks <- function(line, extra, code) {
+  pts <- if (is.null(extra)) NULL else extra[extra$route == code, ]
+  if (is.null(pts) || nrow(pts) == 0) {
+    return(tibble())
+  }
+  on_line <- st_nearest_points(st_geometry(pts), line) |>
+    st_cast("POINT") |>
+    (\(p) p[c(FALSE, TRUE)])()
+  tibble(
+    km = km_along(line, on_line),
+    soort = "pad langs beek",
+    omschrijving = pts$omschrijving,
+    geometry = on_line
+  )
+}
+
 #' Statistics per route part
 #'
 #' @param p sf of the road segments of the part.
@@ -408,6 +435,13 @@ step_routes <- function(cfg = eem_config()) {
     sp |> select(wat, naam, hoogteniveau)
   )
 
+  # hand-made check points (optional): route, x_rd, y_rd, omschrijving
+  extra_file <- file.path(data_dir, "extra_controlepunten.csv")
+  extra <- if (file.exists(extra_file)) {
+    read_csv(extra_file, show_col_types = FALSE) |>
+      st_as_sf(coords = c("x_rd", "y_rd"), crs = crs_rd)
+  }
+
   stop_cols <- c("id", "naam", "categorie", "verhaal", "via", "positie", "bron", "let_op", "goed", "speelt")
   routes <- list()
   stop_rows <- list()
@@ -477,7 +511,7 @@ step_routes <- function(cfg = eem_config()) {
       }) |>
         bind_rows()
 
-      checks[[length(checks) + 1]] <- route_checks(line, sub, hw_sp) |>
+      checks[[length(checks) + 1]] <- bind_rows(route_checks(line, sub, hw_sp), extra_checks(line, extra, code)) |>
         mutate(profiel = prof, route = code, .before = 1)
 
       message(sprintf(
