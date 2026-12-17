@@ -44,12 +44,13 @@ Rscript -e 'install.packages("pak"); pak::local_install_deps()'
 Alles in één keer, of losse stappen:
 
 ```
-Rscript scripts/run_pipeline.R             # stap 01 t/m 09 (zonder downloads ca. 15 min)
+Rscript scripts/run_pipeline.R             # stap 00 t/m 09 (zonder downloads ca. 15 min)
 Rscript scripts/run_pipeline.R 03 03c 07   # alleen deze stappen
 ```
 
 | Stap | Script | Wat |
 |---|---|---|
+| 00 | `import_veldcontroles.R` | veldcontroles uit QField ophalen uit `../veld/terug` (alleen als die map bestaat; zie *Veldcontroles*) |
 | 01 | `01_download_pdok.R` | PDOK: TOP10NL (OGC API) en AHN (WCS) -> `data/raw` (5-15 min; overgeslagen als de bestanden er al zijn) |
 | 02 | `02_lagen.R` | basislagen -> `work/lagen.gpkg` |
 | 02b | `02b_osm_netwerk.R` | padennetwerk en wandelroutes uit OpenStreetMap (download via Overpass als de bestanden ontbreken) |
@@ -163,10 +164,19 @@ QR-code of plak de link https://github.com/lauramoria/eemwandeling/releases/down
    voor alle punten. Roze driehoek = nog te controleren, groen = er ligt al een veldcontrole.
 2. Invullen: kies de laag *Veldcontroles (bewerkbaar)*, tik op het potlood en +, zet het kruisje op de driehoek of
    op je GPS-positie (magneet = snappen), kies het oordeel en sla op. Foto: de camera-knop in het formulier.
-3. Na de wandeling: kopieer `Eemwandeling_veldcontroles.gpkg` van de telefoon (map van het project in QField)
-   naar `data/veldcontroles/` op de laptop, met een **nieuwe naam**, bijvoorbeeld `veldcontroles_2027-01-10.gpkg`.
-   De pipeline leest alle `.gpkg`-bestanden in die map en telt dezelfde controle maar één keer. Draai daarna
-   `Rscript scripts/run_pipeline.R 03 03c 04 05 06 07 08` en commit `web/` en `data/veldcontroles_status.csv`.
+
+**Terug naar de laptop en de repo** (zonder QFieldCloud):
+1. In QField: *Open lokaal bestand*, open het menu (⋮) bij de projectmap en kies *versturen/delen* (de naam
+   verschilt per QField-versie). Deel de map (zip) of `Eemwandeling_veldcontroles.gpkg` naar Google Drive, map
+   `DrinkbareEem/veld/terug` (naast de map `eemwandeling` met de repo).
+2. Op de laptop: `Rscript scripts/import_veldcontroles.R` (of een andere map als argument). Het script pakt zips
+   uit, leest elke `.gpkg` (laag `veldcontroles`, en ook de oudere lagen `aantekeningen` en een afgevinkte
+   `te_controleren`), telt dezelfde controle één keer, zet opmerkingen en foto's in `data/veldcontroles/` en schrijft
+   oordeel, datum, plek en route-km naar `data/veldcontroles_status.csv`. `run_pipeline.R` doet dit ook zelf als
+   stap 00 wanneer `../veld/terug` bestaat.
+3. Draai de pipeline (`Rscript scripts/run_pipeline.R 00 03 03c 04 05 06 07 08`), zodat de routes en de lijst
+   *Te controleren* de controles meenemen.
+4. Commit en push `data/veldcontroles_status.csv` en `web/`. Opmerkingen en foto's gaan niet mee naar GitHub.
 
 <img src="docs/qfield_qr.png" alt="QR-code met de downloadlink van Eemwandeling_QField.zip" width="180">
 

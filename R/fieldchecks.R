@@ -193,3 +193,114 @@ annotate_check_points <- function(points, checks, radius = 30) {
   }
   points |> filter(!veldoordeel %in% "prima om te lopen")
 }
+
+#' Bring field checks back from QField
+#'
+#' Reads every GeoPackage in `from` (for example the folder on Google Drive
+#' where the phone shares its edited files; zip files there are unpacked
+#' first) and converts what it finds to the
+#' field-check layer:
+#' - layer `veldcontroles`: taken as it is;
+#' - layer `aantekeningen` (notes): verdict "opmerking", remark = title and note;
+#' - layer `te_controleren` with `gecontroleerd` ticked: verdict "prima om te
+#'   lopen" at that check point, with its remark.
+#'
+#' Each source file becomes data/veldcontroles/import_<name>.gpkg, so importing
+#' the same file again replaces it instead of adding duplicates. Photos the
+#' records refer to (paths relative to the source folder, e.g. DCIM/...) are
+#' copied along. Afterwards data/veldcontroles_status.csv is rewritten.
+#'
+#' @param cfg Settings from [eem_config()].
+#' @param from Folder with the GeoPackages from the phone.
+#' @return The merged field checks from [read_field_checks()], invisibly.
+import_field_checks <- function(cfg = eem_config(), from = file.path(dirname(cfg$root), "veld", "terug")) {
+  # a project folder shared from QField often arrives as a zip: unpack it next to it
+  for (z in list.files(from, pattern = "\\.zip$", full.names = TRUE)) {
+    utils::unzip(z, exdir = file.path(from, tools::file_path_sans_ext(basename(z))))
+  }
+  files <- list.files(from, pattern = "\\.gpkg$", full.names = TRUE, recursive = TRUE)
+  if (length(files) == 0) {
+    message("No GeoPackages in ", from)
+    return(invisible(read_field_checks(cfg)))
+  }
+  dir.create(cfg$field_checks_dir, recursive = TRUE, showWarnings = FALSE)
+  for (f in files) {
+    x <- field_checks_from_gpkg(f, cfg$crs)
+    # name after the path inside `from`, so files with the same name from different zips do not collide
+    rel <- substring(normalizePath(f, winslash = "/"), nchar(normalizePath(from, winslash = "/")) + 2)
+    stem <- gsub("[^A-Za-z0-9_-]+", "_", tools::file_path_sans_ext(rel))
+    dest <- file.path(cfg$field_checks_dir, paste0("import_", stem, ".gpkg"))
+    unlink(dest)
+    st_write(x, dest, layer = "veldcontroles", quiet = TRUE)
+    photos <- unique(discard(x$foto, \(p) is.na(p) || !nzchar(p)))
+    for (p in photos) {
+      src <- file.path(dirname(f), p)
+      if (file.exists(src)) {
+        dir.create(dirname(file.path(cfg$field_checks_dir, p)), recursive = TRUE, showWarnings = FALSE)
+        file.copy(src, file.path(cfg$field_checks_dir, p), overwrite = TRUE)
+      }
+    }
+    message(sprintf("%s: %d field checks, %d photos", basename(f), nrow(x), length(photos)))
+  }
+  checks <- read_field_checks(cfg)
+  write_field_check_status(checks, cfg$field_checks_status)
+  message(sprintf("-> %s (%d field checks)", cfg$field_checks_status, nrow(checks)))
+  invisible(checks)
+}
+
+#' Field checks from one GeoPackage brought back from QField
+#'
+#' @param path GeoPackage.
+#' @param crs Target CRS.
+#' @return An sf with the columns of [empty_field_checks()].
+field_checks_from_gpkg <- function(path, crs = 28992) {
+  layers <- st_layers(path)$name
+  rd <- \(layer) {
+    x <- st_read(path, layer = layer, quiet = TRUE)
+    st_geometry(x) <- "geometry"
+    st_transform(x, crs)
+  }
+  col <- \(x, name, default = NA_character_) if (name %in% names(x)) x[[name]] else rep(default, nrow(x))
+  as_time <- \(v) if (inherits(v, "POSIXct")) v else as.POSIXct(as.character(v), tz = "UTC")
+  key <- \(x, layer) {
+    xy <- st_coordinates(x)
+    sprintf("%s_%s_%.0f_%.0f", layer, format(as_time(col(x, "datum")), "%Y%m%d%H%M%S"), xy[, 1], xy[, 2])
+  }
+  parts <- list()
+  if ("veldcontroles" %in% layers) {
+    x <- rd("veldcontroles")
+    parts$v <- x |>
+      mutate(uuid = coalesce(na_if(as.character(col(x, "uuid")), ""), key(x, "veldcontroles")))
+  }
+  if ("aantekeningen" %in% layers) {
+    x <- rd("aantekeningen")
+    if (nrow(x) > 0) {
+      txt <- str_c(coalesce(col(x, "titel"), ""), ": ", coalesce(col(x, "notitie"), "")) |>
+        str_remove("^: ") |>
+        str_remove(": $")
+      parts$a <- st_sf(
+        uuid = key(x, "aantekening"), oordeel = "opmerking", opmerking = txt,
+        foto = col(x, "foto"), datum = as_time(col(x, "datum")),
+        geometry = st_geometry(x)
+      )
+    }
+  }
+  if ("te_controleren" %in% layers) {
+    x <- rd("te_controleren")
+    if ("gecontroleerd" %in% names(x)) {
+      x <- x[x$gecontroleerd %in% c(TRUE, 1, "1", "true"), ]
+      if (nrow(x) > 0) {
+        parts$t <- st_sf(
+          uuid = str_c("afgevinkt_", col(x, "profiel"), "_", col(x, "route"), "_", col(x, "km")),
+          oordeel = "prima om te lopen", opmerking = col(x, "opmerking"), foto = NA_character_,
+          datum = as.POSIXct(file.mtime(path), tz = "UTC"),
+          route = col(x, "route"), profiel = col(x, "profiel"), km = as.numeric(col(x, "km")),
+          controlepunt = col(x, "omschrijving"),
+          geometry = st_geometry(x)
+        )
+      }
+    }
+  }
+  out <- bind_rows(c(list(empty_field_checks(crs)), unname(parts)))
+  out[, names(empty_field_checks(crs))]
+}

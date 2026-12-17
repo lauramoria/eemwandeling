@@ -93,3 +93,39 @@ test_that("field checks survive in their own folder and the public summary has n
   expect_setequal(read_field_checks(cfg)$uuid, c("u1", "u9"))
   unlink(root, recursive = TRUE)
 })
+
+test_that("checks, notes and ticked check points come back from a QField GeoPackage", {
+  skip_if_not_installed("stringr")
+  library(stringr)
+  root <- tempfile("eem")
+  dir.create(file.path(root, "data"), recursive = TRUE)
+  cfg <- eem_config(root)
+  from <- file.path(tempfile("terug"))
+  dir.create(file.path(from, "DCIM"), recursive = TRUE)
+  writeBin(as.raw(1:10), file.path(from, "DCIM", "hek.jpg"))
+  phone <- file.path(from, "Eemwandeling_veld.gpkg")
+  v <- make_checks(10, 10, "niet begaanbaar", "2027-01-05")
+  v$foto <- "DCIM/hek.jpg"
+  st_write(v, phone, layer = "veldcontroles", quiet = TRUE)
+  notes <- st_sf(titel = "Ijsvogel", notitie = "bij de brug", categorie = "verhaal", foto = NA_character_,
+    datum = as.POSIXct("2027-01-05 12:00", tz = "UTC"), geometry = st_sfc(st_point(c(500, 500)), crs = 28992))
+  st_write(notes, phone, layer = "aantekeningen", quiet = TRUE)
+  ticks <- st_sf(profiel = "water", route = "L", km = c(3.2, 4), soort = "kruising", omschrijving = c("x", "y"),
+    gecontroleerd = c(TRUE, FALSE), opmerking = c("veilig", NA),
+    geometry = st_sfc(st_point(c(900, 0)), st_point(c(950, 0)), crs = 28992))
+  st_write(ticks, phone, layer = "te_controleren", quiet = TRUE)
+
+  ck <- suppressMessages(import_field_checks(cfg, from))
+  expect_equal(nrow(ck), 3)
+  expect_setequal(ck$oordeel, c("niet begaanbaar", "opmerking", "prima om te lopen"))
+  expect_equal(ck$opmerking[ck$oordeel == "opmerking"], "Ijsvogel: bij de brug")
+  expect_true(file.exists(file.path(cfg$field_checks_dir, "DCIM", "hek.jpg")))
+  expect_true(file.exists(file.path(cfg$field_checks_dir, "import_Eemwandeling_veld.gpkg")))
+  # importing again replaces instead of adding
+  ck2 <- suppressMessages(import_field_checks(cfg, from))
+  expect_equal(nrow(ck2), 3)
+  csv <- read_csv(cfg$field_checks_status, show_col_types = FALSE)
+  expect_equal(nrow(csv), 3)
+  expect_false("opmerking" %in% names(csv))
+  unlink(c(root, from), recursive = TRUE)
+})

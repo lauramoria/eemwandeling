@@ -203,8 +203,9 @@ app.exitQgis()
     "QField: Import URL met de releaselink, of pak deze zip uit op de telefoon. Open Eemwandeling.qgs.\n"
     "Laag 'Veldcontroles (bewerkbaar)': punt toevoegen (op een roze driehoek van 'Te controleren' of op de route),\n"
     "oordeel kiezen, eventueel opmerking en foto. Route en km vult QField zelf in. De driehoek wordt groen.\n"
-    "Na de wandeling: kopieer Eemwandeling_veldcontroles.gpkg van de telefoon naar data/veldcontroles/ op de\n"
-    "laptop, met een nieuwe naam (bijv. veldcontroles_2027-01-10.gpkg), en draai de pipeline.\n"
+    "Terug naar de laptop: deel de projectmap (zip) of Eemwandeling_veldcontroles.gpkg vanuit QField naar\n"
+    "Google Drive, map DrinkbareEem/veld/terug. Draai op de laptop Rscript scripts/import_veldcontroles.R,\n"
+    "daarna de pipeline, en commit data/veldcontroles_status.csv en web/ (opmerkingen en foto's blijven lokaal).\n"
     "De achtergrondkaart (BRT, PDOK) heeft internet nodig. De REM-laag staat standaard uit.\n"
     "GPX-bestanden: per route en profiel, voor elke wandelapp.\n", encoding="utf-8")
 
