@@ -188,3 +188,28 @@ test_that("route points are placed between the stops by volgorde", {
   expect_equal(via_points(stops, steer, "V")$id, c("V01", NA, "V02", "E01"))
   expect_equal(via_points(stops, NULL, "V")$id, c("V01", "V02", "E01"))
 })
+
+test_that("map sheets cover the whole route and follow each other", {
+  skip_if_not_installed("sfnetworks")
+  source(file.path(eem_root, "R", "print.R"), local = TRUE)
+  line <- st_sfc(st_linestring(rbind(c(0, 0), c(12000, 0), c(12000, 9000))), crs = 28992)
+  s <- route_sheets(line, 4850, 6000, margin = 350, overlap = 300)
+  expect_equal(s$km_from[1], 0)
+  expect_equal(s$km_to[nrow(s)], 21)
+  expect_true(all(s$km_from[-1] < s$km_to[-nrow(s)]))
+  expect_equal(unique(round(s$xmax - s$xmin)), 4850)
+  # every point of the route lies on a sheet, away from its edge
+  p <- st_coordinates(st_line_interpolate(rep(line, 211), seq(0, 21000, 100)))
+  on <- sapply(seq_len(nrow(p)), \(i) any(p[i, 1] >= s$xmin + 340 & p[i, 1] <= s$xmax - 340 & p[i, 2] >= s$ymin + 340 & p[i, 2] <= s$ymax - 340))
+  expect_true(all(on))
+  expect_equal(km_points(line, 5)$km, c(5, 10, 15, 20))
+})
+
+test_that("labels that overlap are left out", {
+  skip_if_not_installed("sfnetworks")
+  source(file.path(eem_root, "R", "print.R"), local = TRUE)
+  expect_equal(free_labels(c(0, 5, 20), c(0, 0, 0), c(8, 8, 8), c(2, 2, 2)), c(TRUE, FALSE, TRUE))
+  expect_equal(free_labels(0, 0, 8, 2, taken = rbind(c(-1, -1, 1, 1))), FALSE)
+  expect_equal(dutch(c(-0.4, 5)), c("\u22120,4", "5"))
+  expect_equal(dutch(5, 1), "5,0")
+})
