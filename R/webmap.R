@@ -348,7 +348,7 @@ step_webmap <- function(cfg = eem_config()) {
     beeklabels = water_labels(kern, water_all, route_h),
     route_bgt = route_bgt,
     wandelroutes = geojson_list(wr, 5, c("naam", "soort")),
-    landschap = row_values(landschap[c("naam", "lat", "lon", "grootte")]),
+    landschap = row_values(landschap[c("naam", "lat", "lon", "grootte", "ligging")]),
     profiel = set_names(profile, prof_keys),
     vergelijking = records(vgl),
     beschrijving = records(read_csv(file.path(cfg$data, "route_beschrijving.csv"), show_col_types = FALSE)),

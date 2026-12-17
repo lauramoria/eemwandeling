@@ -395,7 +395,10 @@ draw_relief_map <- function(lay, bg, th, bb, family, k = 1, codes = c("L", "H", 
     # shift names that would run off the map
     half <- graphics::strwidth(txt, cex = pt_cex(pt), family = family, font = 3) / 2 * 1.08
     x <- min(max(lxy[i, 1], bb[1] + half), bb[3] - half)
-    halo_text(x, lxy[i, 2], txt, pt, grDevices::adjustcolor(th$ink, 0.7), grDevices::adjustcolor(th$halo, 0.1), width = 0.05, family = family, font = 3)
+    # the high grounds have the darkest colours of the map, so their names are lighter
+    on_dark <- lay$land$ligging[i] == "hoog"
+    ink <- if (on_dark) "#fffdf6" else grDevices::adjustcolor(th$ink, 0.7)
+    halo_text(x, lxy[i, 2], txt, pt, ink, grDevices::adjustcolor(if (on_dark) "#0b0d1a" else th$halo, 0.1), width = 0.05, family = family, font = 3)
   }
   for (code in codes) {
     g <- st_geometry(lay$routes[lay$routes$route == code, ])
