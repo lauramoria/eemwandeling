@@ -4,6 +4,8 @@
 #   Rscript scripts/run_pipeline.R 03 03c 04  # only these steps
 #   Rscript scripts/run_pipeline.R 10 11      # relative elevation model (REM),
 #                                             # only when asked: ~10 min each
+#   Rscript scripts/run_pipeline.R 12         # water quality near the stops from the
+#                                             # Waterkwaliteitsportaal, only when asked
 #
 # Downloads (steps 01, 02b and 03c) are skipped when their files in data/raw/
 # exist; delete them to fetch fresh data. A full run with downloads takes
@@ -47,11 +49,12 @@ steps <- list(
   "08" = step_standalone,
   "09" = step_document,
   "10" = \(cfg) run_script(cfg, "10_rem_eem.R"),
-  "11" = \(cfg) run_script(cfg, "11_rem_eemsysteem.R")
+  "11" = \(cfg) run_script(cfg, "11_rem_eemsysteem.R"),
+  "12" = \(cfg) run_script(cfg, "12_waterkwaliteit_wkp.R")
   # Later: print maps (practical walking map, A0 poster) as an extra step that
   # reads output/Eemwandeling_kaartlagen.gpkg and writes PDFs to output/.
 )
-default_steps <- setdiff(names(steps), c("10", "11"))
+default_steps <- setdiff(names(steps), c("10", "11", "12"))
 
 wanted <- commandArgs(trailingOnly = TRUE)
 if (length(wanted) == 0) wanted <- default_steps

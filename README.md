@@ -64,9 +64,10 @@ Rscript scripts/run_pipeline.R 03 03c 07   # alleen deze stappen
 | 09 | `09_document.R` | routedocument: `output/Eemwandeling_routeopties.md` en `.docx` |
 | 10 | `10_rem_eem.R` | relatief hoogtemodel (REM) van de Eem, Amersfoort-Eemmeer, 2 m -> `output/rem/` |
 | 11 | `11_rem_eemsysteem.R` | REM van de Eem en alle beken, 5 m -> `output/rem/` en kaartlaag `web/rem.webp` |
+| 12 | `12_waterkwaliteit_wkp.R` | metingen (N, P, nitraat, fosfaat, E. coli, imidacloprid) uit het Waterkwaliteitsportaal bij de stops, naast de KRW-doelen -> `output/waterkwaliteit/` (eerste keer ca. 5 min downloaden) |
 
 Stap 10 en 11 draaien alleen als je ze noemt (`run_pipeline.R 10 11`), want ze halen AHN op 0,5 m op en duren elk
-ongeveer 10 minuten. Elk script kan ook los: `Rscript scripts/03_routes.R`.
+ongeveer 10 minuten. Stap 12 draait ook alleen als je hem noemt (`run_pipeline.R 12`); hij staat los van de kaart. Elk script kan ook los: `Rscript scripts/03_routes.R`.
 
 Stap 06 vult geen QGIS-opmaak meer in vanuit code: het sjabloon `qgis/Eemwandeling.qgs` verwijst naar de bestanden
 in `output/` met relatieve paden. Pas de opmaak aan in QGIS en sla het sjabloon opnieuw op in `qgis/` om hem te
@@ -77,6 +78,7 @@ ze verdwijnen in een volgende stap. Bekende kleine verschillen: zie de beschrijv
 invoerde.
 
 Werkwijze en bronnen van het relatieve hoogtemodel: zie [docs/rem.md](docs/rem.md).
+Werkwijze en bronnen van de waterkwaliteit bij de stops: zie [docs/waterkwaliteit.md](docs/waterkwaliteit.md).
 
 Instellingen (gebied, routevoorkeuren, breedte van de hoogtestrook) staan in `R/config.R`.
 
