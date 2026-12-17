@@ -52,11 +52,13 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 .bfl{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.bfl button{font:500 13px Inter,sans-serif;border:1px solid #c9d3dc;background:#fff;border-radius:16px;padding:4px 11px;cursor:pointer}.bfl button[aria-pressed=true]{background:#1f3b57;color:#fff;border-color:#1f3b57}
 .btw{overflow-x:auto}.btab{border-collapse:collapse;width:100%;font-size:14px;min-width:680px}.btab th{text-align:left;font:600 13px Inter,sans-serif;color:var(--mute);border-bottom:2px solid #c9d3dc;padding:6px 8px}.btab td{border-bottom:1px solid #e3e8ed;padding:7px 8px;vertical-align:top}.btab td.t{white-space:nowrap;font-weight:600}.btab .m{color:var(--mute);font-size:13px}.btab details{margin-top:3px;font-size:13px}.btab summary{cursor:pointer;color:var(--mute)}.btab .sid{display:inline-block;font-size:12px;background:#eef2f5;border-radius:4px;padding:1px 5px;margin:1px 3px 1px 0}.btab .no{color:var(--mute);font-style:italic}.btab td:last-child{white-space:nowrap}
 .bsrc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px}.bsrc h3{font:600 16px Inter,sans-serif;margin:0 0 4px}.bsrc p{margin:4px 0;font-size:14px}.bsrc .m{color:var(--mute);font-size:13px}
+.km span{position:absolute;transform:translate(-50%,-50%);background:#fff;border:2px solid;border-radius:9px;padding:0 5px;font:700 11px/15px Inter,sans-serif;color:#1b2329;white-space:nowrap}
+.loc{display:grid!important;place-items:center;color:#1b2329}.loc[aria-pressed=true]{background:#1a73e8;color:#fff}
 .bg{background:#d4a017;border:2px solid #1b2329;border-radius:3px;width:12px!important;height:12px!important}
 .dl{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}.dl button{font:600 14px Inter,sans-serif;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;min-height:40px;cursor:pointer}
 .rw{background:#262626;border:2px solid #fff;width:13px!important;height:13px!important}.rw.out{background:#9a9a9a}
 .legend{background:#fffdf8f0;color:#1b2329;padding:10px 12px;border-radius:8px;box-shadow:0 1px 6px #0003;max-width:230px;font-size:12px}
-.legend b{display:block;margin:2px 0 4px}
+.legend b{display:block;margin:2px 0 4px}.legend summary{cursor:pointer;font-weight:600}.legend details[open] summary{margin-bottom:6px}
 .legend .k{display:flex;align-items:center;gap:8px;margin-top:4px}
 .legend .k i{flex:none;display:inline-block;width:20px;height:4px;border-radius:2px}
 .legend .k s{flex:none;display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid #222}
@@ -70,7 +72,7 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 <div class="top">
 <header>
 <h1>Eemwandeling: <b>drie routeopties van beek naar Eemmeer</b></h1>
-<p>Kies een route. Op de kaart zie je voetpaden, fietspaden en onverharde paden rond de routes, het hoogteverschil (van de Veluwe en de Utrechtse Heuvelrug naar de lage polders bij het Eemmeer), en stopplaatsen over beekherstel, geschiedenis, verhalen en waterdiertjes. Tik op een stop voor het verhaal. Kaartlagen zijn aan en uit te zetten met de knop 'Lagen' rechtsboven op de kaart.</p>
+<p>Kies een route. Op de kaart zie je het hoogteverschil (van de Veluwe en de Utrechtse Heuvelrug naar de lage polders bij het Eemmeer), en stopplaatsen over beekherstel, geschiedenis, verhalen en waterdiertjes. Tik op een stop voor het verhaal. Bij inzoomen verschijnen voetpaden, fietspaden, onverharde paden, straatnamen en gebouwen (met internet). Kaartlagen zijn aan en uit te zetten met de knop 'Lagen' rechtsboven op de kaart.</p>
 <p class="idee">Eerste idee: alle routes en stops zijn een voorstel, met beperkte input vanuit het kernteam Eemwandeling en nog zonder verhalen van bewoners, wijkkranten, de historische kring en mensen van het waterschap. Ik heb geen stops bezocht. De routes zijn berekend en nog niet verkend: toegankelijkheid, afsluitingen en oversteken moeten in het veld gecontroleerd worden. Klompenpaden komen uit OpenStreetMap; de officiële route kan afwijken of tijdelijk verlegd zijn (broedseizoen). <b>Let op:</b> langs de Eem lopen alle routes hetzelfde; het pontje Eemdijk–Eemnes vaart niet op zondag; dan kun je daar niet naar de oostoever (stop E05).</p>
 <p class="dr">Zelf je beek of rivier onderzoeken: <a href="https://drinkablerivers.org/take-action-personally/#scout-your-river" target="_blank" rel="noopener">Scout your River</a> en de <a href="https://drinkablerivers.org/action-guide/" target="_blank" rel="noopener">action guide</a> van Drinkable Rivers. Meten en melden: het <a href="https://survey123.arcgis.com/share/a280a97d3e8f4a16bde0c007812dbba3" target="_blank" rel="noopener">citizen-scienceformulier</a> (bij elke stop ook als link "Meet hier mee", met de locatie al ingevuld).</p>
 <div class="pick" id="pick" role="group" aria-label="Kies een route"></div>
@@ -171,23 +173,33 @@ async function boot(){
  const E=window.EMBED||null;
  D=E?E.data:await fetch('data.json').then(r=>r.json());
  const b=L.latLngBounds(D.bounds);
- window._m=map=L.map('map',{preferCanvas:true,zoomSnap:0.25,minZoom:9,maxZoom:17,maxBounds:b.pad(0.35),maxBoundsViscosity:0.9});
- map.attributionControl.setPrefix(false).addAttribution('TOP10NL © Kadaster (CC BY 4.0), BGT en AHN (CC0) via PDOK · paden © OpenStreetMap-bijdragers (ODbL)');
+ window._m=map=L.map('map',{preferCanvas:true,zoomSnap:0.25,minZoom:9,maxZoom:18,maxBounds:b.pad(0.35),maxBoundsViscosity:0.9});
+ map.attributionControl.setPrefix(false).addAttribution('TOP10NL en BRT © Kadaster (CC BY 4.0), BGT en AHN (CC0) via PDOK · paden © OpenStreetMap-bijdragers (ODbL)');
  const reliefUrl=E?E.relief:URL.createObjectURL(await fetch('relief.webp').then(r=>r.blob()));
- const relief=L.imageOverlay(reliefUrl,D.bounds,{opacity:1}).addTo(map);
+ // the elevation images lie under the street map, which is multiplied over them when zoomed in
+ map.createPane('hoogte').style.zIndex=150;map.getPane('tilePane').style.mixBlendMode='multiply';
+ const relief=L.imageOverlay(reliefUrl,D.bounds,{opacity:1,pane:'hoogte'}).addTo(map);
+ const brt=L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png',{minZoom:13.5,maxNativeZoom:19,maxZoom:18}).addTo(map);
+ // true when the street map is on screen; without internet the own roads and names stay visible
+ let brtOk=false;const topo=()=>brtOk&&map.hasLayer(brt)&&map.getZoom()>=13.5;brt.on('tileload',()=>{if(!brtOk){brtOk=true;zr();zn()}});
  const remInfo=E?E.rem:await fetch('rem.json').then(r=>r.ok?r.json():null).catch(()=>null);
- const remL=remInfo?L.imageOverlay(E?remInfo.url:'rem.webp',remInfo.bounds,{opacity:.92,interactive:false}):null;
+ const remL=remInfo?L.imageOverlay(E?remInfo.url:'rem.webp',remInfo.bounds,{opacity:.92,interactive:false,pane:'hoogte'}):null;
  const water=L.geoJSON(D.water,{style:{color:'#8db8dc',weight:1},interactive:false}).addTo(map);
- const wegen=L.geoJSON(null,{style:f=>({color:'#a9a29a',weight:f.properties.typeweg==='straat'?.6:f.properties.typeweg==='lokale weg'?1:1.6,opacity:.9}),interactive:false}).addTo(map);
+ const wegen=L.geoJSON(null,{style:f=>({color:'#a9a29a',weight:f.properties.typeweg==='straat'?.6:f.properties.typeweg==='lokale weg'?1:1.6,opacity:.9}),interactive:false});
  const PS={'onverhard pad':{color:'#7a4a1b',weight:1.6,opacity:.85,dashArray:'4 3'},'voetpad':{color:'#1b7a3a',weight:1.5,opacity:.9,dashArray:'1 3'},'fietspad':{color:'#c0392b',weight:1.3,opacity:.8}};
- const paden=L.geoJSON(null,{style:f=>PS[f.properties.soort_pad]||{color:'#999',weight:1},interactive:false}).addTo(map);
+ const paden=L.geoJSON(null,{style:f=>PS[f.properties.soort_pad]||{color:'#999',weight:1},interactive:false});
  const hoofd=L.geoJSON(null,{style:f=>({color:f.properties.typeweg==='autosnelweg'?'#e76f51':f.properties.typeweg==='hoofdweg'?'#f4a261':'#e9c46a',weight:f.properties.typeweg==='autosnelweg'?3:f.properties.typeweg==='hoofdweg'?2.2:1.4,opacity:.9}),interactive:false}).addTo(map);
  const spoor=L.geoJSON(null,{style:{color:'#333',weight:1.4,dashArray:'6 4',opacity:.8},interactive:false}).addTo(map);
- (E?Promise.resolve(E.top10):fetch('top10.json').then(r=>r.json())).then(t=>{wegen.addData(t.wegen);paden.addData(t.paden);hoofd.addData(t.hoofdwegen);spoor.addData(t.spoor);wegen.bringToBack();water.bringToBack()}).catch(()=>{});
+ (E?Promise.resolve(E.top10):fetch('top10.json').then(r=>r.json())).then(t=>{wegen.addData(t.wegen);paden.addData(t.paden);hoofd.addData(t.hoofdwegen);spoor.addData(t.spoor);zr()}).catch(()=>{});
+ // roads and paths only when zoomed in; the group stays in the layer list
+ const wegenG=L.layerGroup().addTo(map),padenG=L.layerGroup().addTo(map);
+ const zr=()=>{const z=map.getZoom();for(const [g,l,on] of [[wegenG,wegen,z>=13&&!topo()],[padenG,paden,z>=13]]){if(on!==g.hasLayer(l))on?g.addLayer(l):g.removeLayer(l)}
+  if(map.hasLayer(wegenG)&&wegenG.hasLayer(wegen))wegen.bringToBack();if(map.hasLayer(water))water.bringToBack();
+  const f=topo()?.6:1;relief.setOpacity(f);if(remL)remL.setOpacity(.92*f)};map.on('zoomend layeradd layerremove',e=>{if(e.type==='zoomend'||e.layer===brt){zr();zn()}});
  const NG={big:L.layerGroup(),mid:L.layerGroup(),small:L.layerGroup()};
  for(const [n,t,la,lo] of D.namen){const k=t==='woonkern'?'big':(t==='polder'||t==='heuvel, berg'||t==='heidegebied'||t==='deelkern')?'mid':'small';
   NG[k].addLayer(L.tooltip({permanent:true,direction:'center',className:'nm '+k+(t==='polder'||t==='heuvel, berg'||t==='heidegebied'?' it':''),interactive:false}).setLatLng([la,lo]).setContent(esc(n)))}
- const zn=()=>{const z=map.getZoom();for(const [k,minz] of [['big',9],['mid',12],['small',13]]){if(z>=minz)NG[k].addTo(map);else map.removeLayer(NG[k])}};map.on('zoomend',zn);zn();
+ const zn=()=>{const z=map.getZoom();for(const [k,minz] of [['big',9],['mid',12],['small',13]]){if(z>=minz&&!topo())NG[k].addTo(map);else map.removeLayer(NG[k])}};zn();
  const wm=L.geoJSON(D.watermensen,{pointToLayer:(f,ll)=>L.marker(ll,{icon:L.divIcon({className:'wm',iconSize:[14,14]}),title:f.properties.naam}).bindPopup('<b>'+esc(f.properties.naam)+'</b><br>'+esc(f.properties.toelichting)+'<br><small>'+esc(f.properties.adres)+' · Bron: '+esc(f.properties.bron)+'</small>')}).addTo(map);
  window._chk=L.layerGroup().addTo(map);
  const kern=L.layerGroup([L.geoJSON(D.kern_v,{style:{color:'#1f6fb4',weight:1,fillColor:'#1f6fb4',fillOpacity:.9},interactive:false}),L.geoJSON(D.kern_l,{style:{color:'#1f6fb4',weight:2.4},interactive:false})]).addTo(map);
@@ -200,7 +212,7 @@ async function boot(){
   routeLayers[r+'_'+pf]=L.layerGroup([L.geoJSON(f,{style:{color:'#fff',weight:7,opacity:.9},interactive:false}),L.geoJSON(f,{style:{color:RC[r],weight:4,dashArray:pf==='onverhard'?'9 6':null}}).bindTooltip(RN[r]+' · '+PN[pf]+' · '+nl(f.properties.km)+' km',{sticky:true})]);}
  const WRC={'Klompenpad':'#8fc31f','streekpad':'#e08a2c','LAW-route':'#e08a2c','lokale wandelroute':'#c9a227'};
  const wroutes=L.geoJSON(D.wandelroutes,{style:f=>({color:WRC[f.properties.soort]||'#c9a227',weight:f.properties.soort==='Klompenpad'?4:3,opacity:f.properties.soort==='Klompenpad'?.42:.32,lineCap:'round'}),onEachFeature:(f,l)=>l.bindTooltip(esc(f.properties.naam)+' <small>('+esc(f.properties.soort)+')</small>',{sticky:true})}).addTo(map);
- window._bgtL=L.layerGroup();
+ window._bgtL=L.layerGroup();window._kmL=L.layerGroup().addTo(map);map.on('zoomend',kms);
  const BR=D.bronnen||[];
  const brHtml=b=>'<b>'+(b.url?'<a href="'+esc(b.url)+'" target="_blank" rel="noopener">'+esc(b.titel)+'</a>':esc(b.titel))+'</b><br><small>'+esc(b.uitgever)+(b.jaar?', '+esc(b.jaar):'')+(b.periode?' · cijfers '+esc(b.periode):'')+'</small>'+(b.wat_gebruikt?'<br><i>Gebruikt:</i> '+esc(b.wat_gebruikt):'')+(b.bewerking?'<br><i>Bewerking:</i> '+esc(b.bewerking):'');
  const bronL=L.layerGroup(D.stops.features.filter(f=>BR.some(b=>(b.stops||'').split(';').includes(f.properties.id))).map(f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:L.divIcon({className:'bn',html:'B',iconSize:[18,18],iconAnchor:[-8,22]}),title:'Bronnen bij '+f.properties.id}).bindPopup('<b>Bronnen bij '+esc(f.properties.id)+' '+esc(f.properties.naam)+'</b><hr>'+BR.filter(b=>(b.stops||'').split(';').includes(f.properties.id)).map(brHtml).join('<hr>'),{maxWidth:360})));
@@ -225,13 +237,15 @@ async function boot(){
      (p.let_op?`<div class="lo">Let op: ${esc(p.let_op)}</div>`:'')+srcBlock(p)+meeLink(f)+`</div>`},{maxWidth:320,minWidth:240,autoPanPadding:[20,20]});
   m.on('add',()=>{const e=m.getElement();if(e)e.style.background=c});
   stopMarkers[p.id]=m;st.addLayer(m)}
- L.control.layers(null,{'Te controleren':window._chk,'Route volgens BGT':window._bgtL,'Bronnen per stop':bronL,'Klompenpaden en streekpaden':wroutes,'Water en mensen':wm,'Hoofdwegen':hoofd,'Spoor':spoor,'Hoogte (AHN)':relief,...(remL?{'Hoogte t.o.v. de Eem (REM)':remL}:{}),'Beken Eem-systeem':kern,'Namen beken':labels,'Landschapsnamen':land,'Wegen':wegen,'Paden':paden,'Overig water':water,'Rwzi':rw,'Stopplaatsen':st},{collapsed:true}).addTo(map);
- const lg=L.control({position:'bottomleft'});
- lg.onAdd=()=>{const d=L.DomUtil.create('div','legend');d.innerHTML='<b>Hoogte maaiveld (m NAP)</b><div class="ramp"></div><div class="rampl"><span>−4</span><span>0</span><span>5</span><span>10</span><span>15+</span></div>'+
+ L.control.layers(null,{'Te controleren':window._chk,'Route volgens BGT':window._bgtL,'Bronnen per stop':bronL,'Klompenpaden en streekpaden':wroutes,'Water en mensen':wm,'Hoofdwegen':hoofd,'Spoor':spoor,'Hoogte (AHN)':relief,...(remL?{'Hoogte t.o.v. de Eem (REM)':remL}:{}),'Beken Eem-systeem':kern,'Namen beken':labels,'Landschapsnamen':land,'Straten en gebouwen (bij inzoomen)':brt,'Wegen (bij inzoomen)':wegenG,'Paden (bij inzoomen)':padenG,'Kilometers':window._kmL,'Overig water':water,'Rwzi':rw,'Stopplaatsen':st},{collapsed:true}).addTo(map);
+ L.control.scale({imperial:false,position:'bottomright'}).addTo(map);
+ locate();
+ const lg=L.control({position:innerWidth<700?'topright':'bottomleft'});
+ lg.onAdd=()=>{const d=L.DomUtil.create('div','legend');d.innerHTML='<details'+(innerWidth<700?'':' open')+'><summary>Legenda</summary><b>Hoogte maaiveld (m NAP)</b><div class="ramp"></div><div class="rampl"><span>−4</span><span>0</span><span>5</span><span>10</span><span>15+</span></div>'+
   '<div class="k"><i style="background:#8fc31f;opacity:.55;height:4px;border-radius:2px"></i>Klompenpad</div><div class="k"><i style="background:#e08a2c;opacity:.45;height:3px;border-radius:2px"></i>streekpad / LAW-route</div>'+
   '<div class="k"><i style="background:repeating-linear-gradient(90deg,#7a4a1b 0 5px,transparent 5px 8px)"></i>onverhard pad</div><div class="k"><i style="background:repeating-linear-gradient(90deg,#1b7a3a 0 2px,transparent 2px 5px)"></i>voetpad</div><div class="k"><i style="background:#c0392b"></i>fietspad</div><div class="k"><i style="background:#a9a29a"></i>weg</div><div class="k"><i style="background:#f4a261"></i>hoofdweg</div><div class="k"><i style="background:repeating-linear-gradient(90deg,#333 0 6px,transparent 6px 10px)"></i>spoor</div><div class="k"><s style="background:#00b4d8;border-radius:2px;transform:rotate(45deg)"></s>water en mensen</div><div class="k"><s style="background:#ff006e;border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)"></s>te controleren</div>'+
   Object.entries(CC).map(([k,[c,l]])=>'<div class="k"><s style="background:'+c+'"></s>'+l+'</div>').join('')+
-  (remInfo?'<div id="remleg" style="display:none"><b>Hoogte t.o.v. waterpeil Eem (m)</b><div class="ramp" style="background:'+remInfo.legend.gradient+'"></div><div class="rampr">'+remInfo.legend.ticks.map(t=>'<span style="left:'+t.pct+'%">'+esc(t.label).replace('-','\u2212')+'</span>').join('')+'</div><small>Onder 0: land lager dan de Eem. Peil benaderd uit de oever (AHN4).</small></div>':'');L.DomEvent.disableClickPropagation(d);return d};
+  (remInfo?'<div id="remleg" style="display:none"><b>Hoogte t.o.v. waterpeil Eem (m)</b><div class="ramp" style="background:'+remInfo.legend.gradient+'"></div><div class="rampr">'+remInfo.legend.ticks.map(t=>'<span style="left:'+t.pct+'%">'+esc(t.label).replace('-','\u2212')+'</span>').join('')+'</div><small>Onder 0: land lager dan de Eem. Peil benaderd uit de oever (AHN4).</small></div>':'')+'</details>';L.DomEvent.disableClickPropagation(d);return d};
  lg.addTo(map);
  if(remL){const rl=document.getElementById('remleg');map.on('overlayadd overlayremove',e=>{if(e.layer===remL&&rl)rl.style.display=e.type==='overlayadd'?'':'none'})}
  const pick=document.getElementById('pick');
@@ -250,8 +264,31 @@ function choose(r,fly){
  const g=L.geoJSON(D.routes.features.find(f=>f.properties.route===r&&f.properties.profiel===selP));
  if(fly)map.flyToBounds(g.getBounds().pad(.06),{duration:.6});else map.fitBounds(g.getBounds().pad(.06));
  try{history.replaceState(null,'','#'+r)}catch(e){}
- stops();prof();checks();
+ stops();prof();checks();kms();
  window._bgtL.clearLayers();window._bgtL.addLayer(L.geoJSON({type:'FeatureCollection',features:(D.route_bgt||{features:[]}).features.filter(f=>f.properties.route===r&&f.properties.profiel===selP)},{style:f=>({color:BC[f.properties.soort]||'#999',weight:3,opacity:1}),onEachFeature:(f,l)=>l.bindTooltip('BGT: '+esc(f.properties.soort)+' · km '+nl(f.properties.km_van)+'–'+nl(f.properties.km_tot),{sticky:true})}));
+}
+// km marks along the chosen route: every 5 km, and every km when zoomed in
+function kms(){
+ const g=window._kmL;if(!g)return;const step=map.getZoom()>=13?1:5,key=sel+selP+step;if(g._key===key)return;g._key=key;g.clearLayers();
+ const f=D.routes.features.find(f=>f.properties.route===sel&&f.properties.profiel===selP),cs=f.geometry.coordinates.map(c=>L.latLng(c[1],c[0]));
+ const d=[0];for(let i=1;i<cs.length;i++)d.push(d[i-1]+cs[i-1].distanceTo(cs[i]));
+ const s=f.properties.km/d.at(-1);let i=1; // scaled to the route length, so the marks match the km of the stops
+ for(let k=step;k<f.properties.km;k+=step){while(d[i]*s<k)i++;const t=(k/s-d[i-1])/(d[i]-d[i-1]||1),a=cs[i-1],b=cs[i];
+  g.addLayer(L.marker([a.lat+t*(b.lat-a.lat),a.lng+t*(b.lng-a.lng)],{interactive:false,keyboard:false,zIndexOffset:-1000,icon:L.divIcon({className:'km',html:'<span style="border-color:'+RC[sel]+'">'+k+'</span>',iconSize:[0,0]})}))}
+}
+// button that shows the own location; the position stays in the browser
+function locate(){
+ const me=L.layerGroup().addTo(map);let on=false,first=false;
+ const c=L.control({position:'topleft'});
+ c.onAdd=()=>{const d=L.DomUtil.create('div','leaflet-bar');const b=L.DomUtil.create('a','loc',d);b.href='#';b.role='button';b.title='Mijn locatie (blijft op dit apparaat)';b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed','false');
+  b.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>';
+  const stop=()=>{on=false;map.stopLocate();me.clearLayers();b.setAttribute('aria-pressed','false')};
+  L.DomEvent.disableClickPropagation(d);L.DomEvent.on(b,'click',e=>{L.DomEvent.preventDefault(e);if(on)return stop();on=first=true;b.setAttribute('aria-pressed','true');map.locate({watch:true,enableHighAccuracy:true})});
+  map.on('locationfound',e=>{if(!on)return;me.clearLayers();me.addLayer(L.circle(e.latlng,{radius:e.accuracy,color:'#1a73e8',weight:1,fillOpacity:.12,interactive:false}));me.addLayer(L.circleMarker(e.latlng,{radius:7,color:'#fff',weight:2.5,fillColor:'#1a73e8',fillOpacity:1,interactive:false}));
+   if(first){first=false;if(map.options.maxBounds.contains(e.latlng))map.setView(e.latlng,Math.max(map.getZoom(),15));else{stop();L.popup().setLatLng(map.getCenter()).setContent('Deze locatie ligt buiten het kaartgebied.').openOn(map)}}});
+  map.on('locationerror',()=>{if(!on)return;stop();L.popup().setLatLng(map.getCenter()).setContent('Locatie niet beschikbaar. Sta locatie toe in de browser en probeer het opnieuw.').openOn(map)});
+  return d};
+ c.addTo(map);
 }
 function checks(){
  const g=window._chk;g.clearLayers();

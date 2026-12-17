@@ -177,3 +177,14 @@ test_that("hand-made check points are placed on the route with their km", {
   # a route without extra points can still be added to its other check points
   expect_equal(nrow(bind_rows(out, extra_checks(line, extra, "H"))), 2)
 })
+
+test_that("route points are placed between the stops by volgorde", {
+  skip_if_not_installed("sfnetworks")
+  source(file.path(eem_root, "R", "routes.R"), local = TRUE)
+  pt <- st_point(c(0, 0))
+  stops <- st_sf(id = c("V02", "V01", "V03", "E01"), route = c("V", "V", "V", "E"), volgorde = c(2, 1, 3, 1),
+    via = c("ja", "ja", "nee", "ja"), geometry = st_sfc(pt, pt, pt, pt, crs = 28992))
+  steer <- st_sf(route = c("V", "L"), volgorde = c(1.5, 1.5), geometry = st_sfc(pt, pt, crs = 28992))
+  expect_equal(via_points(stops, steer, "V")$id, c("V01", NA, "V02", "E01"))
+  expect_equal(via_points(stops, NULL, "V")$id, c("V01", "V02", "E01"))
+})

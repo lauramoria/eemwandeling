@@ -126,6 +126,20 @@ if (has_columns(rwzi, "rwzi_namen.csv",
         "rwzi_namen.csv: eem_systeem must be 'ja' or 'nee'", rwzi$naam)
 }
 
+if (file.exists(file.path("data", "routepunten.csv"))) {
+  steer <- read_table("routepunten.csv")
+  if (has_columns(steer, "routepunten.csv",
+                  c("route", "volgorde", "x_rd", "y_rd", "toelichting"))) {
+    check(steer$route %in% route_codes,
+          "routepunten.csv: unknown route", steer$route)
+    check(!is.na(suppressWarnings(as.numeric(steer$volgorde))),
+          "routepunten.csv: volgorde is not a number", steer$route)
+    check(in_bbox(steer$x_rd, steer$y_rd, bbox_rd),
+          "routepunten.csv: RD coordinates missing or outside the map area",
+          steer$route)
+  }
+}
+
 water <- read_table("water_en_mensen.csv")
 if (has_columns(water, "water_en_mensen.csv",
                 c("naam", "soort", "x_rd", "y_rd", "bron"))) {
