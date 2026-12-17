@@ -15,6 +15,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 h1,h2{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .pp p{margin:4px 0 6px;font-size:14px}.pp .pc{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em}.pp .inv{margin-top:6px;font-size:13.5px;border-left:3px solid #2a9d8f;padding-left:8px}.pp .inv span{font-weight:600}.pp .inv.sp{border-color:#e9a03b}.pp .lo{margin-top:6px;font-size:13px;color:#8a3b12}.pp small{display:block;margin-top:6px;color:#6b6b6b;font-size:11.5px}
+.dr{font-size:14px;margin:8px 0 0}.dr a{color:inherit;font-weight:600}
 .idee{display:inline-block;background:#fff6dd;border:1px solid #ecd9a0;border-radius:8px;padding:6px 10px;font-size:14px;color:#5a4a1a;margin-top:4px}
 </style>
 </head>
@@ -44,6 +45,8 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 .nm{background:none;border:0;box-shadow:none;color:#3a3530;font:600 13px Cormorant,Georgia,serif;letter-spacing:.06em;text-shadow:0 0 3px #fffdf6,0 0 3px #fffdf6,0 0 2px #fffdf6;padding:0}.nm::before{display:none}.nm.big{font-size:15px;font-variant:small-caps;letter-spacing:.14em;color:#1f1b17}.nm.it{font-style:italic;font-weight:500;color:#5a4a2a;letter-spacing:.1em}
 .wm{background:#00b4d8;border:2px solid #03045e;transform:rotate(45deg);width:14px!important;height:14px!important}
 .ck{width:0!important;height:0!important;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:14px solid #ff006e;background:none}.ck.w{border-bottom-color:#fb8500}.ck.s{border-bottom-color:#e0a800}
+.bn{background:#fff;border:2px solid #5a3e85;border-radius:50%;display:grid;place-items:center;font:700 10px Inter,sans-serif;color:#5a3e85;width:18px!important;height:18px!important}
+.bsrc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px}.bsrc h3{font:600 16px Inter,sans-serif;margin:0 0 4px}.bsrc p{margin:4px 0;font-size:14px}.bsrc .m{color:var(--mute);font-size:13px}
 .bg{background:#d4a017;border:2px solid #1b2329;border-radius:3px;width:12px!important;height:12px!important}
 .dl{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}.dl button{font:600 14px Inter,sans-serif;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;min-height:40px;cursor:pointer}
 .rw{background:#262626;border:2px solid #fff;width:13px!important;height:13px!important}.rw.out{background:#9a9a9a}
@@ -61,6 +64,7 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 <h1>Eemwandeling: <b>drie routeopties van beek naar Eemmeer</b></h1>
 <p>Kies een route. Op de kaart zie je voetpaden, fietspaden en onverharde paden rond de routes, het hoogteverschil (van de Veluwe en de Utrechtse Heuvelrug naar de lage polders bij het Eemmeer), en stopplaatsen over beekherstel, geschiedenis, verhalen en waterdiertjes. Tik op een stop voor het verhaal.</p>
 <p class="idee">Eerste idee: alle routes en stops zijn een voorstel, nog zonder verhalen van bewoners, wijkkranten, de historische kring en mensen van het waterschap. Ik heb geen stops bezocht. De routes zijn berekend en nog niet verkend: toegankelijkheid, afsluitingen en oversteken moeten in het veld gecontroleerd worden. Klompenpaden komen uit OpenStreetMap; de officiële route kan afwijken of tijdelijk verlegd zijn (broedseizoen).</p>
+<p class="dr">Zelf je beek of rivier onderzoeken: <a href="https://drinkablerivers.org/take-action-personally/#scout-your-river" target="_blank" rel="noopener">Scout your River</a> en de <a href="https://drinkablerivers.org/action-guide/" target="_blank" rel="noopener">action guide</a> van Drinkable Rivers.</p>
 <div class="pick" id="pick" role="group" aria-label="Kies een route"></div>
 </header>
 <div id="map" role="region" aria-label="Wandelkaart"></div>
@@ -116,6 +120,12 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 <p>Automatisch afgeleid: kruisingen met hoofdwegen en spoor en stukken langs wegen met gemengd verkeer (TOP10NL, op de kaart als driehoekjes), aandachtspunten per stop, en stukken pad die niet in de BGT staan (op de kaart als gele vierkantjes en gele lijn in de laag 'Route volgens BGT'). Stukken korter dan 100 m staan niet in de lijst. Bij die laatste is niet bekend of het pad bestaat, open is en hoe het verhard is: daar vooral in het veld kijken. De lijst kun je downloaden voor onderweg.</p>
 <div class="dl"><button type="button" id="dlcsv">Download lijst (CSV)</button><button type="button" id="dlgpx">Download punten (GPX)</button></div>
 <div class="checks" id="checks"></div>
+</section>
+
+<section class="wrap">
+<h2>Bronnen nutriënten en natuur</h2>
+<p>Welke openbare rapporten de stopteksten over nutriënten, waterkwaliteit en natuur gebruiken, wat eruit is overgenomen en wat er is herberekend. De twee WEnR-rapporten verschillen in periode, gebiedsindeling en definitie van historische bemesting: hun cijfers zijn niet één op één te combineren. Op de kaart: laag 'Bronnen nutriënten en natuur' (standaard uit).</p>
+<div class="bsrc" id="bsrc"></div>
 </section>
 
 <style>
@@ -175,6 +185,10 @@ async function boot(){
  const wroutes=L.geoJSON(D.wandelroutes,{style:f=>({color:WRC[f.properties.soort]||'#c9a227',weight:f.properties.soort==='Klompenpad'?4:3,opacity:f.properties.soort==='Klompenpad'?.42:.32,lineCap:'round'}),onEachFeature:(f,l)=>l.bindTooltip(esc(f.properties.naam)+' <small>('+esc(f.properties.soort)+')</small>',{sticky:true})}).addTo(map);
  const BC={'voetpad':'#1b7a3a','onverhard pad':'#7a4a1b','fietspad':'#c0392b','onverharde weg':'#b08850','weg':'#6b6b6b','geen BGT-weg':'#d4a017'};
  window._bgtL=L.layerGroup();
+ const BR=D.bronnen||[];
+ const brHtml=b=>'<b>'+(b.url?'<a href="'+esc(b.url)+'" target="_blank" rel="noopener">'+esc(b.titel)+'</a>':esc(b.titel))+'</b><br><small>'+esc(b.uitgever)+(b.jaar?', '+esc(b.jaar):'')+(b.periode?' · cijfers '+esc(b.periode):'')+'</small>'+(b.wat_gebruikt?'<br><i>Gebruikt:</i> '+esc(b.wat_gebruikt):'')+(b.bewerking?'<br><i>Bewerking:</i> '+esc(b.bewerking):'');
+ const bronL=L.layerGroup(D.stops.features.filter(f=>BR.some(b=>(b.stops||'').split(';').includes(f.properties.id))).map(f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:L.divIcon({className:'bn',html:'B',iconSize:[18,18],iconAnchor:[-8,22]}),title:'Bronnen bij '+f.properties.id}).bindPopup('<b>Bronnen bij '+esc(f.properties.id)+' '+esc(f.properties.naam)+'</b><hr>'+BR.filter(b=>(b.stops||'').split(';').includes(f.properties.id)).map(brHtml).join('<hr>'),{maxWidth:360})));
+ document.getElementById('bsrc').innerHTML=BR.map(b=>'<div><h3>'+(b.url?'<a href="'+esc(b.url)+'" target="_blank" rel="noopener">'+esc(b.titel)+'</a>':esc(b.titel))+'</h3><p class="m">'+esc(b.uitgever)+(b.jaar?', '+esc(b.jaar):'')+(b.periode?' · cijfers '+esc(b.periode):'')+' · stops '+esc((b.stops||'').split(';').join(', '))+'</p>'+(b.wat_gebruikt?'<p><b>Gebruikt:</b> '+esc(b.wat_gebruikt)+'</p>':'')+(b.bewerking?'<p><b>Bewerking:</b> '+esc(b.bewerking)+'</p>':'')+'</div>').join('');
  const rw=L.geoJSON(D.rwzi,{pointToLayer:(f,ll)=>L.marker(ll,{icon:L.divIcon({className:'rw'+(f.properties.eem_systeem?'':' out'),iconSize:[13,13]}),title:f.properties.naam}).bindPopup('<b>'+esc(f.properties.naam)+'</b><br>'+esc(f.properties.toelichting))}).addTo(map);
  const st=L.layerGroup().addTo(map);
  for(const f of D.stops.features){const p=f.properties,c=(CC[p.categorie]||['#ccc'])[0];
@@ -185,7 +199,7 @@ async function boot(){
      (p.let_op?`<div class="lo">Let op: ${esc(p.let_op)}</div>`:'')+`<small>${esc(p.positie)}. Bron: ${esc(p.bron)}</small></div>`},{maxWidth:320,minWidth:240,autoPanPadding:[20,20]});
   m.on('add',()=>{const e=m.getElement();if(e)e.style.background=c});
   stopMarkers[p.id]=m;st.addLayer(m)}
- L.control.layers(null,{'Te controleren':window._chk,'Route volgens BGT':window._bgtL,'Klompenpaden en streekpaden':wroutes,'Water en mensen':wm,'Hoofdwegen':hoofd,'Spoor':spoor,'Hoogte (AHN)':relief,'Beken Eem-systeem':kern,'Namen beken':labels,'Landschapsnamen':land,'Wegen':wegen,'Paden':paden,'Overig water':water,'Rwzi':rw,'Stopplaatsen':st},{collapsed:true}).addTo(map);
+ L.control.layers(null,{'Te controleren':window._chk,'Route volgens BGT':window._bgtL,'Bronnen nutriënten en natuur':bronL,'Klompenpaden en streekpaden':wroutes,'Water en mensen':wm,'Hoofdwegen':hoofd,'Spoor':spoor,'Hoogte (AHN)':relief,'Beken Eem-systeem':kern,'Namen beken':labels,'Landschapsnamen':land,'Wegen':wegen,'Paden':paden,'Overig water':water,'Rwzi':rw,'Stopplaatsen':st},{collapsed:true}).addTo(map);
  const lg=L.control({position:'bottomleft'});
  lg.onAdd=()=>{const d=L.DomUtil.create('div','legend');d.innerHTML='<b>Hoogte maaiveld (m NAP)</b><div class="ramp"></div><div class="rampl"><span>−4</span><span>0</span><span>5</span><span>10</span><span>15+</span></div>'+
   '<div class="k"><i style="background:#8fc31f;opacity:.55;height:4px;border-radius:2px"></i>Klompenpad</div><div class="k"><i style="background:#e08a2c;opacity:.45;height:3px;border-radius:2px"></i>streekpad / LAW-route</div>'+
