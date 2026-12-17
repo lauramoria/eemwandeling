@@ -23,7 +23,7 @@ from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QColor, QFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "qgis"))
-from veldcontroles_form import CHOICES, setup_field_checks  # noqa: E402
+from veldcontroles_form import CHOICES, setup_check_points, setup_field_checks  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "release").resolve()
@@ -104,9 +104,9 @@ def label(layer, expr, size=9, color="#1b2329", bold=False, is_expr=True):
 
 g_notes, g_walk, g_base = root.addGroup("Onderweg"), root.addGroup("Wandeling"), root.addGroup("Achtergrond")
 
-# New field checks: editable in QField, in their own file so they can be copied back to the laptop
-field = vl("veldcontroles", "Veldcontroles (bewerkbaar)", str(PKG / "Eemwandeling_veldcontroles.gpkg"))
-P.addMapLayer(field, False); g_notes.addLayer(field)
+# Own points, for places without a check point; in their own file
+field = vl("veldcontroles", "Eigen punt toevoegen", str(PKG / "Eemwandeling_veldcontroles.gpkg"))
+P.addMapLayer(field, False)
 
 # Earlier field checks (data/veldcontroles_status.csv: verdict, date, place), read-only
 old = None
@@ -116,19 +116,22 @@ if gdal.OpenEx(GP).GetLayerByName("eerdere_controles") is not None:
     old.setReadOnly(True)
     P.addMapLayer(old, False); g_notes.addLayer(old)
 
-# Checklist "Te controleren" (read-only): a triangle turns green once a field check lies within 30 m
+# Checklist "Te controleren": tap a triangle and fill in the form. It turns green once it has a verdict, or when
+# an own point or an earlier field check lies within 30 m
 chk = vl("te_controleren", "Te controleren")
 near = " or ".join(f"array_length(overlay_nearest('{lyr.id()}', $id, max_distance:=30)) > 0"
                    for lyr in (field, old) if lyr is not None)
-chk.setRenderer(QgsCategorizedSymbolRenderer(f"if(coalesce({near}, false), 'gedaan', 'open')", [
+chk.setRenderer(QgsCategorizedSymbolRenderer(f"if(coalesce(\"oordeel\", '') <> '' or coalesce({near}, false), 'gedaan', 'open')", [
     QgsRendererCategory("open", sym(chk, setColor=QColor("#ff006e"), setSize=3.4), "nog controleren"),
     QgsRendererCategory("gedaan", sym(chk, setColor=QColor("#2a9d8f"), setSize=2.6), "veldcontrole gedaan")]))
 for c in chk.renderer().categories():
     c.symbol().symbolLayer(0).setShape(QgsSimpleMarkerSymbolLayerBase.Triangle)
 label(chk, "\"route\" || ' km ' || \"km\"", 7, "#9d0208")
-chk.setReadOnly(True)
+setup_check_points(chk)
 chk.setDisplayExpression("\"route\" || ' (' || \"profiel\" || ') km ' || format_number(\"km\", 1) || ': ' || \"soort\"")
-P.addMapLayer(chk, False); g_notes.addLayer(chk)
+P.addMapLayer(chk, False)
+g_notes.insertLayer(0, chk)
+g_notes.insertLayer(1, field)
 
 # Stops
 stops = vl("stopplaatsen", "Stopplaatsen")
@@ -201,9 +204,10 @@ app.exitQgis()
 (PKG / "LEESMIJ_QField.txt").write_text(
     "Eemwandeling: kaart voor onderweg (werkversie; routes zijn berekend, niet verkend)\n\n"
     "QField: Import URL met de releaselink, of pak deze zip uit op de telefoon. Open Eemwandeling.qgs.\n"
-    "Laag 'Veldcontroles (bewerkbaar)': punt toevoegen (op een roze driehoek van 'Te controleren' of op de route),\n"
-    "oordeel kiezen, eventueel opmerking en foto. Route en km vult QField zelf in. De driehoek wordt groen.\n"
-    "Terug naar de laptop: deel de projectmap (zip) of Eemwandeling_veldcontroles.gpkg vanuit QField naar\n"
+    "Controleren: tik op een roze driehoek ('Te controleren'), tik op het potlood, kies een oordeel, vul eventueel\n"
+    "een opmerking en foto in en sla op. De driehoek wordt groen.\n"
+    "Een plek zonder driehoek: laag 'Eigen punt toevoegen', potlood, schuif de kaart onder het kruisje en tik op +.\n"
+    "Terug naar de laptop: deel de hele projectmap (zip) vanuit QField naar\n"
     "Google Drive, map DrinkbareEem/veld/terug. Draai op de laptop Rscript scripts/import_veldcontroles.R,\n"
     "daarna de pipeline, en commit data/veldcontroles_status.csv en web/ (opmerkingen en foto's blijven lokaal).\n"
     "De achtergrondkaart (BRT, PDOK) heeft internet nodig. De REM-laag staat standaard uit.\n"

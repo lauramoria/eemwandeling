@@ -206,8 +206,9 @@ annotate_check_points <- function(points, checks, radius = 30) {
 #' field-check layer:
 #' - layer `veldcontroles`: taken as it is;
 #' - layer `aantekeningen` (notes): verdict "opmerking", remark = title and note;
-#' - layer `te_controleren` with `gecontroleerd` ticked: verdict "prima om te
-#'   lopen" at that check point, with its remark;
+#' - layer `te_controleren`: check points with a verdict, remark or photo
+#'   filled in (no verdict: "opmerking"); in older packages the ones with
+#'   `gecontroleerd` ticked, as "prima om te lopen";
 #' - layer `veldcontrole` (first local field package): status "in orde" becomes
 #'   "prima om te lopen"; "probleem", or only a remark or photo, becomes
 #'   "opmerking", because it does not say what is wrong with the path.
@@ -294,7 +295,19 @@ field_checks_from_gpkg <- function(path, crs = 28992) {
   }
   if ("te_controleren" %in% layers) {
     x <- rd("te_controleren")
-    if ("gecontroleerd" %in% names(x)) {
+    if ("oordeel" %in% names(x)) {
+      filled <- \(v) !is.na(v) & nzchar(v)
+      x <- x[filled(x$oordeel) | filled(x$opmerking) | filled(x$foto), ]
+      if (nrow(x) > 0) {
+        parts$t <- st_sf(
+          uuid = x$id, oordeel = if_else(filled(x$oordeel), x$oordeel, "opmerking"),
+          opmerking = x$opmerking, foto = x$foto,
+          datum = coalesce(as_time(x$datum), as.POSIXct(file.mtime(path), tz = "UTC")),
+          route = x$route, profiel = x$profiel, km = as.numeric(x$km), controlepunt = x$omschrijving,
+          geometry = st_geometry(x)
+        )
+      }
+    } else if ("gecontroleerd" %in% names(x)) {
       x <- x[x$gecontroleerd %in% c(TRUE, 1, "1", "true"), ]
       if (nrow(x) > 0) {
         parts$t <- st_sf(
@@ -326,4 +339,44 @@ field_checks_from_gpkg <- function(path, crs = 28992) {
   }
   out <- bind_rows(c(list(empty_field_checks(crs)), unname(parts)))
   out[, names(empty_field_checks(crs))]
+}
+
+#' Check points as a form to fill in: one point per place
+#'
+#' Routes and profiles share long stretches, so the same crossing is listed up
+#' to six times. Points of the same kind and text within `radius` metres
+#' become one point; the other routes are listed in `ook_op`. Adds a stable
+#' `id` (kind and place) and the empty columns `oordeel`, `opmerking`, `foto`
+#' and `datum`, which [field_checks_from_gpkg()] reads back. Base R and {sf}
+#' only, so the export in GitHub Actions can use it.
+#'
+#' @param points sf of check points in RD New with columns `route`, `profiel`,
+#'   `km`, `soort` and `omschrijving`.
+#' @param radius Distance (m).
+#' @return An sf with one row per place.
+check_point_form <- function(points, radius = 15) {
+  nl <- \(v) format(v, decimal.mark = ",", trim = TRUE)
+  points <- points[order(points$route, points$profiel != "water", points$km), ]
+  # the km in the text of a BGT stretch differs per route
+  text <- sub("km [0-9,]+ tot [0-9,]+ ", "", points$omschrijving)
+  near <- sf::st_is_within_distance(points, points, radius)
+  first <- rep(NA_integer_, nrow(points))
+  for (i in seq_len(nrow(points))) {
+    if (!is.na(first[i])) next
+    same <- near[[i]]
+    same <- same[is.na(first[same]) & points$soort[same] == points$soort[i] & text[same] == text[i]]
+    first[same] <- i
+  }
+  here <- sprintf("%s (%s) km %s", points$route, points$profiel, vapply(points$km, nl, character(1)))
+  out <- points[unique(first), ]
+  out$ook_op <- vapply(unique(first), \(i) {
+    paste(setdiff(here[first == i], here[i]), collapse = "; ")
+  }, character(1))
+  xy <- sf::st_coordinates(out)
+  out$id <- make.unique(sprintf("controle_%s_%.0f_%.0f", gsub(" ", "_", out$soort), xy[, 1], xy[, 2]), sep = "_")
+  out$oordeel <- NA_character_
+  out$opmerking <- NA_character_
+  out$foto <- NA_character_
+  out$datum <- as.POSIXct(rep(NA_real_, nrow(out)), origin = "1970-01-01", tz = "UTC")
+  out
 }

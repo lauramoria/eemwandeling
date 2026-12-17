@@ -64,6 +64,7 @@ stops <- fc_to_sf(web$stops)
 checks <- fc_to_sf(web$controle)
 # add the stretches that are not in the BGT, with an explanation for in the field
 source(file.path("R", "bgt.R"))
+source(file.path("R", "fieldchecks.R"))
 gaps <- bgt_gap_points(fc_to_sf(web$route_bgt))
 if (!is.null(checks)) checks$uitleg <- ""
 if (!is.null(gaps)) {
@@ -155,8 +156,8 @@ to_rd <- function(x) sf::st_transform(x, 28992)
 sf::st_write(to_rd(routes), gpkg, layer = "routes", quiet = TRUE)
 sf::st_write(to_rd(stops), gpkg, layer = "stopplaatsen", quiet = TRUE)
 if (!is.null(checks)) {
-  # read-only list; verdicts go into the separate field-check layer below
-  sf::st_write(to_rd(checks), gpkg, layer = "te_controleren", quiet = TRUE)
+  # form to fill in: tap a point, choose a verdict; import_veldcontroles.R reads it back
+  sf::st_write(check_point_form(to_rd(checks)), gpkg, layer = "te_controleren", quiet = TRUE)
 }
 if (!is.null(water_people)) {
   sf::st_write(to_rd(water_people), gpkg, layer = "water_en_mensen",
@@ -174,9 +175,8 @@ if (file.exists(status_csv)) {
 }
 sf::st_write(sources, gpkg, layer = "bronnen", quiet = TRUE)
 
-# new field checks: a separate, empty file, so that it can be copied back to
-# data/veldcontroles/ on the laptop after the walk (see README)
-source(file.path("R", "fieldchecks.R"))
+# own points, for places without a check point: a separate, empty file, so that
+# it can be copied back to the laptop after the walk (see README)
 field_gpkg <- file.path(out_dir, "Eemwandeling_veldcontroles.gpkg")
 if (file.exists(field_gpkg)) file.remove(field_gpkg)
 sf::st_write(empty_field_checks(28992), field_gpkg, layer = "veldcontroles", quiet = TRUE)
@@ -186,9 +186,10 @@ writeLines(c(
   "Eemwandeling: bestanden voor onderweg",
   "",
   "QField (Android/iOS): pak de zip uit op de telefoon en open Eemwandeling.qgs (of Eemwandeling_veld.gpkg).",
-  "Laag 'Veldcontroles (bewerkbaar)' in Eemwandeling_veldcontroles.gpkg: punt toevoegen, oordeel kiezen",
+  "Laag 'Te controleren': tik op een roze driehoek, tik op het potlood en kies een oordeel",
   "(prima om te lopen, alternatieve route zoeken, niet begaanbaar, ...), opmerking en foto.",
-  "Terug naar de laptop: deel de projectmap (zip) of Eemwandeling_veldcontroles.gpkg vanuit QField naar",
+  "Laag 'Eigen punt toevoegen': alleen voor plekken zonder driehoek.",
+  "Terug naar de laptop: deel de hele projectmap (zip) vanuit QField naar",
   "Google Drive, map DrinkbareEem/veld/terug. Draai op de laptop Rscript scripts/import_veldcontroles.R,",
   "daarna de pipeline, en commit data/veldcontroles_status.csv en web/ (opmerkingen en foto's blijven lokaal).",
   "",
