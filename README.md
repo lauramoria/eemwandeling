@@ -2,7 +2,7 @@
 
 Interactieve kaart met drie routeopties voor een wandeling langs de beken van de Gelderse Vallei naar de Eem en het Eemmeer, in de stijl van Drinkable Rivers.
 
-- Kaart: `index.html` (één los bestand, werkt ook offline). Online via GitHub Pages: https://lauramoria.github.io/eemwandeling/
+- Kaart: https://lauramoria.github.io/eemwandeling/ (GitHub Pages). Als één los bestand, dat ook offline werkt: `output/Eemwandeling_kaart.html` (stap 08, alleen lokaal).
 - Alle routes en stops zijn een eerste idee en optioneel; routes zijn berekend, niet verkend.
 - Bronnen: TOP10NL (Kadaster, CC BY 4.0), BGT en AHN (CC0) via PDOK; paden en wandelroutes © OpenStreetMap-bijdragers (ODbL). Bronnen per stop staan in de stopkaartjes.
 
@@ -30,7 +30,7 @@ Kaartlagen in RD New (EPSG:28992).
 | `tests/testthat/` | Tests van de R-functies (pipeline en REM). |
 | `tests/compare/` | Vergelijking van twee uitvoermappen (gebruikt bij de omzetting van Python naar R). |
 | `output/` | GeoPackage, GeoTIFF's, GPX, CSV en het QGIS/QField-project `Eemwandeling.qgz`. |
-| `web/` | Interactieve webkaart (index.html + data). |
+| `web/` | Bron van de webkaart: `index.html` (opmaak en knoppen, zonder data) en de databestanden. Stap 08 maakt er één bestand van. |
 
 Routecodes: **L** = Lunterse Beek (start Lunteren), **V** = Valkse Beek (start Wekerom),
 **H** = Woudenbergse Grift en Heiligenbergerbeek (start Veenendaal), **E** = gezamenlijk deel langs de Eem.
@@ -50,27 +50,27 @@ Rscript scripts/run_pipeline.R             # stap 00 t/m 09 (zonder downloads ca
 Rscript scripts/run_pipeline.R 03 03c 07   # alleen deze stappen
 ```
 
-| Stap | Script | Wat |
+| Stap | Code | Wat |
 |---|---|---|
-| 00 | `import_veldcontroles.R` | veldcontroles uit QField ophalen uit `../veld/terug` (alleen als die map bestaat; zie *Veldcontroles*) |
-| 01 | `01_download_pdok.R` | PDOK: TOP10NL (OGC API) en AHN (WCS) -> `data/raw` (5-15 min; overgeslagen als de bestanden er al zijn) |
-| 02 | `02_lagen.R` | basislagen -> `work/lagen.gpkg` |
-| 02b | `02b_osm_netwerk.R` | padennetwerk en wandelroutes uit OpenStreetMap (download via Overpass als de bestanden ontbreken) |
-| 03 | `03_routes.R` | routes langs het water door de stopplaatsen -> GPX + vergelijking |
-| 03c | `03c_bgt_controle.R` | elke 10 m van de route getoetst aan de BGT -> soort pad per stuk (BGT-download ca. 18 min) |
-| 04 | `04_hoogte.R` | AHN opvullen, hoogte alleen in de beekdalen, lengteprofielen |
-| 05 | `05_geopackage.R` | alles in `output/Eemwandeling_kaartlagen.gpkg` (ca. 5 min) |
-| 06 | `06_qgis_project.R` | QGIS/QField-project `output/Eemwandeling.qgz` uit het sjabloon `qgis/Eemwandeling.qgs` |
-| 07 | `07_webkaart.R` | data voor de webkaart (`web/`) |
-| 08 | `08_standalone_html.R` | één los HTML-bestand: `output/Eemwandeling_kaart.html` |
-| 09 | `09_document.R` | routedocument: `output/Eemwandeling_routeopties.md` en `.docx` |
-| 10 | `10_rem_eem.R` | relatief hoogtemodel (REM) van de Eem, Amersfoort-Eemmeer, 2 m -> `output/rem/` |
-| 11 | `11_rem_eemsysteem.R` | REM van de Eem en alle beken, 5 m -> `output/rem/` en kaartlaag `web/rem.webp` |
-| 12 | `12_waterkwaliteit_wkp.R` | metingen (N, P, nitraat, fosfaat, E. coli, imidacloprid) uit het Waterkwaliteitsportaal bij de stops, naast de KRW-doelen -> `output/waterkwaliteit/` (eerste keer ca. 5 min downloaden) |
-| 13 | `13_printkaarten.R` | kaarten om te printen -> `output/print/`: wandelkaart op A4 (overzicht en bladen op 1:25.000 met km-punten en stops, op de BRT-achtergrondkaart), A0-kaart en een vergelijking van de achtergronden AHN, REM en patroon. Keuzes staan boven in het script. Stap 11 moet eerst gedraaid zijn |
+| 00 | `scripts/import_veldcontroles.R` | veldcontroles uit QField ophalen uit `../veld/terug` (alleen als die map bestaat; zie *Veldcontroles*) |
+| 01 | `R/pdok.R` | PDOK: TOP10NL (OGC API) en AHN (WCS) -> `data/raw` (5-15 min; overgeslagen als de bestanden er al zijn) |
+| 02 | `R/layers.R` | basislagen -> `work/lagen.gpkg` |
+| 02b | `R/osm.R` | padennetwerk en wandelroutes uit OpenStreetMap (download via Overpass als de bestanden ontbreken) |
+| 03 | `R/routes.R` | routes langs het water door de stopplaatsen -> GPX + vergelijking |
+| 03c | `R/bgt.R` | elke 10 m van de route getoetst aan de BGT -> soort pad per stuk (BGT-download ca. 18 min) |
+| 04 | `R/elevation.R` | AHN opvullen, hoogte alleen in de beekdalen, lengteprofielen |
+| 05 | `R/geopackage.R` | alles in `output/Eemwandeling_kaartlagen.gpkg` (ca. 5 min) |
+| 06 | `R/qgis.R` | QGIS/QField-project `output/Eemwandeling.qgz` uit het sjabloon `qgis/Eemwandeling.qgs` |
+| 07 | `R/webmap.R` | data voor de webkaart (`web/`) |
+| 08 | `scripts/08_standalone_html.R` | één los HTML-bestand: `output/Eemwandeling_kaart.html` |
+| 09 | `R/document.R` | routedocument: `output/Eemwandeling_routeopties.md` en `.docx` |
+| 10 | `scripts/10_rem_eem.R` | relatief hoogtemodel (REM) van de Eem, Amersfoort-Eemmeer, 2 m -> `output/rem/` |
+| 11 | `scripts/11_rem_eemsysteem.R` | REM van de Eem en alle beken, 5 m -> `output/rem/` en kaartlaag `web/rem.webp` |
+| 12 | `scripts/12_waterkwaliteit_wkp.R` | metingen (N, P, nitraat, fosfaat, E. coli, imidacloprid) uit het Waterkwaliteitsportaal bij de stops, naast de KRW-doelen -> `output/waterkwaliteit/` (eerste keer ca. 5 min downloaden) |
+| 13 | `R/print.R` | kaarten om te printen -> `output/print/`: wandelkaart op A4 (overzicht en bladen op 1:25.000 met km-punten en stops, op de BRT-achtergrondkaart), A0-kaart op de REM, een A0-kaart op de grijze topografische kaart om op te schrijven en een vergelijking van de achtergronden AHN, REM en patroon. Eén kaart of een andere achtergrond: in R `source("R/load.R"); step_print(eem_config(), "a0", background = "ahn")`. Stap 11 moet eerst gedraaid zijn |
 
 Stap 10 en 11 draaien alleen als je ze noemt (`run_pipeline.R 10 11`), want ze halen AHN op 0,5 m op en duren elk
-ongeveer 10 minuten. Stap 12 draait ook alleen als je hem noemt (`run_pipeline.R 12`); hij staat los van de kaart. Elk script kan ook los: `Rscript scripts/03_routes.R`.
+ongeveer 10 minuten. Stap 12 draait ook alleen als je hem noemt (`run_pipeline.R 12`); hij staat los van de kaart. Stap 13 (printkaarten) draait ook alleen als je hem noemt.
 
 Stap 06 vult geen QGIS-opmaak meer in vanuit code: het sjabloon `qgis/Eemwandeling.qgs` verwijst naar de bestanden
 in `output/` met relatieve paden. Pas de opmaak aan in QGIS en sla het sjabloon opnieuw op in `qgis/` om hem te
@@ -101,7 +101,7 @@ Bij elke push en pull request draait `.github/workflows/kaart.yml`:
    Lokaal: `Rscript scripts/export_veld_en_word.R release` (R met sf en jsonlite, plus pandoc).
 
 Stap 01 t/m 07 blijven lokaal (`Rscript scripts/run_pipeline.R`): draai ze, commit `web/` en de Action doet de rest. Eenmalig instellen:
-*Settings > Pages > Source: GitHub Actions*. Daarna is de `index.html` in de root niet meer nodig.
+*Settings > Pages > Source: GitHub Actions*.
 
 ### Downloads buiten stap 01
 Stap 02b en 03c halen deze bestanden zelf op als ze ontbreken (geen sleutel nodig). Lukt Overpass niet (de server

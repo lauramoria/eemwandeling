@@ -44,6 +44,34 @@ prop_text <- function(x) {
   paste(unlist(x), collapse = "|")
 }
 
+#' Read all pages of one PDOK request
+#'
+#' Leaves out features seen before (an object that crosses a tile border is
+#' returned for each tile) and features for which `keep(properties)` is not
+#' `TRUE`.
+#'
+#' @param url First page (OGC API Features).
+#' @param seen Environment with the `lokaal_id` of the features so far; updated here.
+#' @param keep Function of the property list returning `TRUE` or `FALSE`.
+#' @param props Names of the properties to keep; a named vector renames them.
+#' @param cfg Settings from [eem_config()].
+#' @return A list of GeoJSON features.
+read_pdok_pages <- function(url, seen, keep, props, cfg) {
+  feats <- list()
+  while (!is.null(url)) {
+    page <- get_json(url, cfg)
+    for (f in page$features) {
+      p <- f$properties
+      lid <- as.character(p$lokaal_id %||% "")
+      if (exists(lid, envir = seen, inherits = FALSE) || !isTRUE(keep(p))) next
+      assign(lid, TRUE, envir = seen)
+      feats[[length(feats) + 1]] <- list(type = "Feature", geometry = f$geometry, properties = map(props, \(k) p[[k]]))
+    }
+    url <- next_link(page)
+  }
+  feats
+}
+
 #' Page through a TOP10NL collection tile by tile
 #'
 #' Keeps the features for which `keep(properties)` is `TRUE`, each with only
@@ -65,19 +93,7 @@ download_top10nl <- function(collection, keep, props, bbox, cfg, n_tiles = 4) {
       cfg$pdok_top10nl, collection, "/items?f=json&limit=1000&bbox=",
       str_c(sprintf("%.5f", bb), collapse = ",")
     )
-    while (!is.null(url)) {
-      page <- get_json(url, cfg)
-      for (f in page$features) {
-        p <- f$properties
-        lid <- as.character(p$lokaal_id %||% "")
-        if (exists(lid, envir = seen, inherits = FALSE) || !isTRUE(keep(p))) next
-        assign(lid, TRUE, envir = seen)
-        f$properties <- map(set_names(c("lokaal_id", props)), \(k) p[[k]])
-        f$id <- NULL
-        feats[[length(feats) + 1]] <- f[c("type", "geometry", "properties")]
-      }
-      url <- next_link(page)
-    }
+    feats <- c(feats, read_pdok_pages(url, seen, keep, set_names(c("lokaal_id", props)), cfg))
     message(sprintf("  %s: %d features kept", collection, length(feats)))
   }
   feats

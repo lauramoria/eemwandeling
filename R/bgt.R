@@ -50,26 +50,15 @@ download_bgt <- function(routes, path, cfg) {
   hit <- suppressMessages(lengths(st_intersects(boxes, area_wgs)) > 0)
   tiles <- tiles[hit, ]
   message(sprintf("BGT: downloading %d tiles from PDOK (this takes a few minutes)", nrow(tiles)))
+  current <- \(p) !nzchar(prop_text(p$eind_registratie))
+  props <- c(lokaal_id = "lokaal_id", functie = "functie", fv = "fysiek_voorkomen")
   seen <- new.env(hash = TRUE)
   feats <- list()
   for (i in seq_len(nrow(tiles))) {
     x <- tiles$x[i]
     y <- tiles$y[i]
     url <- sprintf("%swegdeel/items?f=json&limit=1000&bbox=%.6f,%.6f,%.6f,%.6f", cfg$pdok_bgt, x, y, x + s, y + s)
-    while (!is.null(url)) {
-      page <- get_json(url, cfg)
-      for (f in page$features) {
-        p <- f$properties
-        lid <- as.character(p$lokaal_id %||% "")
-        if (nzchar(prop_text(p$eind_registratie)) || exists(lid, envir = seen, inherits = FALSE)) next
-        assign(lid, TRUE, envir = seen)
-        feats[[length(feats) + 1]] <- list(
-          type = "Feature", geometry = f$geometry,
-          properties = list(lokaal_id = p$lokaal_id, functie = p$functie, fv = p$fysiek_voorkomen)
-        )
-      }
-      url <- next_link(page)
-    }
+    feats <- c(feats, read_pdok_pages(url, seen, current, props, cfg))
     if (i %% 25 == 0) message(sprintf("  %d/%d tiles, %d road parts", i, nrow(tiles), length(feats)))
   }
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)

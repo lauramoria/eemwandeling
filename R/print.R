@@ -1,11 +1,12 @@
 # Step 13: maps to print -> output/print/
 #   Eemwandeling_wandelkaart_<route>.pdf  A4 walking map: overview and sheets at 1:25.000
 #   Eemwandeling_A0_<background>.pdf      A0 poster of the whole area
+#                                         (schrijfkaart: grey topographic map, to write on)
 #   Eemwandeling_achtergronden.png        the same cut-out on every background, to choose from
 #
-# The sheets use the BRT background map (PDOK, needs internet the first time).
+# The sheets and the map to write on use the BRT background map (PDOK, needs internet the first time).
 # The poster and the overview show no roads and paths, only relief, water,
-# place names, routes and stops.
+# place names, routes and stops; the map to write on has the grey BRT map below.
 
 print_route_cols <- c(L = "#d62839", V = "#7b2cbf", H = "#0a9396")
 print_stop_cols <- c(
@@ -24,7 +25,8 @@ print_sources <- paste0(
 #' Looks of the print backgrounds
 #'
 #' @return Named list with per background the title, the colours for text
-#'   (`ink`), halo, water and panel, and the legend text.
+#'   (`ink`), halo, water and panel, and the legend text. `brt` is the level
+#'   of the BRT tiles for a map without relief.
 print_themes <- function() {
   light <- list(ink = "#3a3228", halo = "#fffdf6", water = "#1f6fb4", panel = "#fffdf6")
   dark <- list(ink = "#f1ead8", halo = "#0b0d1a", water = "#d4ecf3", panel = "#0b0d1a")
@@ -33,7 +35,11 @@ print_themes <- function() {
     ahn = c(light, title = "AHN: hoogte boven NAP", legend = "hoogte maaiveld (m NAP)"),
     rem = c(dark, title = "REM: hoogte ten opzichte van het water", legend = rem_legend),
     rem_ahn = c(light, title = "REM in de kleuren van de AHN", legend = rem_legend),
-    patroon = c(dark, title = "Patroon: kleine hoogteverschillen", legend = "hoogte ten opzichte van de omgeving, straal 250 m (m)")
+    patroon = c(dark, title = "Patroon: kleine hoogteverschillen", legend = "hoogte ten opzichte van de omgeving, straal 250 m (m)"),
+    schrijfkaart = list(
+      ink = "#3a3a3a", halo = "#ffffff", water = "#8fc1e3", panel = "#ffffff", water_text = "#2f78ad", brt = 9,
+      title = "Schrijfkaart: topografische kaart in grijs"
+    )
   )
 }
 
@@ -276,6 +282,23 @@ brt_window <- function(cfg, bb, level = 10, layer = "standaard") {
   )
 }
 
+#' BRT background map in pure grey
+#'
+#' Roads and buildings are a little darker than on the grey PDOK map and the
+#' text is lighter, so that notes in ink stand out.
+#'
+#' @param cfg Settings from [eem_config()].
+#' @param bb Map window (RD).
+#' @param level Level of the tiles; higher has more detail and smaller text.
+#' @return Like [brt_window()]: a list with `img` and `bb`.
+brt_grey <- function(cfg, bb, level = 9) {
+  brt <- brt_window(cfg, bb, level = level, layer = "grijs")
+  grey <- grDevices::col2rgb(as.vector(brt$img)) / 255
+  grey <- colSums(grey * c(0.3, 0.59, 0.11))^1.4
+  brt$img <- structure(grDevices::grey(pmin(pmax(grey, 0.42), 1)), dim = dim(brt$img), class = "raster")
+  brt
+}
+
 #' Read everything the print maps draw
 #'
 #' @param cfg Settings from [eem_config()].
@@ -298,6 +321,7 @@ print_layers <- function(cfg, profile = "onverhard") {
       st_as_sf(coords = c("lon", "lat"), crs = 4326) |>
       st_transform(cfg$crs),
     brooks = brooks,
+    lakes = read_layer(gp, "water") |> filter(as.numeric(st_area(geometry)) >= 5e4),
     kern_l = read_layer(gp, "eem_systeem_lijn"),
     kern_v = read_layer(gp, "eem_systeem_vlak"),
     names = read_layer(gp, "namen") |>
@@ -373,7 +397,7 @@ mask_outside <- function(page, map) {
 #' Used for the poster, the comparison and the overview of the walking map.
 #'
 #' @param lay Layers from [print_layers()].
-#' @param bg Result of [print_background()].
+#' @param bg Result of [print_background()] or [brt_grey()].
 #' @param th Theme, one of [print_themes()].
 #' @param bb Map window (RD).
 #' @param family Font for names.
@@ -384,7 +408,11 @@ mask_outside <- function(page, map) {
 #' @return Nothing; draws on the open plot.
 draw_relief_map <- function(lay, bg, th, bb, family, k = 1, codes = c("L", "H", "V"),
                             keep_free = matrix(numeric(0), ncol = 4), name_rank = 2) {
-  graphics::rasterImage(bg$img, bb[1], bb[2], bb[3], bb[4], interpolate = TRUE)
+  ib <- bg$bb %||% bb
+  graphics::rasterImage(bg$img, ib[1], ib[2], ib[3], ib[4], interpolate = TRUE)
+  light <- !is.null(th$brt)
+  # on the relief maps open water already has a colour
+  if (light) graphics::plot(st_geometry(lay$lakes), add = TRUE, col = th$water, border = NA)
   graphics::plot(st_geometry(lay$kern_l), add = TRUE, col = th$water, lwd = 5 * k)
   graphics::plot(st_geometry(lay$kern_v), add = TRUE, col = th$water, border = th$water, lwd = 2 * k)
   inside <- \(xy) xy[, 1] > bb[1] & xy[, 1] < bb[3] & xy[, 2] > bb[2] & xy[, 2] < bb[4]
@@ -396,8 +424,8 @@ draw_relief_map <- function(lay, bg, th, bb, family, k = 1, codes = c("L", "H", 
     half <- graphics::strwidth(txt, cex = pt_cex(pt), family = family, font = 3) / 2 * 1.08
     x <- min(max(lxy[i, 1], bb[1] + half), bb[3] - half)
     # the high grounds have the darkest colours of the map, so their names are lighter
-    on_dark <- lay$land$ligging[i] == "hoog"
-    ink <- if (on_dark) "#fffdf6" else grDevices::adjustcolor(th$ink, 0.7)
+    on_dark <- !light && lay$land$ligging[i] == "hoog"
+    ink <- if (on_dark) "#fffdf6" else grDevices::adjustcolor(th$ink, if (light) 0.35 else 0.7)
     halo_text(x, lxy[i, 2], txt, pt, ink, grDevices::adjustcolor(if (on_dark) "#0b0d1a" else th$halo, 0.1), width = 0.05, family = family, font = 3)
   }
   for (code in codes) {
@@ -406,7 +434,7 @@ draw_relief_map <- function(lay, bg, th, bb, family, k = 1, codes = c("L", "H", 
     graphics::plot(g, add = TRUE, col = print_route_cols[[code]], lwd = 10 * k)
   }
   letters_box <- map(lay$brooks, \(b) {
-    text_along(b$xy, b$naam, (if (b$naam == "Eem") 46 else 27) * k, th$water, th$halo, family)
+    text_along(b$xy, b$naam, (if (b$naam == "Eem") 46 else 27) * k, th$water_text %||% th$water, th$halo, family)
   })
   # place names that fit between the stops
   stops <- lay$stops |>
@@ -474,15 +502,25 @@ print_poster <- function(cfg, lay, dtm, rem, background = "rem", dpi = 200, pdf 
   mm <- c(1189, 841)
   u <- 33 # metres in the field per mm on paper (1:33.000)
   bb <- c(144200, 449900, 144200 + mm[1] * u, 449900 + mm[2] * u)
-  bg <- print_background(background, dtm, rem, bb, res = max(5, u * 25.4 / dpi), water = th$water)
+  bg <- if (is.null(th$brt)) {
+    print_background(background, dtm, rem, bb, res = max(5, u * 25.4 / dpi), water = th$water)
+  } else {
+    brt_grey(cfg, bb, th$brt)
+  }
   png <- file.path(tempdir(), paste0("poster_", background, ".png"))
   open_page(png, mm, dpi, bb)
   panel <- c(bb[3] - 462 * u, bb[4] - 318 * u, bb[3] - 18 * u, bb[4] - 18 * u)
-  draw_relief_map(lay, bg, th, bb, fam, keep_free = rbind(panel))
+  # the map to write on has an empty box for notes, in the corner without routes
+  notes <- if (!is.null(th$brt)) c(bb[3] - 348 * u, bb[2] + 18 * u, bb[3] - 18 * u, bb[2] + 168 * u)
+  draw_relief_map(lay, bg, th, bb, fam, keep_free = rbind(panel, notes))
+  if (!is.null(notes)) {
+    graphics::rect(notes[1], notes[2], notes[3], notes[4], col = "white", border = "#9a9a9a", lwd = 3)
+    graphics::text(notes[1] + 8 * u, notes[4] - 11 * u, "Aantekeningen", adj = 0, family = fam, cex = pt_cex(34), col = th$ink)
+  }
 
   px <- \(x) panel[1] + x * u
   py <- \(y) panel[4] - y * u
-  graphics::rect(panel[1], panel[2], panel[3], panel[4], col = grDevices::adjustcolor(th$panel, 0.88), border = NA)
+  graphics::rect(panel[1], panel[2], panel[3], panel[4], col = grDevices::adjustcolor(th$panel, if (is.null(th$brt)) 0.88 else 1), border = NA)
   graphics::text(px(16), py(26), "De Eemwandeling", adj = 0, family = fam, cex = pt_cex(108), col = th$ink)
   graphics::text(px(17), py(54), "Drie routes van de bronbeken in de Gelderse Vallei naar het Eemmeer", adj = 0, family = fam, font = 3, cex = pt_cex(38), col = th$ink)
   label <- c(L = "Lunterse Beek, start Lunteren", V = "Valkse Beek, start Wekerom", H = "Grift en Heiligenbergerbeek, start Veenendaal")
@@ -507,9 +545,11 @@ print_poster <- function(cfg, lay, dtm, rem, background = "rem", dpi = 200, pdf 
     graphics::text(px(x + 8), py(y), s$naam[i], adj = 0, cex = pt_cex(17.5), col = th$ink)
   }
   y <- 118 + half * 11.2 + 4
-  graphics::text(px(17), py(y), th$legend, adj = 0, cex = pt_cex(16), col = th$ink)
-  print_legend_bar(bg, px(17), px(210), py(y + 13), py(y + 6), 15, th$ink)
-  scale_bar(px(245), py(y + 13), 5, 5, 2.6 * u, 15, th$ink, th$panel)
+  if (!is.null(bg$cols)) {
+    graphics::text(px(17), py(y), th$legend, adj = 0, cex = pt_cex(16), col = th$ink)
+    print_legend_bar(bg, px(17), px(210), py(y + 13), py(y + 6), 15, th$ink)
+  }
+  scale_bar(px(if (is.null(bg$cols)) 17 else 245), py(y + 13), 5, 5, 2.6 * u, 15, th$ink, th$panel)
   graphics::text(px(17), py(y + 23), paste0("Langs de Eem lopen de drie routes samen. ", print_note, "\n", print_sources), adj = c(0, 1), cex = pt_cex(11.5), col = th$ink)
   grDevices::dev.off()
   if (!pdf) {
@@ -524,7 +564,7 @@ print_poster <- function(cfg, lay, dtm, rem, background = "rem", dpi = 200, pdf 
 #' @param backgrounds Backgrounds to compare.
 #' @param bb Cut-out (RD).
 #' @return Path of the PNG.
-print_comparison <- function(cfg, lay, dtm, rem, backgrounds = names(print_themes()),
+print_comparison <- function(cfg, lay, dtm, rem, backgrounds = c("ahn", "rem", "rem_ahn", "patroon"),
                              bb = c(147000, 450500, 179000, 477500)) {
   fam <- print_font(cfg)
   mm <- c(190, 190 * (bb[4] - bb[2]) / (bb[3] - bb[1]))
@@ -722,13 +762,13 @@ walking_sheet <- function(file, w, i, cfg) {
 #' @param cfg Settings from [eem_config()].
 #' @param what Any of `"vergelijking"`, `"wandelkaart"` and `"a0"`.
 #' @param codes Route codes for the walking map.
-#' @param background Background of the poster.
+#' @param background Backgrounds of the poster; one file for each.
 #' @return Paths of the files, invisibly.
-step_print <- function(cfg = eem_config(), what = c("vergelijking", "wandelkaart", "a0"), codes = "V", background = "rem") {
+step_print <- function(cfg = eem_config(), what = c("vergelijking", "wandelkaart", "a0"), codes = c("V", "L", "H"), background = c("rem", "schrijfkaart")) {
   dtm_file <- file.path(cfg$raw, "ahn_5m", "ahn_dtm_5m_filled.tif")
   rem_file <- file.path(cfg$out, "rem", "eemsysteem_rem_5m.tif")
   if (!all(file.exists(dtm_file, rem_file))) {
-    stop("Run step 11 first (scripts/11_rem_eemsysteem.R): the print maps use its 5 m terrain and REM.")
+    stop("Run step 11 first (run_pipeline.R 11): the print maps use its 5 m terrain and REM.")
   }
   dir.create(file.path(cfg$out, "print"), recursive = TRUE, showWarnings = FALSE)
   dtm <- terra::rast(dtm_file)
@@ -737,7 +777,7 @@ step_print <- function(cfg = eem_config(), what = c("vergelijking", "wandelkaart
   out <- character()
   if ("vergelijking" %in% what) out <- c(out, print_comparison(cfg, lay, dtm, rem))
   if ("wandelkaart" %in% what) out <- c(out, map_chr(codes, \(k) print_walking_map(cfg, lay, dtm, rem, k)))
-  if ("a0" %in% what) out <- c(out, print_poster(cfg, lay, dtm, rem, background))
+  if ("a0" %in% what) out <- c(out, map_chr(background, \(b) print_poster(cfg, lay, dtm, rem, b)))
   message(paste("->", out, collapse = "\n"))
   invisible(out)
 }
