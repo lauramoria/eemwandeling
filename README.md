@@ -4,7 +4,7 @@ Interactieve kaart met drie routeopties voor een wandeling langs de beken van de
 
 - Kaart: `index.html` (één los bestand, werkt ook offline). Online via GitHub Pages: https://lauramoria.github.io/eemwandeling/
 - Alle routes en stops zijn een eerste idee en optioneel; routes zijn berekend, niet verkend.
-- Bronnen: TOP10NL, BGT en AHN via PDOK (Kadaster, CC BY 4.0); paden en wandelroutes © OpenStreetMap-bijdragers (ODbL). Bronnen per stop staan in de stopkaartjes.
+- Bronnen: TOP10NL (Kadaster, CC BY 4.0), BGT en AHN (CC0) via PDOK; paden en wandelroutes © OpenStreetMap-bijdragers (ODbL). Bronnen per stop staan in de stopkaartjes.
 
 ---
 
@@ -49,6 +49,16 @@ Stap 06 maakt het QGIS-project en draait met de Python van QGIS:
 - in een terminal: `"C:\Program Files\QGIS 3.40\bin\python-qgis-ltr.bat" scripts\06_qgis_project.py`
 
 Instellingen (gebied, routevoorkeuren, breedte van de hoogtestrook) staan in `scripts/config.py`.
+
+### Automatische controle en publicatie (GitHub Actions)
+Bij elke push en pull request draait `.github/workflows/kaart.yml`:
+1. `Rscript tests/check_data.R` controleert de tabellen in `data/` (unieke id's, `via` ja/nee, coördinaten binnen het
+   kaartgebied, bron ingevuld) en of de stops in `web/data.json` overeenkomen met `data/stopplaatsen.csv`.
+2. Stap 08 bouwt het losse HTML-bestand uit `web/`.
+3. Alleen op `main`: het resultaat wordt op GitHub Pages gezet.
+
+Stap 01 t/m 07 blijven lokaal: draai ze, commit `web/` en de Action doet de rest. Eenmalig instellen:
+*Settings > Pages > Source: GitHub Actions*. Daarna is de `index.html` in de root niet meer nodig.
 
 ### Downloads die niet in `01_download_pdok.py` zitten
 Met een browser (geen sleutel nodig), opslaan in `data/raw/osm/` en `data/raw/bgt/`:
@@ -95,7 +105,8 @@ langs alle stops met `via = ja`.
 Alleen navigeren kan ook met elke wandelapp die GPX leest (bijv. OsmAnd, Organic Maps): gebruik `output/*.gpx`.
 
 ## Bronnen en licenties
-- BRT TOP10NL, BGT en BRT Achtergrondkaart: Kadaster en bronhouders via PDOK, CC BY 4.0.
+- BRT TOP10NL en BRT Achtergrondkaart: Kadaster via PDOK, CC BY 4.0.
+- BGT: bronhouders via PDOK, CC0 1.0.
 - Paden en wandelroutes: © OpenStreetMap-bijdragers, ODbL.
 - Letters webkaart: Cormorant Garamond, SIL Open Font License (`web/lib/fonts`).
 - Landschapsnamen (Gelderse Vallei, Eemland, ...): handmatig geplaatst, `data/landschapsnamen.csv`.
