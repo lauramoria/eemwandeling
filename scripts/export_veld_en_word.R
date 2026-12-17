@@ -62,6 +62,16 @@ xml_esc <- function(x) {
 routes <- fc_to_sf(web$routes)
 stops <- fc_to_sf(web$stops)
 checks <- fc_to_sf(web$controle)
+# add the stretches that are not in the BGT, with an explanation for in the field
+source(file.path("R", "bgt.R"))
+gaps <- bgt_gap_points(fc_to_sf(web$route_bgt))
+if (!is.null(checks)) checks$uitleg <- ""
+if (!is.null(gaps)) {
+  gaps$uitleg <- bgt_gap_note()
+  for (col in setdiff(names(checks), names(gaps))) gaps[[col]] <- NA
+  checks <- if (is.null(checks)) gaps else rbind(checks, gaps[, names(checks)])
+}
+if (!is.null(checks)) checks <- checks[order(checks$profiel, checks$route, checks$km), ]
 water_people <- fc_to_sf(web$watermensen)
 rwzi <- fc_to_sf(web$rwzi)
 stop_km <- do.call(rbind, lapply(web$stopkm, function(r) {
@@ -127,7 +137,7 @@ for (i in seq_len(nrow(routes))) {
   ck <- checks[checks$route == r & checks$profiel == p, ]
   if (!is.null(ck) && nrow(ck) > 0) {
     ck$wpt_name <- paste0("Controleren km ", format(ck$km, decimal.mark = ","))
-    ck$wpt_desc <- ck$omschrijving
+    ck$wpt_desc <- trimws(paste(ck$omschrijving, ck$uitleg))
     pts <- rbind(pts[, c("wpt_name", "wpt_desc")], ck[, c("wpt_name", "wpt_desc")])
   }
   f <- file.path(out_dir, paste0("Eemwandeling_route_", r, "_", p, ".gpx"))

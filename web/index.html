@@ -121,12 +121,13 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 </section>
 
 <style>
-.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
-.checks h3{font:600 16px Inter,sans-serif;margin:0 0 6px}.checks ul{margin:0;padding-left:18px;font-size:14px}.checks li{margin:4px 0}
+.checks{columns:2 400px;column-gap:32px}.checks>div{margin:0 0 16px}
+.checks h3{font:600 16px Inter,sans-serif;margin:0 0 6px;break-after:avoid}.checks ul{margin:0;padding-left:18px;font-size:14px}.checks li{margin:4px 0;break-inside:avoid}
 </style>
 <section class="wrap">
 <h2 id="cth">Te controleren</h2>
 <p>Automatisch afgeleid: kruisingen met hoofdwegen en spoor en stukken langs wegen met gemengd verkeer (TOP10NL, op de kaart als driehoekjes), aandachtspunten per stop, en stukken pad die niet in de BGT staan (op de kaart als gele vierkantjes en gele lijn in de laag 'Route volgens BGT'). Stukken korter dan 100 m staan niet in de lijst. Bij die laatste is niet bekend of het pad bestaat, open is en hoe het verhard is: daar vooral in het veld kijken. De lijst kun je downloaden voor onderweg.</p>
+<p><b>Wat betekent 'pad niet in de BGT'?</b> Een stuk route dat in OpenStreetMap als pad staat, maar dat in de BGT (de officiële kaart van de overheid) niet als weg of pad is vastgelegd. Dat kan een olifantenpad zijn, een privépad of een pad dat er niet meer is. Veld-, bos- en graspaden ontbreken ook vaak in de BGT, terwijl ze gewoon te lopen zijn. Controleer deze stukken dus in het veld.</p>
 <div class="dl"><button type="button" id="dlcsv">Download lijst (CSV)</button><button type="button" id="dlgpx">Download punten (GPX)</button></div>
 <div class="checks" id="checks"></div>
 </section>
@@ -165,6 +166,7 @@ const meeLink=f=>`<a class="mee" href="${SURVEY}?center=${f.geometry.coordinates
 const srcBlock=p=>{const bs=String(p.bron||'').split(';').map(x=>x.trim()).filter(Boolean);return '<dl class="src"><dt>Locatie bepaald:</dt><dd>'+esc(cap(p.positie))+'</dd>'+(bs.length?'<dt>Bron:</dt><dd>'+bs.map(x=>'<div>'+esc(cap(x))+'</div>').join('')+'</dd>':'')+'</dl>'};
 let D,map,sel='L',selP='water',routeLayers={},stopMarkers={};
 const PN={water:'dicht bij het water',onverhard:'zo veel mogelijk onverhard'};
+const BC={'voetpad':'#1b7a3a','onverhard pad':'#7a4a1b','fietspad':'#c0392b','onverharde weg':'#b08850','weg':'#6b6b6b','geen BGT-weg':'#d4a017'};
 async function boot(){
  const E=window.EMBED||null;
  D=E?E.data:await fetch('data.json').then(r=>r.json());
@@ -198,7 +200,6 @@ async function boot(){
   routeLayers[r+'_'+pf]=L.layerGroup([L.geoJSON(f,{style:{color:'#fff',weight:7,opacity:.9},interactive:false}),L.geoJSON(f,{style:{color:RC[r],weight:4,dashArray:pf==='onverhard'?'9 6':null}}).bindTooltip(RN[r]+' · '+PN[pf]+' · '+nl(f.properties.km)+' km',{sticky:true})]);}
  const WRC={'Klompenpad':'#8fc31f','streekpad':'#e08a2c','LAW-route':'#e08a2c','lokale wandelroute':'#c9a227'};
  const wroutes=L.geoJSON(D.wandelroutes,{style:f=>({color:WRC[f.properties.soort]||'#c9a227',weight:f.properties.soort==='Klompenpad'?4:3,opacity:f.properties.soort==='Klompenpad'?.42:.32,lineCap:'round'}),onEachFeature:(f,l)=>l.bindTooltip(esc(f.properties.naam)+' <small>('+esc(f.properties.soort)+')</small>',{sticky:true})}).addTo(map);
- const BC={'voetpad':'#1b7a3a','onverhard pad':'#7a4a1b','fietspad':'#c0392b','onverharde weg':'#b08850','weg':'#6b6b6b','geen BGT-weg':'#d4a017'};
  window._bgtL=L.layerGroup();
  const BR=D.bronnen||[];
  const brHtml=b=>'<b>'+(b.url?'<a href="'+esc(b.url)+'" target="_blank" rel="noopener">'+esc(b.titel)+'</a>':esc(b.titel))+'</b><br><small>'+esc(b.uitgever)+(b.jaar?', '+esc(b.jaar):'')+(b.periode?' · cijfers '+esc(b.periode):'')+'</small>'+(b.wat_gebruikt?'<br><i>Gebruikt:</i> '+esc(b.wat_gebruikt):'')+(b.bewerking?'<br><i>Bewerking:</i> '+esc(b.bewerking):'');

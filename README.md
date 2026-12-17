@@ -173,7 +173,7 @@ QR-code of plak de link https://github.com/lauramoria/eemwandeling/releases/down
    verschilt per QField-versie). Deel de map (zip) of `Eemwandeling_veldcontroles.gpkg` naar Google Drive, map
    `DrinkbareEem/veld/terug` (naast de map `eemwandeling` met de repo).
 2. Op de laptop: `Rscript scripts/import_veldcontroles.R` (of een andere map als argument). Het script pakt zips
-   uit, leest elke `.gpkg` (laag `veldcontroles`, en ook de oudere lagen `aantekeningen` en een afgevinkte
+   uit, leest elke `.gpkg` (laag `veldcontroles`, en ook de oudere lagen `aantekeningen`, `veldcontrole` en een afgevinkte
    `te_controleren`), telt dezelfde controle één keer, zet opmerkingen en foto's in `data/veldcontroles/` en schrijft
    oordeel, datum, plek en route-km naar `data/veldcontroles_status.csv`. `run_pipeline.R` doet dit ook zelf als
    stap 00 wanneer `../veld/terug` bestaat.
@@ -185,7 +185,8 @@ QR-code of plak de link https://github.com/lauramoria/eemwandeling/releases/down
 
 Het QField-pakket (`Eemwandeling_QField.zip` in de release
 [veld-nieuwste](https://github.com/lauramoria/eemwandeling/releases/tag/veld-nieuwste)) heeft opmaak, de REM-laag,
-de BRT-achtergrondkaart (online, zonder bereik niet zichtbaar), de lijst *Te controleren*, de eerdere veldcontroles en
+de BRT-achtergrondkaart (online, zonder bereik niet zichtbaar), de lijst *Te controleren* (met de stukken van 100 m of langer die niet in de BGT
+staan, en uitleg daarbij), de eerdere veldcontroles en
 een lege laag voor nieuwe; het wordt in de Action gebouwd met `scripts/export_qfield_project.py` (PyQGIS).
 
 Alleen navigeren kan ook met elke wandelapp die GPX leest (bijv. OsmAnd, Organic Maps): gebruik `output/*.gpx`

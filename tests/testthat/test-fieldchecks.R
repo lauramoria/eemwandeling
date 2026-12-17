@@ -129,3 +129,20 @@ test_that("checks, notes and ticked check points come back from a QField GeoPack
   expect_false("opmerking" %in% names(csv))
   unlink(c(root, from), recursive = TRUE)
 })
+
+test_that("ticked points of the first local field package come back", {
+  skip_if_not_installed("stringr")
+  library(stringr)
+  phone <- tempfile(fileext = ".gpkg")
+  x <- st_sf(
+    route = "L", profiel = "water", km = 1:4, soort = "kruising", omschrijving = letters[1:4],
+    status = c("in orde", "probleem", "nog bekijken", "nog bekijken"), opmerking = c("", "hek dicht", "", "mooi pad"),
+    foto = "", geometry = st_sfc(map(1:4, \(i) st_point(c(i * 100, 0))), crs = 28992)
+  )
+  st_write(x, phone, layer = "veldcontrole", quiet = TRUE)
+  out <- field_checks_from_gpkg(phone)
+  expect_equal(out$controlepunt, c("a", "b", "d"))
+  expect_equal(out$oordeel, c("prima om te lopen", "opmerking", "opmerking"))
+  expect_equal(out$opmerking[2:3], c("Probleem: hek dicht", "mooi pad"))
+  unlink(phone)
+})

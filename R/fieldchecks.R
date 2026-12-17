@@ -32,12 +32,16 @@ field_check_avoid <- function() {
 #' @param crs Coordinate reference system.
 #' @return An sf with zero rows.
 empty_field_checks <- function(crs = 28992) {
+  # newer {sf} turns an empty selection into a generic geometry column, which
+  # QGIS cannot edit: keep it a point layer
+  geometry <- st_sfc(st_point(c(0, 0)), crs = crs)[0]
+  class(geometry) <- c("sfc_POINT", "sfc")
   st_sf(
     uuid = character(), oordeel = character(), opmerking = character(),
     foto = character(), datum = as.POSIXct(character(), tz = "UTC"),
     route = character(), profiel = character(), km = numeric(),
     controlepunt = character(),
-    geometry = st_sfc(st_point(c(0, 0)), crs = crs)[0]
+    geometry = geometry
   )
 }
 
@@ -203,7 +207,10 @@ annotate_check_points <- function(points, checks, radius = 30) {
 #' - layer `veldcontroles`: taken as it is;
 #' - layer `aantekeningen` (notes): verdict "opmerking", remark = title and note;
 #' - layer `te_controleren` with `gecontroleerd` ticked: verdict "prima om te
-#'   lopen" at that check point, with its remark.
+#'   lopen" at that check point, with its remark;
+#' - layer `veldcontrole` (first local field package): status "in orde" becomes
+#'   "prima om te lopen"; "probleem", or only a remark or photo, becomes
+#'   "opmerking", because it does not say what is wrong with the path.
 #'
 #' Each source file becomes data/veldcontroles/import_<name>.gpkg, so importing
 #' the same file again replaces it instead of adding duplicates. Photos the
@@ -299,6 +306,22 @@ field_checks_from_gpkg <- function(path, crs = 28992) {
           geometry = st_geometry(x)
         )
       }
+    }
+  }
+  if ("veldcontrole" %in% layers) {
+    x <- rd("veldcontrole")
+    filled <- \(v) !is.na(v) & nzchar(v)
+    x <- x[x$status %in% c("in orde", "probleem") | filled(x$opmerking) | filled(x$foto), ]
+    if (nrow(x) > 0) {
+      problem <- x$status %in% "probleem"
+      parts$c <- st_sf(
+        uuid = str_c("veldcontrole_", x$profiel, "_", x$route, "_", x$km, "_", x$soort),
+        oordeel = if_else(x$status %in% "in orde", "prima om te lopen", "opmerking"),
+        opmerking = str_remove(str_c(if_else(problem, "Probleem: ", ""), coalesce(x$opmerking, "")), ": $"),
+        foto = x$foto, datum = as.POSIXct(file.mtime(path), tz = "UTC"),
+        route = x$route, profiel = x$profiel, km = as.numeric(x$km), controlepunt = x$omschrijving,
+        geometry = st_geometry(x)
+      )
     }
   }
   out <- bind_rows(c(list(empty_field_checks(crs)), unname(parts)))

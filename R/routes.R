@@ -335,7 +335,8 @@ route_checks <- function(line, sub, hw_sp) {
 extra_checks <- function(line, extra, code) {
   pts <- if (is.null(extra)) NULL else extra[extra$route == code, ]
   if (is.null(pts) || nrow(pts) == 0) {
-    return(tibble())
+    # with a geometry column: bind_rows() of points and a tibble without one fails in {vctrs} 0.7
+    return(tibble(km = numeric(), soort = character(), omschrijving = character(), geometry = st_sfc(crs = st_crs(line))))
   }
   on_line <- st_nearest_points(st_geometry(pts), line) |>
     st_cast("POINT") |>
