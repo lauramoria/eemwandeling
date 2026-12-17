@@ -6,12 +6,12 @@ De kaart is volledig gemaakt uit open data (PDOK en OpenStreetMap), openbare rap
 
 ## Gebruik van AI
 
-De scripts in `scripts/` en `tests/` en de tabellen in `data/` (waaronder de stopplaatsen met hun teksten) zijn gemaakt met hulp van AI (Claude, Anthropic). Zo is het gebruikt:
+De scripts in `scripts/` en `tests/`, de opbouw van de kaart en de berekeningen (routes, BGT-toets, hoogte, vergelijkingen) zijn gemaakt met hulp van AI (Claude, Anthropic). De stopteksten zijn door de auteur geschreven of overgenomen uit de genoemde bronnen.
 
-- AI schreef code en conceptteksten op aanwijzing. Keuzes over routes, stops, bronnen en formulering liggen bij de auteur.
+- AI schreef code op aanwijzing. Keuzes over routes, stops, bronnen en formulering liggen bij de auteur.
 - Elke stap is opnieuw uit te voeren met open data en de scripts in deze repository, zonder AI. Wat de kaart toont, volgt uit de data en de code, niet uit een AI-antwoord.
-- Getallen en bronverwijzingen horen uit de genoemde bronnen te komen. Elke bewering moet tegen die bronnen te controleren zijn.
-- Controle: een automatische toets van de tabellen (`tests/check_data.R`) en menselijke controle van teksten en routes. Die menselijke controle is nog niet afgerond.
+- Getallen en bronverwijzingen komen uit de genoemde bronnen en zijn daartegen te controleren.
+- Controle: een automatische toets van de tabellen (`tests/check_data.R`) en menselijke controle van routes en kaart. Die menselijke controle is nog niet afgerond.
 
 ## Open databronnen
 
