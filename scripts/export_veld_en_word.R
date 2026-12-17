@@ -145,7 +145,11 @@ to_rd <- function(x) sf::st_transform(x, 28992)
 sf::st_write(to_rd(routes), gpkg, layer = "routes", quiet = TRUE)
 sf::st_write(to_rd(stops), gpkg, layer = "stopplaatsen", quiet = TRUE)
 if (!is.null(checks)) {
-  sf::st_write(to_rd(checks), gpkg, layer = "te_controleren", quiet = TRUE)
+  ck_rd <- to_rd(checks)
+  # Checklist fields, filled in the field (QField): checked yes/no and a remark
+  ck_rd$gecontroleerd <- FALSE
+  ck_rd$opmerking <- NA_character_
+  sf::st_write(ck_rd, gpkg, layer = "te_controleren", quiet = TRUE)
 }
 if (!is.null(water_people)) {
   sf::st_write(to_rd(water_people), gpkg, layer = "water_en_mensen",
@@ -154,7 +158,7 @@ if (!is.null(water_people)) {
 if (!is.null(rwzi)) sf::st_write(to_rd(rwzi), gpkg, layer = "rwzi", quiet = TRUE)
 notes <- sf::st_sf(
   titel = character(), notitie = character(), categorie = character(),
-  foto = character(), datum = as.POSIXct(character()),
+  foto = character(), datum = as.POSIXct(character()), auteur = character(),
   geometry = sf::st_sfc(sf::st_point(c(0, 0)), crs = 28992)[0],
   stringsAsFactors = FALSE
 )
