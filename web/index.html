@@ -30,7 +30,7 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 .pick .sep{flex-basis:100%;height:0}.pick button.pf{font-weight:500;font-size:14px;min-height:40px;padding:7px 14px}
 .pick button i{width:14px;height:14px;border-radius:50%;background:var(--c)}
 .pick button[aria-pressed=true]{background:var(--c);color:#fff}
-.pick button[aria-pressed=true] i{background:#fff}
+.pick button[aria-pressed=true] i{background:#fff}.pick button.pf{border-color:var(--line)}.pick button.pf[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .pick button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 #map{height:max(440px,min(88vh,70vw));background:#efe9dc;border-block:1px solid var(--line)}
 .leaflet-container{font:13px Inter,sans-serif;background:#efe9dc}
@@ -146,7 +146,7 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 <ul>
 <li>Letters waternamen: Alegreya Sans (SIL Open Font License).</li>
 <li>Paden en wandelroutes (Klompenpaden, streekpaden en LAW-routes, zoals ze in OpenStreetMap als wandelroute zijn ingetekend; de actuele route staat bij de beheerder, bijv. de Klompenpaden-app): OpenStreetMap (© OpenStreetMap-bijdragers, ODbL). Controle van de paden: BGT via PDOK (CC0 1.0). Water, wegen, namen en zuiveringen: TOP10NL via PDOK (Kadaster, CC BY 4.0). Letters: Cormorant Garamond (SIL Open Font License). Hoogte: AHN DTM via PDOK (25 m). Bronnen per stop staan in de stopkaartjes en in stopplaatsen.csv.</li>
-<li>De routes zijn berekend over het padennetwerk van OpenStreetMap, met voorkeur voor paden dicht bij het water en voor gemarkeerde wandelroutes zoals Klompenpaden, en daarna getoetst aan de BGT (laag 'Route volgens BGT'; geel = pad niet in de BGT, extra goed controleren). Toegankelijkheid en begaanbaarheid moeten in het veld worden gecontroleerd. Posities met 'bij benadering' zijn niet ter plekke gecontroleerd.</li>
+<li>De routes zijn berekend over het padennetwerk van OpenStreetMap, met voorkeur voor paden dicht bij het water en voor gemarkeerde wandelroutes zoals Klompenpaden, en daarna getoetst aan de BGT. Toegankelijkheid en begaanbaarheid moeten in het veld worden gecontroleerd. Posities met 'bij benadering' zijn niet ter plekke gecontroleerd.</li>
 <li>Voor onderweg met aantekeningen: open Eemwandeling.qgz in QField. Alles is te reproduceren met de scripts in de map Eemwandeling_kaart (Python en QGIS).</li>
 </ul>
 </section>
@@ -164,7 +164,7 @@ const cap=t=>t?t.charAt(0).toUpperCase()+t.slice(1):t;
 const SURVEY='https://survey123.arcgis.com/share/a280a97d3e8f4a16bde0c007812dbba3';
 const meeLink=f=>`<a class="mee" href="${SURVEY}?center=${f.geometry.coordinates[1].toFixed(5)},${f.geometry.coordinates[0].toFixed(5)}" target="_blank" rel="noopener">Meet hier mee (citizen science)</a>`;
 const srcBlock=p=>{const bs=String(p.bron||'').split(';').map(x=>x.trim()).filter(Boolean);return '<dl class="src"><dt>Locatie bepaald:</dt><dd>'+esc(cap(p.positie))+'</dd>'+(bs.length?'<dt>Bron:</dt><dd>'+bs.map(x=>'<div>'+esc(cap(x))+'</div>').join('')+'</dd>':'')+'</dl>'};
-let D,map,sel='L',selP='water',routeLayers={},stopMarkers={};
+let D,map,sel='V',selP='onverhard',routeLayers={},stopMarkers={};
 const PN={water:'dicht bij het water',onverhard:'zo veel mogelijk onverhard'};
 const BC={'voetpad':'#1b7a3a','onverhard pad':'#7a4a1b','fietspad':'#c0392b','onverharde weg':'#b08850','weg':'#6b6b6b','geen BGT-weg':'#d4a017'};
 async function boot(){
@@ -238,7 +238,7 @@ async function boot(){
  pick.innerHTML=Object.keys(RN).map(r=>`<button type="button" id="r-${r}" style="--c:${RC[r]}" aria-pressed="false"><i></i>${esc(RN[r])} <span style="font-weight:400">· ${esc(RS[r])}</span></button>`).join('');
  pick.insertAdjacentHTML('beforeend','<span class="sep"></span>'+Object.entries(PN).map(([p,n])=>`<button type="button" class="pf" id="p-${p}" style="--c:#1b2329" aria-pressed="false">${p==='water'?'≈':'⋯'} ${esc(n)}</button>`).join(''));
  pick.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id.startsWith('p-')){selP=b.id.slice(2);choose(sel,false);cmp()}else choose(b.id.slice(2),true)});
- let start='L';try{const h=location.hash.slice(1);if(RN[h])start=h}catch(e){}
+ let start=sel;try{const h=location.hash.slice(1);if(RN[h])start=h}catch(e){}
  choose(start,false);cmp();
  addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(RN[h]&&h!==sel)choose(h,true)});
 }
@@ -269,7 +269,6 @@ function checks(){
  const grp={bgt:'Pad niet in de BGT: in het veld kijken',"pad langs beek":'Geen pad langs de beek: in het veld kijken',kruising:'Kruisingen met hoofdweg of spoor',"langs weg":'Stukken langs een weg met gemengd verkeer',stop:'Bij de stopplaatsen'};
  document.getElementById('cth').textContent='Te controleren: route '+RN[sel]+' ('+PN[selP]+')';
  document.getElementById('checks').innerHTML=Object.entries(grp).map(([k,t])=>{const l=list.filter(f=>f.properties.soort===k);return l.length?`<div><h3>${t}</h3><ul>${l.map(f=>`<li><b>km ${nl(f.properties.km)}</b> ${esc(f.properties.omschrijving)}</li>`).join('')}</ul></div>`:''}).join('');
- if(!(D.route_bgt||{features:[]}).features.length)document.getElementById('checks').insertAdjacentHTML('afterbegin','<div><h3>Pad niet in de BGT</h3><ul><li>De BGT-toets zit niet in deze versie van de kaart (stap 03c opnieuw draaien).</li></ul></div>');
 }
 function dlFile(name,type,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},0)}
 function dlName(ext){return 'Eemwandeling_te_controleren_'+sel+'_'+selP+'.'+ext}
