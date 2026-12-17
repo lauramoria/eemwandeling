@@ -317,6 +317,7 @@ print_layers <- function(cfg, profile = "onverhard") {
   list(
     routes = read_layer(rg, "routes") |> filter(profiel == profile),
     stops = read_layer(rg, "stopplaatsen_per_route") |> filter(profiel == profile),
+    days = read_days(cfg, read_layer(rg, "stopplaatsen_per_route")) |> filter(profiel == profile),
     land = read_csv(file.path(cfg$data, "landschapsnamen.csv"), show_col_types = FALSE) |>
       st_as_sf(coords = c("lon", "lat"), crs = 4326) |>
       st_transform(cfg$crs),
@@ -457,6 +458,34 @@ draw_relief_map <- function(lay, bg, th, bb, family, k = 1, codes = c("L", "H", 
   draw_stops(sxy, stops$id, stops$categorie, r, 15 * k)
 }
 
+#' Length of a shorter route and of its days, as text
+#'
+#' @param d Rows of one route from [read_days()].
+#' @return Text such as `"51,0 km in drie dagen: 17,7 + 19,6 + 13,7 km"`.
+days_text <- function(d) {
+  sprintf("%s km in drie dagen: %s km", dutch(max(d$km_tot) - min(d$km_van), 1), paste(dutch(d$km, 1), collapse = " + "))
+}
+
+#' Labels on the map at the shorter starts
+#'
+#' @param lay Layers from [print_layers()].
+#' @param codes Route codes to label.
+#' @param k Size factor; 1 = A0.
+#' @return Nothing.
+draw_short_starts <- function(lay, codes, k = 1) {
+  mm <- diff(graphics::grconvertX(c(0, 1 / 25.4), "inches", "user")) * k
+  for (code in intersect(codes, lay$days$route)) {
+    d <- lay$days[lay$days$route == code, ]
+    xy <- st_coordinates(lay$stops[lay$stops$id == d$van[1] & lay$stops$route == code, ])[1, 1:2]
+    lab <- sprintf("Kortere start: %s km", dutch(max(d$km_tot) - min(d$km_van), 1))
+    w <- graphics::strwidth(lab, cex = pt_cex(19 * k), font = 2) / 2 + 3 * mm
+    y <- xy[2] - 15 * mm
+    graphics::segments(xy[1], xy[2] - 5.6 * mm, xy[1], y, col = print_route_cols[[code]], lwd = 6 * k)
+    graphics::rect(xy[1] - w, y - 5 * mm, xy[1] + w, y + 5 * mm, col = "#fffdf6", border = print_route_cols[[code]], lwd = 6 * k)
+    graphics::text(xy[1], y, lab, cex = pt_cex(19 * k), font = 2, col = "#1b2329")
+  }
+}
+
 #' Open a page: a ragg device with a plot window in metres
 #'
 #' @param file PNG file.
@@ -518,6 +547,7 @@ print_poster <- function(cfg, lay, dtm, rem, background = "rem", dpi = 200, pdf 
     graphics::text(notes[1] + 8 * u, notes[4] - 11 * u, "Aantekeningen", adj = 0, family = fam, cex = pt_cex(34), col = th$ink)
   }
 
+  draw_short_starts(lay, names(print_route_cols))
   px <- \(x) panel[1] + x * u
   py <- \(y) panel[4] - y * u
   graphics::rect(panel[1], panel[2], panel[3], panel[4], col = grDevices::adjustcolor(th$panel, if (is.null(th$brt)) 0.88 else 1), border = NA)
@@ -531,6 +561,14 @@ print_poster <- function(cfg, lay, dtm, rem, background = "rem", dpi = 200, pdf 
     graphics::segments(px(17), y, px(45), y, col = print_route_cols[[code]], lwd = 10)
     km <- lay$routes$km[lay$routes$route == code]
     graphics::text(px(51), y, sprintf("%s (%s km)", label[[i]], dutch(km, 1)), adj = 0, cex = pt_cex(24), col = th$ink)
+  }
+  # shorter starts, next to the routes
+  graphics::text(px(290), py(75), "Korter, in drie dagen (voorstel)", adj = 0, font = 2, cex = pt_cex(18), col = th$ink)
+  for (code in unique(lay$days$route)) {
+    d <- lay$days[lay$days$route == code, ]
+    y <- if (code == unique(lay$days$route)[1]) 87 else 100
+    short <- sprintf("%s: %s km (%s)", d$van[1], dutch(max(d$km_tot) - min(d$km_van), 1), paste(dutch(d$km, 1), collapse = " + "))
+    graphics::text(px(290), py(y), short, adj = 0, cex = pt_cex(20), col = th$ink)
   }
   # the stops in two columns
   s <- lay$stops |>
@@ -603,6 +641,7 @@ print_walking_map <- function(cfg, lay, dtm, rem, code = "V", background = "ahn"
     font = print_font(cfg), page = c(210, 297), edge = edge, foot = foot, dpi = dpi, code = code,
     line = line, col = print_route_cols[[code]], km = km_points(line),
     stops = lay$stops |> filter(route == code) |> arrange(km_langs_route),
+    days = lay$days |> filter(route == code),
     profile = read_csv(file.path(cfg$out, "Eemwandeling_lengteprofielen.csv"), show_col_types = FALSE) |>
       filter(route == code, profiel == lay$routes$profiel[1]),
     sheets = route_sheets(line, map_mm[1] * 25, map_mm[2] * 25),
@@ -642,6 +681,10 @@ walking_overview <- function(file, w, lay, dtm, rem, background) {
   graphics::text(x, page[4] - 14 * u, "De Eemwandeling", adj = 0, family = w$font, cex = pt_cex(30), col = "#1b2329")
   total <- as.numeric(st_length(w$line)) / 1000
   graphics::text(x, page[4] - 26 * u, sprintf("%s: wandelkaart, %s km, zo veel mogelijk onverhard", w$name, dutch(total, 1)), adj = 0, cex = pt_cex(11), col = "#1b2329")
+  if (nrow(w$days) > 0) {
+    short <- sprintf("Kortere start bij %s, %s: %s", w$days$van[1], w$days$naam[1], days_text(w$days))
+    graphics::text(x, page[4] - 31 * u, short, adj = 0, cex = pt_cex(8.5), col = "#1b2329")
+  }
   y <- b[2] - 7 * u
   graphics::text(x, y, sprintf("De kaders zijn de kaartbladen 1 tot en met %d, schaal 1:25.000 bij printen op 100%%.", nrow(sh)), adj = 0, cex = pt_cex(9.5))
   print_legend_bar(bg, x, x + 80 * u, y - 10 * u, y - 6 * u, 7.5, "#1b2329")

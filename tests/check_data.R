@@ -149,6 +149,14 @@ if (has_columns(water, "water_en_mensen.csv",
   check(filled(water$bron), "water_en_mensen.csv: empty bron", water$naam)
 }
 
+dagen <- read_table("dagindeling.csv")
+if (has_columns(dagen, "dagindeling.csv", c("route", "naam", "dag", "van", "tot"))) {
+  stop_ids <- read_table("stopplaatsen.csv")$id
+  check(dagen$route %in% route_codes, "dagindeling.csv: unknown route", dagen$route)
+  check(dagen$van %in% stop_ids & dagen$tot %in% stop_ids,
+        "dagindeling.csv: unknown stop", paste(dagen$van, dagen$tot))
+}
+
 landschap <- read_table("landschapsnamen.csv")
 if (has_columns(landschap, "landschapsnamen.csv", c("naam", "lat", "lon"))) {
   check(in_bbox(landschap$lon, landschap$lat, bbox_wgs84),
