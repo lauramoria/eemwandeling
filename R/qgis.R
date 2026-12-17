@@ -12,7 +12,10 @@
 # General). The template was made with scripts/06_qgis_project.py (PyQGIS,
 # QGIS 3.34); that script is no longer needed to run the pipeline.
 #
-# The whole output/ folder can be copied to a phone for QField.
+# The layer "Veldcontroles (bewerkbaar)" points to
+# ../data/veldcontroles/veldcontroles.gpkg, outside output/, so field checks
+# survive every run; this step creates that file when it does not exist yet.
+# For a phone, use the QField package from the release (README).
 
 #' Step 06: copy the QGIS project template into output/
 #'
@@ -25,6 +28,7 @@ step_qgis_project <- function(cfg = eem_config()) {
   ensure_dirs(cfg)
   template <- file.path(cfg$root, "qgis", "Eemwandeling.qgs")
   stopifnot(file.exists(template), file.exists(file.path(cfg$out, "Eemwandeling_kaartlagen.gpkg")))
+  ensure_field_checks(cfg)
   qgs <- file.path(cfg$out, "Eemwandeling.qgs")
   file.copy(template, qgs, overwrite = TRUE)
   qgz <- file.path(cfg$out, "Eemwandeling.qgz")

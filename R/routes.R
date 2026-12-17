@@ -10,10 +10,15 @@
 # visits, in order, every stop with via = "ja" (data/stopplaatsen.csv); stops
 # with via = "nee" are short side trips.
 #
-# Inputs : work/lagen.gpkg, data/stopplaatsen.csv
+# Paths that field checks (data/veldcontroles) judged not walkable cost
+# `cfg$field_check_penalty` times more; check points judged fine are dropped.
+#
+# Inputs : work/lagen.gpkg, data/stopplaatsen.csv, data/veldcontroles/*.gpkg
+#          and data/veldcontroles_status.csv (optional)
 # Outputs: work/routes.gpkg (routes, stopplaatsen_per_route, controlepunten),
 #          output/Eemwandeling_controlepunten.csv,
-#          output/Eemwandeling_route_vergelijking.csv, output/*.gpx
+#          output/Eemwandeling_route_vergelijking.csv, output/*.gpx,
+#          data/veldcontroles_status.csv (when there are field checks)
 
 unpaved <- c("onverhard", "half verhard")
 
@@ -66,15 +71,17 @@ line_ends <- function(lines) {
 #' @param dist Distance (m) from each segment's midpoint to the Eem-system water.
 #' @param profiles Route profiles (`cfg$profiles`).
 #' @param water_pull_scale_m Distance scale of the pull towards the water.
+#' @param penalty Extra cost factor per segment (1 = none), e.g. for paths that
+#'   field checks found not walkable.
 #' @return An undirected sfnetwork with spatially implicit edges.
-build_network <- function(wegen, dist, profiles, water_pull_scale_m) {
+build_network <- function(wegen, dist, profiles, water_pull_scale_m, penalty = 1) {
   len <- as.numeric(st_length(wegen))
   cls <- edge_class(wegen$typeweg, wegen$hoofdverkeersgebruik, wegen$verhardingstype)
   on_route <- if ("wandelroute" %in% names(wegen)) !is.na(wegen$wandelroute) else rep(FALSE, nrow(wegen))
 
   weights <- imap(profiles, \(p, name) {
     len * unname(p$factor[cls]) * if_else(on_route, p$wandelroute, 1) *
-      (1 + p$pull * pmin(dist / water_pull_scale_m, 12))
+      (1 + p$pull * pmin(dist / water_pull_scale_m, 12)) * penalty
   }) |>
     set_names(\(n) paste0("w_", n)) |>
     as_tibble()
@@ -371,7 +378,17 @@ step_routes <- function(cfg = eem_config()) {
   mids <- st_line_interpolate(st_geometry(wegen), 0.5, normalized = TRUE)
   dist <- as.numeric(st_distance(mids, water)[, 1])
 
-  net <- build_network(wegen, dist, profiles, cfg$water_pull_scale_m)
+  # field checks (data/veldcontroles): avoid paths judged not walkable
+  field <- read_field_checks(cfg)
+  penalty <- rep(1, nrow(wegen))
+  avoid <- avoid_segments(wegen, field, cfg$field_check_radius_m)
+  penalty[avoid] <- cfg$field_check_penalty
+  if (nrow(field) > 0) {
+    message(sprintf("Field checks: %d, paths avoided: %d", nrow(field), length(avoid)))
+    write_field_check_status(field, cfg$field_checks_status)
+  }
+
+  net <- build_network(wegen, dist, profiles, cfg$water_pull_scale_m, penalty)
   nodes <- st_as_sf(net, "nodes")
   node_xy <- st_coordinates(nodes)[, c("X", "Y")]
   edge_tbl <- net |> activate("edges") |> as_tibble()
@@ -495,7 +512,8 @@ step_routes <- function(cfg = eem_config()) {
     distinct(profiel, route, k, wat, .keep_all = TRUE) |>
     select(-k, -wat) |>
     arrange(profiel, route, km) |>
-    st_as_sf(crs = crs_rd)
+    st_as_sf(crs = crs_rd) |>
+    annotate_check_points(field, cfg$field_check_radius_m)
   write_layer(checks_sf, out_gpkg, "controlepunten")
   checks_sf |>
     st_drop_geometry() |>

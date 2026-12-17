@@ -353,7 +353,7 @@ step_webmap <- function(cfg = eem_config()) {
     vergelijking = records(vgl),
     beschrijving = records(read_csv(file.path(cfg$data, "route_beschrijving.csv"), show_col_types = FALSE)),
     bronnen = records(read_csv(file.path(cfg$data, "bronnen.csv"), col_types = cols(.default = "c"), na = character())),
-    controle = geojson_list(rd("controlepunten"), 1, c("profiel", "route", "km", "soort", "omschrijving")),
+    controle = geojson_list(rd("controlepunten"), 1, c("profiel", "route", "km", "soort", "omschrijving", "veldoordeel", "velddatum")),
     watermensen = geojson_list(rd("water_en_mensen"), 1, c("naam", "soort", "toelichting", "adres", "bron")),
     namen = namen_list
   )

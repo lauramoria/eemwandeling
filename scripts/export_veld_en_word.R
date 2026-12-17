@@ -145,33 +145,42 @@ to_rd <- function(x) sf::st_transform(x, 28992)
 sf::st_write(to_rd(routes), gpkg, layer = "routes", quiet = TRUE)
 sf::st_write(to_rd(stops), gpkg, layer = "stopplaatsen", quiet = TRUE)
 if (!is.null(checks)) {
-  ck_rd <- to_rd(checks)
-  # Checklist fields, filled in the field (QField): checked yes/no and a remark
-  ck_rd$gecontroleerd <- FALSE
-  ck_rd$opmerking <- NA_character_
-  sf::st_write(ck_rd, gpkg, layer = "te_controleren", quiet = TRUE)
+  # read-only list; verdicts go into the separate field-check layer below
+  sf::st_write(to_rd(checks), gpkg, layer = "te_controleren", quiet = TRUE)
 }
 if (!is.null(water_people)) {
   sf::st_write(to_rd(water_people), gpkg, layer = "water_en_mensen",
                quiet = TRUE)
 }
 if (!is.null(rwzi)) sf::st_write(to_rd(rwzi), gpkg, layer = "rwzi", quiet = TRUE)
-notes <- sf::st_sf(
-  titel = character(), notitie = character(), categorie = character(),
-  foto = character(), datum = as.POSIXct(character()), auteur = character(),
-  geometry = sf::st_sfc(sf::st_point(c(0, 0)), crs = 28992)[0],
-  stringsAsFactors = FALSE
-)
-sf::st_write(notes, gpkg, layer = "aantekeningen", quiet = TRUE)
+# earlier field checks (public summary: verdict, date, place; no remarks or photos)
+status_csv <- file.path("data", "veldcontroles_status.csv")
+if (file.exists(status_csv)) {
+  earlier <- utils::read.csv(status_csv, encoding = "UTF-8", stringsAsFactors = FALSE)
+  if (nrow(earlier) > 0) {
+    earlier <- sf::st_as_sf(earlier, coords = c("x_rd", "y_rd"), crs = 28992)
+    sf::st_write(earlier, gpkg, layer = "eerdere_controles", quiet = TRUE)
+  }
+}
 sf::st_write(sources, gpkg, layer = "bronnen", quiet = TRUE)
+
+# new field checks: a separate, empty file, so that it can be copied back to
+# data/veldcontroles/ on the laptop after the walk (see README)
+source(file.path("R", "fieldchecks.R"))
+field_gpkg <- file.path(out_dir, "Eemwandeling_veldcontroles.gpkg")
+if (file.exists(field_gpkg)) file.remove(field_gpkg)
+sf::st_write(empty_field_checks(28992), field_gpkg, layer = "veldcontroles", quiet = TRUE)
 
 readme <- file.path(out_dir, "LEESMIJ_QField.txt")
 writeLines(c(
   "Eemwandeling: bestanden voor onderweg",
   "",
-  "QField (Android/iOS): kopieer Eemwandeling_veld.gpkg naar de telefoon en open het bestand in QField",
-  "(Open lokaal bestand). Laag 'aantekeningen' is bewerkbaar: punt toevoegen met titel, notitie,",
-  "categorie en foto.",
+  "QField (Android/iOS): pak de zip uit op de telefoon en open Eemwandeling.qgs (of Eemwandeling_veld.gpkg).",
+  "Laag 'Veldcontroles (bewerkbaar)' in Eemwandeling_veldcontroles.gpkg: punt toevoegen, oordeel kiezen",
+  "(prima om te lopen, alternatieve route zoeken, niet begaanbaar, ...), opmerking en foto.",
+  "Terug naar de laptop: deel de projectmap (zip) of Eemwandeling_veldcontroles.gpkg vanuit QField naar",
+  "Google Drive, map DrinkbareEem/veld/terug. Draai op de laptop Rscript scripts/import_veldcontroles.R,",
+  "daarna de pipeline, en commit data/veldcontroles_status.csv en web/ (opmerkingen en foto's blijven lokaal).",
   "",
   "Wandelapp (OsmAnd, Organic Maps, ...): open een van de GPX-bestanden. Elk bestand bevat de route",
   "en de stops, plus punten om in het veld te controleren.",
@@ -183,7 +192,7 @@ writeLines(c(
 
 zip_file <- file.path(out_dir, "Eemwandeling_QField.zip")
 if (file.exists(zip_file)) file.remove(zip_file)
-utils::zip(zip_file, c(gpkg, gpx_files, readme), flags = "-j -q",
+utils::zip(zip_file, c(gpkg, field_gpkg, gpx_files, readme), flags = "-j -q",
            zip = unname(Sys.which("zip")))
 
 # Word document -------------------------------------------------------------

@@ -1,6 +1,6 @@
 # Run the whole map pipeline, or some steps, in order.
 #
-#   Rscript scripts/run_pipeline.R            # steps 01-09
+#   Rscript scripts/run_pipeline.R            # steps 00-09 (00 = import field checks)
 #   Rscript scripts/run_pipeline.R 03 03c 04  # only these steps
 #   Rscript scripts/run_pipeline.R 10 11      # relative elevation model (REM),
 #                                             # only when asked: ~10 min each
@@ -30,6 +30,11 @@ run_script <- function(cfg, file) {
 }
 
 steps <- list(
+  # field checks shared from QField into ../veld/terug (skipped when that folder is absent)
+  "00" = \(cfg) {
+    from <- file.path(dirname(cfg$root), "veld", "terug")
+    if (dir.exists(from)) import_field_checks(cfg, from)
+  },
   "01" = \(cfg) if (!file.exists(file.path(cfg$raw, "top10nl_wegdeel_hartlijn.geojson"))) step_download_pdok(cfg),
   "02" = step_layers,
   "02b" = step_osm_network,

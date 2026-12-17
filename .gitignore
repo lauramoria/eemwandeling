@@ -7,3 +7,6 @@ __pycache__/
 .Rproj.user/
 .Rhistory
 release/
+
+# field checks (QGIS/QField): local only, see README
+data/veldcontroles/

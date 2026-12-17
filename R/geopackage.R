@@ -5,7 +5,8 @@
 #   hoofdwegen, spoor, namen (TOP10NL places and areas), km_punten, rwzi,
 #   eem_systeem_lijn, eem_systeem_vlak, waterlopen_lijn, waterlopen_vlak,
 #   wegen_en_paden (within `cfg$paden_buffer_m` of a route), wandelroutes,
-#   route_bgt, and aantekeningen (empty, for notes and photos in the field).
+#   route_bgt. Field notes and checks are not here but in data/veldcontroles/
+#   (see R/fieldchecks.R), so a new run does not erase them.
 
 #' Kind of path for the map
 #'
@@ -47,18 +48,6 @@ path_kind <- function(wegen) {
   side <- fw[len_in / len >= 0.7]
   soort[side] <- if_else(soort[side] == "fietspad", "fietspad langs weg", "stoep")
   soort
-}
-
-#' Empty point layer for field notes
-#'
-#' @param crs CRS.
-#' @return An sf with zero rows and typed columns.
-notes_layer <- function(crs) {
-  st_sf(
-    titel = "", notitie = "", categorie = "", foto = "", auteur = "",
-    datum = as.POSIXct("2026-01-01", tz = "UTC"),
-    geometry = st_sfc(st_point(c(155000, 465000)), crs = crs)
-  )[0, ]
 }
 
 #' Step 05: write output/Eemwandeling_kaartlagen.gpkg
@@ -129,7 +118,6 @@ step_geopackage <- function(cfg = eem_config()) {
   # marked walking routes (Klompenpaden, streekpaden, LAW) and the BGT check
   if (has_layer(lg, "wandelroutes")) put(read_layer(lg, "wandelroutes"), "wandelroutes")
   if (has_layer(rg, "route_bgt")) put(read_layer(rg, "route_bgt"), "route_bgt")
-  put(notes_layer(cfg$crs), "aantekeningen")
   message(sprintf("-> %s (%.1f MB)", gp, file.size(gp) / 1e6))
   invisible(gp)
 }

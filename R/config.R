@@ -41,6 +41,13 @@ eem_config <- function(root = repo_root()) {
     work = file.path(root, "work"), # intermediate files
     out = file.path(root, "output"), # deliverables (GeoPackage, GeoTIFF, GPX, CSV)
     web = file.path(root, "web"), # web map template and its data
+    # field checks filled in QGIS/QField; never overwritten by the pipeline and
+    # kept out of git (remarks and photos can be about people or private land)
+    field_checks_dir = file.path(root, "data", "veldcontroles"),
+    # public summary of the field checks (verdict, date, place; no remarks or photos)
+    field_checks_status = file.path(root, "data", "veldcontroles_status.csv"),
+    field_check_radius_m = 30, # a field check belongs to the nearest path/check point within this distance
+    field_check_penalty = 1000, # cost factor for paths judged not walkable
 
     crs = 28992, # RD New
     bbox_wgs84 = c(5.28, 51.94, 5.78, 52.33), # lon/lat: Gelderse Vallei to Eemmeer

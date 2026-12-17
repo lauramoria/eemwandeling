@@ -44,12 +44,13 @@ Rscript -e 'install.packages("pak"); pak::local_install_deps()'
 Alles in één keer, of losse stappen:
 
 ```
-Rscript scripts/run_pipeline.R             # stap 01 t/m 09 (zonder downloads ca. 15 min)
+Rscript scripts/run_pipeline.R             # stap 00 t/m 09 (zonder downloads ca. 15 min)
 Rscript scripts/run_pipeline.R 03 03c 07   # alleen deze stappen
 ```
 
 | Stap | Script | Wat |
 |---|---|---|
+| 00 | `import_veldcontroles.R` | veldcontroles uit QField ophalen uit `../veld/terug` (alleen als die map bestaat; zie *Veldcontroles*) |
 | 01 | `01_download_pdok.R` | PDOK: TOP10NL (OGC API) en AHN (WCS) -> `data/raw` (5-15 min; overgeslagen als de bestanden er al zijn) |
 | 02 | `02_lagen.R` | basislagen -> `work/lagen.gpkg` |
 | 02b | `02b_osm_netwerk.R` | padennetwerk en wandelroutes uit OpenStreetMap (download via Overpass als de bestanden ontbreken) |
@@ -88,7 +89,7 @@ Bij elke push en pull request draait `.github/workflows/kaart.yml`:
 2. Stap 08 (`scripts/08_standalone_html.R`) bouwt het losse HTML-bestand uit `web/`.
 3. Alleen op `main`: het resultaat wordt op GitHub Pages gezet.
 4. `scripts/export_veld_en_word.R` maakt uit `web/data.json` de veldbestanden: `Eemwandeling_QField.zip`
-   (GeoPackage met routes, stops, controlepunten, bronnen en een lege laag `aantekeningen`), een GPX per route
+   (GeoPackage met routes, stops, controlepunten, eerdere veldcontroles en bronnen, plus een lege laag `veldcontroles`), een GPX per route
    en profiel, en `Eemwandeling_routeopties.docx`. Bij een pull request staan ze onder *Artifacts* van de run;
    op `main` vervangen ze de bestanden van de release
    [veld-nieuwste](https://github.com/lauramoria/eemwandeling/releases/tag/veld-nieuwste).
@@ -128,25 +129,61 @@ langs alle stops met `via = ja`.
   geen persoonsgegevens in, maar laat de inhoud eerst controleren.
 - **Zelf in QGIS**: de plugin *qgis2web* zet het QGIS-project om naar een interactieve webkaart (Leaflet/OpenLayers),
   zonder programmeren.
-- **Onderweg met aantekeningen**: QField (zie hieronder).
+- **Onderweg controleren en aantekeningen maken**: QField (zie hieronder).
 
-## Op de telefoon, met aantekeningen (QField)
+## Veldcontroles: route controleren in QGIS en QField
 
-1. Installeer **QField** (gratis, open source; Android/iOS).
-2. Kopieer de hele map `output/` naar de telefoon (kabel, of via QFieldCloud met de QFieldSync-plugin in QGIS).
-3. Open `Eemwandeling.qgz` in QField.
-4. Laag **Aantekeningen (bewerkbaar)**: punt toevoegen met titel, notitie, categorie en foto. Datum wordt automatisch ingevuld.
-5. De achtergrondkaart (BRT Achtergrondkaart van PDOK) heeft internet nodig. Zonder bereik: zet de laag
-   *Wegen en paden (OpenStreetMap, offline)* aan.
-6. Terug op kantoor: de aantekeningen staan in `Eemwandeling_kaartlagen.gpkg`, laag `aantekeningen`.
+Controles vul je in op de laag **Veldcontroles (bewerkbaar)**. Die staat in `data/veldcontroles/`, buiten
+`output/`, dus een nieuwe run van de pipeline gooit niets weg. Per punt kies je een oordeel:
+*prima om te lopen*, *alternatieve route zoeken*, *niet begaanbaar*, *geen toegang (privé)*, *nog niet bekeken* of
+*opmerking*, met eventueel een opmerking en een foto. Route, profiel, km en het controlepunt vult het formulier zelf
+in (dichtstbijzijnde controlepunt binnen 30 m, anders de dichtstbijzijnde route).
 
-Zonder QGIS: download `Eemwandeling_QField.zip` uit de release
-[veld-nieuwste](https://github.com/lauramoria/eemwandeling/releases/tag/veld-nieuwste), pak hem uit op de
-telefoon en open `Eemwandeling.qgs` in QField. Het pakket heeft opmaak, de REM-laag, de BRT-achtergrondkaart (online)
-en een afvinklijst *Te controleren*; het wordt in de Action gebouwd met `scripts/export_qfield_project.py` (PyQGIS).
-Of direct in QField: *Import URL*, en scan deze QR-code (of plak de link https://github.com/lauramoria/eemwandeling/releases/download/veld-nieuwste/Eemwandeling_QField.zip):
+**Wat de pipeline ermee doet** (stap 03, bij de volgende run):
+- *alternatieve route zoeken*, *niet begaanbaar* en *geen toegang (privé)*: het dichtstbijzijnde pad (binnen 30 m)
+  wordt 1000 keer zo duur, dus de route zoekt een andere weg.
+- *prima om te lopen*: het controlepunt verdwijnt van de lijst *Te controleren*.
+- Geldt alleen het nieuwste oordeel op een plek: een latere *prima om te lopen* heft een blokkade weer op.
+- De andere controlepunten krijgen het oordeel en de datum mee (kolommen `veldoordeel`, `velddatum`; ook in de
+  popup op de webkaart).
+- `data/veldcontroles_status.csv` krijgt per controle alleen oordeel, datum, plek en route-km. Dat bestand gaat mee
+  in de repo, zodat het QField-pakket uit de release je eerdere controles toont. Opmerkingen en foto's blijven in
+  `data/veldcontroles/` op je eigen computer (die map staat in `.gitignore`), omdat daar iets over boeren, bewoners
+  of privéterrein in kan staan.
+
+**In QGIS (laptop)**: open `output/Eemwandeling.qgz`.
+1. Navigeren langs de punten: rechtsklik op *Controlepunten (veldverkenning)* > *Open attribuuttabel*. De tabel staat
+   op volgorde van profiel, route en km. Schakel rechtsonder naar de formulierweergave en zet de knop
+   voor automatisch zoomen naar het huidige object aan; met de pijltjes loop je de punten één voor één af.
+2. Invullen: selecteer *Veldcontroles (bewerkbaar)*, zet bewerken aan (potlood), *Puntobject toevoegen* en klik op
+   het punt. Snappen op controlepunten en routes staat aan. Kies het oordeel en sla op.
+
+**In QField (telefoon)**: installeer QField (gratis, Android/iOS) en haal het pakket op: *Import URL*, en scan deze
+QR-code of plak de link https://github.com/lauramoria/eemwandeling/releases/download/veld-nieuwste/Eemwandeling_QField.zip.
+1. Navigeren: zoek met het vergrootglas op bijvoorbeeld `km 12`, of tik op *Te controleren* in de lagenlijst
+   voor alle punten. Roze driehoek = nog te controleren, groen = er ligt al een veldcontrole.
+2. Invullen: kies de laag *Veldcontroles (bewerkbaar)*, tik op het potlood en +, zet het kruisje op de driehoek of
+   op je GPS-positie (magneet = snappen), kies het oordeel en sla op. Foto: de camera-knop in het formulier.
+
+**Terug naar de laptop en de repo** (zonder QFieldCloud):
+1. In QField: *Open lokaal bestand*, open het menu (⋮) bij de projectmap en kies *versturen/delen* (de naam
+   verschilt per QField-versie). Deel de map (zip) of `Eemwandeling_veldcontroles.gpkg` naar Google Drive, map
+   `DrinkbareEem/veld/terug` (naast de map `eemwandeling` met de repo).
+2. Op de laptop: `Rscript scripts/import_veldcontroles.R` (of een andere map als argument). Het script pakt zips
+   uit, leest elke `.gpkg` (laag `veldcontroles`, en ook de oudere lagen `aantekeningen` en een afgevinkte
+   `te_controleren`), telt dezelfde controle één keer, zet opmerkingen en foto's in `data/veldcontroles/` en schrijft
+   oordeel, datum, plek en route-km naar `data/veldcontroles_status.csv`. `run_pipeline.R` doet dit ook zelf als
+   stap 00 wanneer `../veld/terug` bestaat.
+3. Draai de pipeline (`Rscript scripts/run_pipeline.R 00 03 03c 04 05 06 07 08`), zodat de routes en de lijst
+   *Te controleren* de controles meenemen.
+4. Commit en push `data/veldcontroles_status.csv` en `web/`. Opmerkingen en foto's gaan niet mee naar GitHub.
 
 <img src="docs/qfield_qr.png" alt="QR-code met de downloadlink van Eemwandeling_QField.zip" width="180">
+
+Het QField-pakket (`Eemwandeling_QField.zip` in de release
+[veld-nieuwste](https://github.com/lauramoria/eemwandeling/releases/tag/veld-nieuwste)) heeft opmaak, de REM-laag,
+de BRT-achtergrondkaart (online, zonder bereik niet zichtbaar), de lijst *Te controleren*, de eerdere veldcontroles en
+een lege laag voor nieuwe; het wordt in de Action gebouwd met `scripts/export_qfield_project.py` (PyQGIS).
 
 Alleen navigeren kan ook met elke wandelapp die GPX leest (bijv. OsmAnd, Organic Maps): gebruik `output/*.gpx`
 of de GPX-bestanden uit de release.
