@@ -15,7 +15,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 h1,h2{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .pp p{margin:4px 0 6px;font-size:14px}.pp .pc{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em}.pp .inv{margin-top:6px;font-size:13.5px;border-left:3px solid #2a9d8f;padding-left:8px}.pp .inv span{font-weight:600}.pp .inv.sp{border-color:#e9a03b}.pp .lo{margin-top:6px;font-size:13px;color:#8a3b12}.pp small{display:block;margin-top:6px;color:#6b6b6b;font-size:11.5px}
-.dr{font-size:14px;margin:8px 0 0}.dr a{color:inherit;font-weight:600}
+.dr{font-size:14px;margin:8px 0 0}.dr a{color:inherit;font-weight:600}.mee{display:inline-block;margin-top:6px;font-weight:600}
 .idee{display:inline-block;background:#fff6dd;border:1px solid #ecd9a0;border-radius:8px;padding:6px 10px;font-size:14px;color:#5a4a1a;margin-top:4px}
 </style>
 </head>
@@ -68,7 +68,7 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 <h1>Eemwandeling: <b>drie routeopties van beek naar Eemmeer</b></h1>
 <p>Kies een route. Op de kaart zie je voetpaden, fietspaden en onverharde paden rond de routes, het hoogteverschil (van de Veluwe en de Utrechtse Heuvelrug naar de lage polders bij het Eemmeer), en stopplaatsen over beekherstel, geschiedenis, verhalen en waterdiertjes. Tik op een stop voor het verhaal.</p>
 <p class="idee">Eerste idee: alle routes en stops zijn een voorstel, nog zonder verhalen van bewoners, wijkkranten, de historische kring en mensen van het waterschap. Ik heb geen stops bezocht. De routes zijn berekend en nog niet verkend: toegankelijkheid, afsluitingen en oversteken moeten in het veld gecontroleerd worden. Klompenpaden komen uit OpenStreetMap; de officiële route kan afwijken of tijdelijk verlegd zijn (broedseizoen).</p>
-<p class="dr">Zelf je beek of rivier onderzoeken: <a href="https://drinkablerivers.org/take-action-personally/#scout-your-river" target="_blank" rel="noopener">Scout your River</a> en de <a href="https://drinkablerivers.org/action-guide/" target="_blank" rel="noopener">action guide</a> van Drinkable Rivers.</p>
+<p class="dr">Zelf je beek of rivier onderzoeken: <a href="https://drinkablerivers.org/take-action-personally/#scout-your-river" target="_blank" rel="noopener">Scout your River</a> en de <a href="https://drinkablerivers.org/action-guide/" target="_blank" rel="noopener">action guide</a> van Drinkable Rivers. Meten en melden: het <a href="https://survey123.arcgis.com/share/a280a97d3e8f4a16bde0c007812dbba3" target="_blank" rel="noopener">citizen-scienceformulier</a> (bij elke stop ook als link "Meet hier mee", met de locatie al ingevuld).</p>
 <div class="pick" id="pick" role="group" aria-label="Kies een route"></div>
 </header>
 <div id="map" role="region" aria-label="Wandelkaart"></div>
@@ -156,6 +156,8 @@ const CC={water_en_wijk:['#c77dff','Water en de stad (optioneel)'],beekherstel:[
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nl=v=>String(v).replace('.',',');
 const cap=t=>t?t.charAt(0).toUpperCase()+t.slice(1):t;
+const SURVEY='https://survey123.arcgis.com/share/a280a97d3e8f4a16bde0c007812dbba3';
+const meeLink=f=>`<a class="mee" href="${SURVEY}?center=${f.geometry.coordinates[1].toFixed(5)},${f.geometry.coordinates[0].toFixed(5)}" target="_blank" rel="noopener">Meet hier mee (citizen science)</a>`;
 const srcBlock=p=>'<div class="src"><div><b>Locatie bepaald:</b> '+esc(cap(p.positie))+'</div><div><b>Bron:</b></div><ul>'+String(p.bron||'').split(';').map(x=>x.trim()).filter(Boolean).map(x=>'<li>'+esc(cap(x))+'</li>').join('')+'</ul></div>';
 let D,map,sel='L',selP='water',routeLayers={},stopMarkers={};
 const PN={water:'dicht bij het water',onverhard:'zo veel mogelijk onverhard'};
@@ -205,7 +207,7 @@ async function boot(){
    .bindPopup(()=>{const k=D.stopkm.find(x=>x.id===p.id&&x.route===sel&&x.profiel===selP);
     return `<div class="pp"><div class="pc" style="color:${c}">${esc((CC[p.categorie]||['',''])[1])}${k?' · km '+nl(k.km_langs_route):''}</div><b>${esc(p.id+' '+p.naam)}</b><p>${esc(p.verhaal)}</p>`+
      (p.goed?`<div class="inv"><span>Wat helpt het water hier:</span> ${esc(p.goed)}</div>`:'')+(p.speelt?`<div class="inv sp"><span>Wat speelt hier:</span> ${esc(p.speelt)}</div>`:'')+
-     (p.let_op?`<div class="lo">Let op: ${esc(p.let_op)}</div>`:'')+srcBlock(p)+`</div>`},{maxWidth:320,minWidth:240,autoPanPadding:[20,20]});
+     (p.let_op?`<div class="lo">Let op: ${esc(p.let_op)}</div>`:'')+srcBlock(p)+meeLink(f)+`</div>`},{maxWidth:320,minWidth:240,autoPanPadding:[20,20]});
   m.on('add',()=>{const e=m.getElement();if(e)e.style.background=c});
   stopMarkers[p.id]=m;st.addLayer(m)}
  L.control.layers(null,{'Te controleren':window._chk,'Route volgens BGT':window._bgtL,'Bronnen per stop':bronL,'Klompenpaden en streekpaden':wroutes,'Water en mensen':wm,'Hoofdwegen':hoofd,'Spoor':spoor,'Hoogte (AHN)':relief,'Beken Eem-systeem':kern,'Namen beken':labels,'Landschapsnamen':land,'Wegen':wegen,'Paden':paden,'Overig water':water,'Rwzi':rw,'Stopplaatsen':st},{collapsed:true}).addTo(map);
@@ -292,7 +294,7 @@ function stops(){
  document.getElementById('stops').innerHTML=list.map(f=>{const p=f.properties,k=by[p.id],c=(CC[p.categorie]||['#ccc','?']);
   return `<article class="stop" tabindex="0" data-id="${esc(p.id)}" style="--c:${RC[sel]}"><h3><em style="background:${c[0]}">${esc(p.id)}</em>${esc(p.naam)}</h3>
   <div class="m">km ${nl(k.km_langs_route)} · ${esc(c[1])}${k.afstand_tot_route_m>200?' · zijsprong ±'+Math.round(k.afstand_tot_route_m/100)*100+' m':''}</div>
-  <p>${esc(p.verhaal)}</p>${p.goed?`<div class="inv"><span>Wat helpt het water hier:</span> ${esc(p.goed)}</div>`:''}${p.speelt?`<div class="inv sp"><span>Wat speelt hier:</span> ${esc(p.speelt)}</div>`:''}${srcBlock(p)}</article>`}).join('');
+  <p>${esc(p.verhaal)}</p>${p.goed?`<div class="inv"><span>Wat helpt het water hier:</span> ${esc(p.goed)}</div>`:''}${p.speelt?`<div class="inv sp"><span>Wat speelt hier:</span> ${esc(p.speelt)}</div>`:''}${srcBlock(p)}${meeLink(f)}</article>`}).join('');
 }
 document.getElementById('stops').addEventListener('click',e=>go(e));
 document.getElementById('stops').addEventListener('keydown',e=>{if(e.key==='Enter')go(e)});
