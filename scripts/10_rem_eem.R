@@ -5,7 +5,7 @@
 # renders an image. Outputs go to output/rem/ (GeoTIFF + PNG).
 #
 # Run from the repository root: Rscript scripts/10_rem_eem.R
-# Needs R packages: terra, sf, httr2, jsonlite, dplyr, FNN, ragg.
+# Needs R packages: terra, sf, httr2, jsonlite, dplyr, FNN, ragg, png; Python with Pillow for the webp.
 
 source("R/rem.R")
 
@@ -65,12 +65,35 @@ caption <- paste0(
   "Bronnen: AHN dtm 0,5 m via PDOK, herbemonsterd naar 2 m (CC0); TOP10NL waterdelen, Kadaster (CC BY 4.0)."
 )
 for (style in c("boven-onder", "blauw")) {
+  png_file <- file.path(out_dir, sprintf("eem_rem_%s.png", style))
+  if (file.exists(png_file)) next # delete the PNG to render it again
   render_rem(
     rem, dtm_filled, water,
-    file = file.path(out_dir, sprintf("eem_rem_%s.png", style)),
+    file = png_file,
     range = c(-4, 6), gamma = 0.5, style = style, width = 3000,
     title = "De Eem, van Amersfoort tot het Eemmeer",
     caption = caption
   )
 }
+
+# River only: the valley floor near the Eem, the rest fades to dark
+render_river_rem(
+  rem, dtm_filled, eem, eem,
+  file = file.path(out_dir, "eem_rem_rivier.png"),
+  max_height = 2, max_depth = 3, max_dist = 800, width = 3000,
+  title = "De Eem, van Amersfoort tot het Eemmeer",
+  caption = paste0(
+    "Relatief hoogtemodel van het rivierdal: alleen wat laag en dicht bij de Eem ligt, de rest vervaagt.\n",
+    "Bronnen: AHN4 dtm 0,5 m via PDOK, herbemonsterd naar 2 m (CC0); TOP10NL waterdelen, Kadaster (CC BY 4.0)."
+  )
+)
+
+# Optional layer for the web map (step 07/08): web/rem.webp + web/rem.json.
+# The Eem itself is transparent so the map's own water shows through.
+web_png <- file.path(out_dir, "eem_rem_web.png")
+rem_web_overlay(rem, dtm_filled, eem, web_png, "web/rem.json", res = 10, range = c(-4, 6), gamma = 0.5)
+status <- system2("python3", c("-c", shQuote(paste0(
+  "from PIL import Image; Image.open('", web_png, "').save('web/rem.webp', quality=80, method=6)"
+))))
+if (status != 0) warning("Could not write web/rem.webp (needs Python with Pillow); ", web_png, " is there.")
 message("Done: ", out_dir)

@@ -52,3 +52,23 @@ test_that("fill_gaps fills small holes", {
   r[45] <- NA
   expect_false(anyNA(terra::values(fill_gaps(r, 1))))
 })
+
+test_that("rem_rgba gives an RGBA array with transparent gaps", {
+  r <- terra::rast(nrows = 3, ncols = 4, vals = c(NA, -4, 0, 6, 1, 2, 3, 4, 5, 6, 0, 0))
+  a <- rem_rgba(r, range = c(-4, 6))
+  expect_equal(dim(a), c(3, 4, 4))
+  expect_equal(a[1, 1, 4], 0) # NA cell is transparent
+  expect_equal(a[1, 2, 4], 1)
+  expect_true(all(a >= 0 & a <= 1))
+  # river level (0) is white without hillshade
+  expect_true(all(a[1, 3, 1:3] > 0.95))
+})
+
+test_that("rem_legend places the ticks on the stretched scale", {
+  lg <- rem_legend(range = c(-4, 6), gamma = 0.5)
+  expect_match(lg$gradient, "^linear-gradient\\(90deg,")
+  expect_equal(lg$ticks$pct[lg$ticks$label == "-4"], 0)
+  expect_equal(lg$ticks$pct[lg$ticks$label == "+6"], 100)
+  zero <- lg$ticks$pct[lg$ticks$label == "0"]
+  expect_equal(zero, round(2 / (2 + sqrt(6)) * 100, 1))
+})

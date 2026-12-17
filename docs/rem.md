@@ -26,7 +26,10 @@ Script `scripts/10_rem_eem.R`, functies in `R/rem.R` (R: terra, sf, httr2, FNN, 
 5. **REM** = maaiveld (kleine gaten van gebouwen en sloten opgevuld) − peilvlak.
 6. **Beeld**: kleur op een wortelschaal van −4 tot +6 m, met reliëfschaduw en het water in lichtblauw. Twee stijlen: *boven-onder* (onder het peil aardetinten, erboven blauw) en *blauw* (klassieke REM-stijl).
 
-Uitvoer in `output/rem/` (niet in git): `eem_rem_2m.tif`, `eem_rem_waterpeilpunten.gpkg`, `eem_rem_boven-onder.png`, `eem_rem_blauw.png`. Een volledige run duurt ongeveer 10 minuten; de AHN-tegels worden bewaard in `data/raw/ahn_2m/`.
+7. **Alleen de rivier** (`eem_rem_rivier.png`): dezelfde REM, maar alleen wat laag en dicht bij de Eem ligt blijft zichtbaar. De dekking loopt af met de hoogte boven het peil (volledig weg bij +2 m), de diepte eronder (weg bij −3 m) en de afstand tot de Eem (weg bij 800 m); de rest vervaagt naar een donkere achtergrond. Op 4 m per pixel.
+8. **Kaartlaag voor de webkaart** (`web/rem.webp` + `web/rem.json`, ca. 0,4 MB): de stijl *boven-onder* in Web Mercator op 10 m, met de Eem zelf doorzichtig en een zachte rand die tussen 1,5 en 3 km van de Eem wegvalt. In de kaart staat hij onder *Lagen* als *Hoogte t.o.v. de Eem (REM)*, standaard uit; aanzetten toont ook een legenda. Stap 08 neemt hem mee in het losse HTML-bestand als de twee bestanden er zijn.
+
+Uitvoer in `output/rem/` (niet in git): `eem_rem_2m.tif`, `eem_rem_waterpeilpunten.gpkg`, `eem_rem_boven-onder.png`, `eem_rem_blauw.png`, `eem_rem_rivier.png`, `eem_rem_web.png`. De eerste run duurt ongeveer 10 minuten; daarna worden de AHN-tegels (`data/raw/ahn_2m/`), de REM en bestaande PNG's hergebruikt. Verwijder een bestand om het opnieuw te maken.
 
 ## Kanttekeningen
 
@@ -37,4 +40,4 @@ Uitvoer in `output/rem/` (niet in git): `eem_rem_2m.tif`, `eem_rem_waterpeilpunt
 
 ## Tests
 
-`tests/testthat/test-rem.R` test de functies met kleine testrasters, zonder internet: kleurschaal, interpolatie, oeverpunten, verschil en opvullen. Lokaal: `Rscript -e 'testthat::test_dir("tests/testthat")'`; in GitHub via `.github/workflows/rem-tests.yml` wanneer `R/` of de tests veranderen.
+`tests/testthat/test-rem.R` test de functies met kleine testrasters, zonder internet: kleurschaal, legenda, kleuren met doorzichtigheid, interpolatie, oeverpunten, verschil en opvullen. Lokaal: `Rscript -e 'testthat::test_dir("tests/testthat")'`; in GitHub via `.github/workflows/rem-tests.yml` wanneer `R/` of de tests veranderen.

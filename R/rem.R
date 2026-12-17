@@ -286,3 +286,195 @@ render_rem <- function(rem, dtm, water, file, range = c(-4, 6), gamma = 0.5,
                  col = "#9fb1c8", cex = 1.9 * cex)
   invisible(file)
 }
+
+#' Colour a REM as an RGBA array with hillshade
+#'
+#' Turns relative elevation into colours with [rem_palette()] and darkens them
+#' with a hillshade. Cells that are NA become transparent. Used for the web map
+#' overlay and the river-only image.
+#'
+#' @param rem `SpatRaster` relative elevation (m).
+#' @param shade `SpatRaster` hillshade (0-1) on the same grid, or `NULL`.
+#' @param range,gamma,style Colour settings, see [render_rem()].
+#' @param alpha Optional `SpatRaster` (0-1) with opacity per cell.
+#' @param shade_strength How strongly the hillshade darkens (0-1).
+#' @return Numeric array `[rows, cols, 4]` with values 0-1, ready for
+#'   [png::writePNG()].
+#' @export
+rem_rgba <- function(rem, shade = NULL, range = c(-4, 6), gamma = 0.5, style = "boven-onder",
+                     alpha = NULL, shade_strength = 0.35) {
+  cols <- rem_palette(range, gamma, style)
+  lim <- signed_stretch(range, gamma)
+  v <- signed_stretch(pmin(pmax(terra::values(rem, mat = FALSE), range[1]), range[2]), gamma)
+  idx <- pmin(length(cols), pmax(1, 1 + floor((v - lim[1]) / diff(lim) * length(cols))))
+  rgb <- t(grDevices::col2rgb(cols))[idx, , drop = FALSE] / 255
+  if (!is.null(shade)) {
+    s <- terra::values(shade, mat = FALSE)
+    s[is.na(s)] <- 1
+    rgb <- rgb * (1 - shade_strength + shade_strength * s)
+  }
+  a <- if (is.null(alpha)) rep(1, length(v)) else terra::values(alpha, mat = FALSE)
+  a[is.na(v) | is.na(a)] <- 0
+  rgb[is.na(rgb)] <- 0
+  nr <- terra::nrow(rem)
+  nc <- terra::ncol(rem)
+  out <- array(0, c(nr, nc, 4))
+  for (i in 1:3) out[, , i] <- matrix(rgb[, i], nr, nc, byrow = TRUE)
+  out[, , 4] <- matrix(a, nr, nc, byrow = TRUE)
+  out
+}
+
+#' Hillshade (0-1) from a terrain model
+#'
+#' @param dtm `SpatRaster` terrain model.
+#' @param exaggeration Vertical exaggeration.
+#' @return `SpatRaster` with values 0-1.
+#' @export
+hillshade <- function(dtm, exaggeration = 3) {
+  slope <- terra::terrain(dtm * exaggeration, "slope", unit = "radians")
+  aspect <- terra::terrain(dtm * exaggeration, "aspect", unit = "radians")
+  terra::shade(slope, aspect, angle = 40, direction = 315, normalize = FALSE)
+}
+
+#' Write a REM overlay for the Leaflet web map
+#'
+#' Projects the REM to Web Mercator at `res` metres, colours it, makes open
+#' water transparent (the map draws its own water) and writes a PNG plus a
+#' small JSON with the lat/lon bounds that `L.imageOverlay` needs.
+#'
+#' @param rem `SpatRaster` relative elevation (m), EPSG:28992.
+#' @param dtm `SpatRaster` filled terrain on the same grid, for the hillshade.
+#' @param water `sf` water polygons, made transparent; `NULL` keeps all.
+#' @param png_file,json_file Output paths.
+#' @param res Cell size in Web Mercator metres.
+#' @param fade Distances to the river (real metres) between which the layer
+#'   fades out, so it ends softly instead of in a hard rectangle; `NULL` keeps
+#'   the full frame.
+#' @param range,gamma,style Colour settings, see [rem_rgba()]; also used for
+#'   the legend (a CSS gradient and tick positions) written to `json_file`.
+#' @return The bounds as `list(list(south, west), list(north, east))`, invisibly.
+#' @export
+rem_web_overlay <- function(rem, dtm, water, png_file, json_file, res = 10, fade = c(1500, 3000),
+                            range = c(-4, 6), gamma = 0.5, style = "boven-onder") {
+  shade <- hillshade(terra::aggregate(dtm, fact = max(1, round(res / terra::res(dtm)[1] / 2)), fun = "mean", na.rm = TRUE))
+  template <- terra::project(terra::rast(rem), "EPSG:3857", res = res)
+  rem_m <- terra::project(rem, template, method = "average")
+  shade_m <- terra::project(shade, template, method = "bilinear")
+  if (!is.null(water)) {
+    w <- terra::rasterize(terra::vect(sf::st_transform(water, 3857)), template, touches = FALSE)
+    rem_m[!is.na(w)] <- NA
+  }
+  alpha <- NULL
+  if (!is.null(fade) && !is.null(water)) {
+    lat <- mean(sf::st_bbox(sf::st_transform(water, 4326))[c(2, 4)])
+    merc <- 1 / cos(lat * pi / 180) # Web Mercator metres per real metre
+    coarse <- terra::aggregate(terra::rast(template), 5)
+    dist <- terra::distance(coarse, terra::vect(sf::st_transform(water, 3857)), rasterize = TRUE) / merc
+    dist <- terra::resample(dist, template, method = "bilinear")
+    x <- terra::clamp((fade[2] - dist) / diff(fade), 0, 1)
+    alpha <- x * x * (3 - 2 * x)
+  }
+  png::writePNG(rem_rgba(rem_m, shade_m, range, gamma, style, alpha = alpha), png_file)
+  e <- unname(as.vector(terra::ext(template))) # xmin, xmax, ymin, ymax
+  corners <- sf::st_transform(sf::st_sfc(sf::st_point(e[c(1, 3)]), sf::st_point(e[c(2, 4)]), crs = 3857), 4326)
+  ll <- sf::st_coordinates(corners)
+  bounds <- list(list(round(ll[1, 2], 6), round(ll[1, 1], 6)), list(round(ll[2, 2], 6), round(ll[2, 1], 6)))
+  writeLines(jsonlite::toJSON(
+    list(bounds = bounds, legend = rem_legend(range, gamma, style)),
+    auto_unbox = TRUE
+  ), json_file)
+  invisible(bounds)
+}
+
+#' Legend for the web map: CSS gradient and tick positions
+#'
+#' @param range,gamma,style Colour settings, see [rem_palette()].
+#' @param n Number of colour stops.
+#' @return A list with `gradient` (CSS `linear-gradient`) and `ticks`
+#'   (data frame with `label` and `pct`, the position in percent).
+#' @export
+rem_legend <- function(range = c(-4, 6), gamma = 0.5, style = "boven-onder", n = 12) {
+  cols <- rem_palette(range, gamma, style, n = n)
+  pct <- round(seq(0, 100, length.out = n), 1)
+  lim <- signed_stretch(range, gamma)
+  ticks <- unique(c(range[1], -2, 0, 2, range[2]))
+  ticks <- ticks[ticks >= range[1] & ticks <= range[2]]
+  list(
+    gradient = paste0("linear-gradient(90deg,", paste0(cols, " ", pct, "%", collapse = ","), ")"),
+    ticks = data.frame(
+      label = ifelse(ticks > 0, sprintf("+%g", ticks), sprintf("%g", ticks)),
+      pct = round((signed_stretch(ticks, gamma) - lim[1]) / diff(lim) * 100, 1)
+    )
+  )
+}
+
+#' Render a river-only REM: the valley floor glows, the land fades to dark
+#'
+#' Keeps the cells that lie low relative to the river and close to it, and
+#' fades the rest into a dark background, in the style of REM prints of river
+#' valleys. Opacity falls off with height above the river (`max_height`) and
+#' with distance to the river (`max_dist`).
+#'
+#' @param rem `SpatRaster` relative elevation (m).
+#' @param dtm `SpatRaster` filled terrain on the same grid.
+#' @param river `sf` river polygons (to measure the distance).
+#' @param water `sf` water polygons to draw on top, or `NULL`.
+#' @param file Output PNG.
+#' @param max_height Height above the river (m) where the land is fully faded.
+#' @param max_depth Depth below the river (m) where low polders are fully faded.
+#' @param max_dist Distance from the river (m) where the land is fully faded.
+#' @param margin Margin around the faded corridor when cropping the image (m).
+#' @param range,gamma,style Colour settings, see [render_rem()].
+#' @param width Image width in pixels.
+#' @param title,caption Footer text.
+#' @param bg Background colour.
+#' @return `file`, invisibly.
+#' @export
+render_river_rem <- function(rem, dtm, river, water, file, max_height = 2, max_depth = 3,
+                             max_dist = 800, margin = 400,
+                             range = c(-4, 4), gamma = 0.5, style = "boven-onder", width = 3000,
+                             title = NULL, caption = NULL, bg = "#0b0d1a") {
+  frame <- terra::ext(terra::vect(sf::st_buffer(sf::st_union(river), max_dist + margin)))
+  rem <- terra::crop(rem, frame)
+  dtm <- terra::crop(dtm, frame)
+  fact <- max(1, ceiling(terra::ncol(rem) / width))
+  rem_s <- if (fact > 1) terra::aggregate(rem, fact, mean, na.rm = TRUE) else rem
+  dtm_s <- if (fact > 1) terra::aggregate(dtm, fact, mean, na.rm = TRUE) else dtm
+  coarse <- terra::aggregate(rem_s, max(1, round(20 / terra::res(rem_s)[1])))
+  dist <- terra::distance(coarse, terra::vect(river), rasterize = TRUE)
+  dist <- terra::resample(dist, rem_s, method = "bilinear")
+  smooth <- function(x) x * x * (3 - 2 * x) # smoothstep
+  a_h <- smooth(terra::clamp((max_height - rem_s) / max_height, 0, 1)) *
+    smooth(terra::clamp((max_depth + rem_s) / max_depth, 0, 1))
+  a_d <- smooth(terra::clamp(1 - dist / max_dist, 0, 1))
+  alpha <- a_h * a_d
+  rgba <- rem_rgba(rem_s, hillshade(dtm_s), range, gamma, style, alpha = alpha, shade_strength = 0.4)
+  e <- unname(as.vector(terra::ext(rem_s))) # xmin, xmax, ymin, ymax
+  rm(rem_s, dtm_s, alpha, a_h, a_d, dist)
+  bgc <- grDevices::col2rgb(bg)[, 1] / 255
+  img <- array(0, c(dim(rgba)[1:2], 3))
+  for (i in 1:3) img[, , i] <- rgba[, , i] * rgba[, , 4] + bgc[i] * (1 - rgba[, , 4])
+  rm(rgba)
+  gc()
+  map_h <- dim(img)[1]
+  map_w <- dim(img)[2]
+  foot_h <- round(map_w * 0.12)
+  ragg::agg_png(file, width = map_w, height = map_h + foot_h, background = bg)
+  on.exit(grDevices::dev.off())
+  graphics::par(mar = c(0, 0, 0, 0), bg = bg)
+  graphics::plot.new()
+  graphics::plot.window(c(0, map_w), c(-foot_h, map_h), xaxs = "i", yaxs = "i")
+  graphics::rasterImage(img, 0, 0, map_w, map_h, interpolate = FALSE)
+  if (!is.null(water)) {
+    bb <- sf::st_bbox(c(xmin = e[1], ymin = e[3], xmax = e[2], ymax = e[4]), crs = sf::st_crs(water))
+    w <- sf::st_geometry(sf::st_crop(sf::st_make_valid(water), bb))
+    w <- (w - c(e[1], e[3])) * c(map_w / (e[2] - e[1]), map_h / (e[4] - e[3]))
+    for (g in w) {
+      plot(sf::st_geometry(sf::st_sfc(g)), col = "#d4ecf3", border = NA, add = TRUE)
+    }
+  }
+  cex <- map_w / 3000
+  if (!is.null(title)) graphics::text(0.025 * map_w, -0.26 * foot_h, title, adj = 0, col = "#e8eef5", cex = 5.2 * cex, font = 2)
+  if (!is.null(caption)) graphics::text(0.025 * map_w, -0.64 * foot_h, caption, adj = c(0, 0.5), col = "#9fb1c8", cex = 2.1 * cex)
+  invisible(file)
+}
