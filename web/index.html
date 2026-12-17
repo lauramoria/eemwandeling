@@ -41,7 +41,7 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 .bk{font:italic 500 13.5px "Alegreya Sans","Trebuchet MS",sans-serif;fill:#1d5f99;letter-spacing:.16em;paint-order:stroke;stroke:#fffdf6;stroke-width:3.2px;stroke-linejoin:round}
 .bk.eem{font-size:19px;letter-spacing:.55em;fill:#14507f}
 .ls{background:none;border:0;box-shadow:none;padding:0;font:italic 500 22px Cormorant,Georgia,serif;letter-spacing:.42em;text-transform:uppercase;color:rgba(70,52,30,.62);text-shadow:0 0 6px rgba(255,253,246,.9);white-space:nowrap}.ls::before{display:none}.ls.middel{font-size:16px;letter-spacing:.32em;color:rgba(40,70,60,.7)}
-.rem .ls.hoog{color:#fffdf6;text-shadow:0 0 5px rgba(60,20,15,.75),0 0 2px rgba(60,20,15,.6)}
+#map.donker{background:#0b0d1a}.donker .ls,.donker .ls.middel{color:rgba(241,234,216,.78);text-shadow:0 0 5px rgba(11,13,26,.9),0 0 2px rgba(11,13,26,.7)}.donker .nm,.donker .nm.big,.donker .nm.it{color:#f1ead8;text-shadow:0 0 3px #0b0d1a,0 0 2px #0b0d1a,0 0 4px #0b0d1a}.donker .bk{fill:#e3f4fa;stroke:#10263f}
 .kort{width:auto!important;height:auto!important}.kort span{position:absolute;transform:translate(-50%,-100%);margin-top:-18px;white-space:nowrap;background:#fffdf6;color:#1b2329;border:2px solid var(--c);border-radius:8px;padding:2px 7px;font:600 12px Inter,sans-serif;box-shadow:0 1px 4px #0005}
 .kort span::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--c)}.kort.dag span{font-size:11px;font-weight:500;border-width:1px;padding:1px 6px}
 .days{border-collapse:collapse;font-size:14px;margin:8px 0 0}.days td{padding:2px 12px 2px 0;vertical-align:top}.days td:first-child{white-space:nowrap}.days td:last-child{text-align:right;white-space:nowrap;padding-right:0}
@@ -75,7 +75,7 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 <div class="top">
 <header>
 <h1>Eemwandeling: <b>drie routeopties van beek naar Eemmeer</b></h1>
-<p>Kies een route. Op de kaart zie je hoe hoog het land ligt ten opzichte van het water in de Eem en de beken: roodbruin is hoog (de Veluwe en de Utrechtse Heuvelrug), blauw ligt lager dan het water (de polders bij het Eemmeer). Je ziet ook stopplaatsen over beekherstel, geschiedenis, verhalen en waterdiertjes. Tik op een stop voor het verhaal. Bij inzoomen verschijnen onverharde paden, straatnamen en gebouwen (met internet). Kaartlagen zijn aan en uit te zetten met de knop 'Lagen' rechtsboven op de kaart.</p>
+<p>Kies een route. Op de kaart zie je hoe hoog het land ligt ten opzichte van het water in de Eem en de beken: donkerblauw is hoog (de Veluwe en de Utrechtse Heuvelrug), bruin ligt lager dan het water (de polders bij het Eemmeer). Je ziet ook stopplaatsen over beekherstel, geschiedenis, verhalen en waterdiertjes. Tik op een stop voor het verhaal. Bij inzoomen verschijnen onverharde paden, straatnamen en gebouwen (met internet). Kaartlagen zijn aan en uit te zetten met de knop 'Lagen' rechtsboven op de kaart.</p>
 <p class="idee">Eerste idee: alle routes en stops zijn een voorstel, met beperkte input vanuit het kernteam Eemwandeling en nog zonder verhalen van bewoners, wijkkranten, de historische kring en mensen van het waterschap. Ik heb geen stops bezocht. De routes zijn berekend en nog niet verkend: toegankelijkheid, afsluitingen en oversteken moeten in het veld gecontroleerd worden. Klompenpaden komen uit OpenStreetMap; de officiële route kan afwijken of tijdelijk verlegd zijn (broedseizoen). <b>Let op:</b> langs de Eem lopen alle routes hetzelfde; het pontje Eemdijk–Eemnes vaart niet op zondag; dan kun je daar niet naar de oostoever (stop E05).</p>
 <p class="dr">Zelf je beek of rivier onderzoeken: <a href="https://drinkablerivers.org/take-action-personally/#scout-your-river" target="_blank" rel="noopener">Scout your River</a> en de <a href="https://drinkablerivers.org/action-guide/" target="_blank" rel="noopener">action guide</a> van Drinkable Rivers. Meten en melden: het <a href="https://survey123.arcgis.com/share/a280a97d3e8f4a16bde0c007812dbba3" target="_blank" rel="noopener">citizen-scienceformulier</a> (bij de stops 'De beek zelf' en 'Waterdiertjes zoeken' ook als link "Meet hier mee", met de locatie al ingevuld).</p>
 <div class="pick" id="pick" role="group" aria-label="Kies een route"></div>
@@ -197,13 +197,18 @@ async function boot(){
  const hoofd=L.geoJSON(null,{style:hoofdSt,interactive:false}).addTo(map);
  const spoor=L.geoJSON(null,{style:{color:'#333',weight:1.4,dashArray:'6 4',opacity:.8},interactive:false}).addTo(map);
  (E?Promise.resolve(E.top10):fetch('top10.json').then(r=>r.json())).then(t=>{wegen.addData(t.wegen);paden.addData(t.paden);hoofd.addData(t.hoofdwegen);spoor.addData(t.spoor);zr()}).catch(()=>{});
- // names on the high, dark red parts of the elevation image are light; dark again when that layer is off
- const dk=()=>map.getContainer().classList.toggle('rem',!!remL&&map.hasLayer(remL));
+ // on the dark elevation image names and lines are light; dark again on the street map and when that layer is off
+ let kernG=null,dark=null;
+ const dk=()=>{const d=!!remL&&map.hasLayer(remL)&&!topo();map.getContainer().classList.toggle('donker',d);if(d===dark||!kernG)return;dark=d;
+  for(const l of kernG)l.setStyle({color:d?'#d4ecf3':'#1f6fb4',fillColor:d?'#d4ecf3':'#1f6fb4'});
+  water.setStyle({color:d?'#8fc4d8':'#8db8dc'});spoor.options.style.color=d?'#cfc7b6':'#333';spoor.setStyle({color:spoor.options.style.color});
+  hoofd.options.style=f=>({...hoofdSt(f),opacity:d?.6:.9});hoofd.setStyle(hoofd.options.style);
+  paden.setStyle({color:d?'#e6b981':'#7a4a1b'})};
  // roads and paths only when zoomed in; the group stays in the layer list
  const wegenG=L.layerGroup().addTo(map),padenG=L.layerGroup().addTo(map);
  const zr=()=>{const z=map.getZoom();for(const [g,l,on] of [[wegenG,wegen,z>=13&&!topo()],[padenG,paden,z>=13]]){if(on!==g.hasLayer(l))on?g.addLayer(l):g.removeLayer(l)}
   if(map.hasLayer(wegenG)&&wegenG.hasLayer(wegen))wegen.bringToBack();if(map.hasLayer(water))water.bringToBack();
-  if(remL)remL.setOpacity(topo()?.55:1);dk()};map.on('zoomend layeradd layerremove',e=>{if(e.type==='zoomend'||e.layer===brt){zr();zn()}});
+  if(remL)remL.setOpacity(topo()?.28:1);dk()};map.on('zoomend layeradd layerremove',e=>{if(e.type==='zoomend'||e.layer===brt){zr();zn()}});
  // names lie under the stops; on a small screen the village names appear after zooming in once
  map.createPane('namen').style.zIndex=450;map.getPane('namen').style.pointerEvents='none';
  const NG={big:L.layerGroup(),mid:L.layerGroup(),small:L.layerGroup()};
@@ -213,7 +218,7 @@ async function boot(){
  const wm=L.geoJSON(D.watermensen,{pointToLayer:(f,ll)=>L.marker(ll,{icon:L.divIcon({className:'wm',iconSize:[14,14]}),title:f.properties.naam}).bindPopup('<b>'+esc(f.properties.naam)+'</b><br>'+esc(f.properties.toelichting)+'<br><small>'+esc(f.properties.adres)+' · Bron: '+esc(f.properties.bron)+'</small>')}).addTo(map);
  window._chk=L.layerGroup().addTo(map);
  window._kortL=L.layerGroup().addTo(map);
- const kern=L.layerGroup([L.geoJSON(D.kern_v,{style:{color:'#1f6fb4',weight:1,fillColor:'#1f6fb4',fillOpacity:.9},interactive:false}),L.geoJSON(D.kern_l,{style:{color:'#1f6fb4',weight:2.4},interactive:false})]).addTo(map);
+ kernG=[L.geoJSON(D.kern_v,{style:{color:'#1f6fb4',weight:1,fillColor:'#1f6fb4',fillOpacity:.9},interactive:false}),L.geoJSON(D.kern_l,{style:{color:'#1f6fb4',weight:2.4},interactive:false})];const kern=L.layerGroup(kernG).addTo(map);
  const labels=L.layerGroup().addTo(map);const lr=L.svg({padding:.5});let bkid=0;const bks=[];
  for(const [n,cs] of D.beeklabels){const pl=L.polyline(cs,{stroke:false,fill:false,interactive:false,renderer:lr});pl.on('add',()=>{const p=pl._path;if(!p.id)p.id='bk'+(bkid++);if(!pl._t){const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('class','bk'+(n==='Eem'?' eem':''));t.setAttribute('dy','-4');const tp=document.createElementNS('http://www.w3.org/2000/svg','textPath');tp.setAttribute('href','#'+p.id);tp.setAttribute('startOffset','50%');tp.setAttribute('text-anchor','middle');tp.textContent=n;t.appendChild(tp);pl._t=t}p.parentNode.appendChild(pl._t)});pl.on('remove',()=>{if(pl._t)pl._t.remove()});labels.addLayer(pl);bks.push(pl)}
  const fitbk=()=>{for(const pl of bks){if(!pl._t||!pl._path)continue;try{const ok=pl._t.getComputedTextLength()<pl._path.getTotalLength()*.92;pl._t.style.display=ok?'':'none'}catch(e){}}};map.on('zoomend moveend',()=>setTimeout(fitbk,60));(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(fitbk,100));
@@ -253,7 +258,7 @@ async function boot(){
  L.control.scale({imperial:false,position:'bottomright'}).addTo(map);
  locate();
  const lg=L.control({position:innerWidth<700?'topright':'bottomleft'});
- lg.onAdd=()=>{const d=L.DomUtil.create('div','legend');d.innerHTML='<details'+(innerWidth<700?'':' open')+'><summary>Legenda</summary>'+(remInfo?'<div id="remleg"><b>Hoogte t.o.v. het water (m)</b><div class="ramp" style="background:'+remInfo.legend.gradient+'"></div><div class="rampr">'+remInfo.legend.ticks.map(t=>'<span style="left:'+t.pct+'%">'+esc(t.label).replace('-','\u2212')+'</span>').join('')+'</div><small>Blauw: lager dan het water in de Eem en de beken. Lichtgroen: even hoog. Geel tot roodbruin: hoger. Waterpeil benaderd uit de oever (AHN4); ver van de Eem en de beken globaal.</small></div>':'')+
+ lg.onAdd=()=>{const d=L.DomUtil.create('div','legend');d.innerHTML='<details'+(innerWidth<700?'':' open')+'><summary>Legenda</summary>'+(remInfo?'<div id="remleg"><b>Hoogte t.o.v. het water (m)</b><div class="ramp" style="background:'+remInfo.legend.gradient+'"></div><div class="rampr">'+remInfo.legend.ticks.map(t=>'<span style="left:'+t.pct+'%">'+esc(t.label).replace('-','\u2212')+'</span>').join('')+'</div><small>Bruin: lager dan het water in de Eem en de beken. Wit: even hoog. Blauw: hoger. Waterpeil benaderd uit de oever (AHN4); ver van de Eem en de beken globaal.</small></div>':'')+
   '<div class="k"><i style="background:#8fc31f;opacity:.55;height:4px;border-radius:2px"></i>Klompenpad</div><div class="k"><i style="background:#e08a2c;opacity:.45;height:3px;border-radius:2px"></i>streekpad / LAW-route</div>'+
   '<div class="k"><i style="background:repeating-linear-gradient(90deg,#7a4a1b 0 5px,transparent 5px 8px)"></i>onverhard pad</div><div class="k"><i style="background:#a9a29a"></i>weg</div><div class="k"><i style="background:#f4a261"></i>hoofdweg</div><div class="k"><i style="background:repeating-linear-gradient(90deg,#333 0 6px,transparent 6px 10px)"></i>spoor</div><div class="k"><s style="background:#00b4d8;border-radius:2px;transform:rotate(45deg)"></s>water en mensen</div><div class="k"><s style="background:#ff006e;border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)"></s>te controleren</div>'+
   Object.entries(CC).map(([k,[c,l]])=>'<div class="k"><s style="background:'+c+'"></s>'+l+'</div>').join('')+
