@@ -45,7 +45,8 @@ python scripts/05_geopackage.py      # alles in output/Eemwandeling_kaartlagen.g
 python scripts/07_webkaart.py        # data voor de webkaart (web/)
 python scripts/08_standalone_html.py # één los HTML-bestand: output/Eemwandeling_kaart.html
 python scripts/09_document.py        # routedocument: output/Eemwandeling_routeopties.md en .docx (pandoc nodig)
-Rscript scripts/10_rem_eem.R         # relatief hoogtemodel (REM) van de Eem, Amersfoort-Eemmeer -> output/rem/ en kaartlaag web/rem.webp (R: terra, sf, httr2, FNN, ragg, png)
+Rscript scripts/10_rem_eem.R         # relatief hoogtemodel (REM) van de Eem, Amersfoort-Eemmeer, 2 m -> output/rem/ (R: terra, sf, httr2, FNN, ragg, png)
+Rscript scripts/11_rem_eemsysteem.R  # REM van de Eem en alle beken, 5 m -> output/rem/ en kaartlaag web/rem.webp
 ```
 
 Werkwijze en bronnen van het relatieve hoogtemodel: zie [docs/rem.md](docs/rem.md).

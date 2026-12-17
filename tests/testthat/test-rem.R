@@ -72,3 +72,21 @@ test_that("rem_legend places the ticks on the stretched scale", {
   zero <- lg$ticks$pct[lg$ticks$label == "0"]
   expect_equal(zero, round(2 / (2 + sqrt(6)) * 100, 1))
 })
+
+test_that("river_level_points also samples along brook lines", {
+  dtm <- terra::rast(terra::ext(0, 200, 0, 200), resolution = 2, crs = "EPSG:28992")
+  terra::values(dtm) <- rep(seq(2, 0, length.out = 100), each = 100) # sloping north to south
+  brook <- sf::st_sf(geometry = sf::st_sfc(sf::st_linestring(rbind(c(100, 10), c(100, 190))), crs = 28992))
+  pts <- river_level_points(dtm, brook, spacing = 20, bank_width = 6, prob = 0.05)
+  expect_gt(nrow(pts), 5)
+  y <- sf::st_coordinates(pts)[, 2]
+  expect_gt(stats::cor(y, pts$z), 0.99) # level follows the slope
+})
+
+test_that("the fast focal-minimum variant agrees on a flat bank", {
+  dtm <- terra::rast(terra::ext(0, 200, 0, 200), resolution = 2, crs = "EPSG:28992")
+  terra::values(dtm) <- 1
+  brook <- sf::st_sf(geometry = sf::st_sfc(sf::st_linestring(rbind(c(100, 10), c(100, 190))), crs = 28992))
+  pts <- river_level_points(dtm, brook, spacing = 20, bank_width = 6, fast = TRUE)
+  expect_true(all(abs(pts$z - 1) < 1e-9))
+})

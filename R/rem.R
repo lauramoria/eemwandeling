@@ -106,32 +106,57 @@ ahn_dtm <- function(bbox_rd, res = 2, tile_m = 5000, dir = tempdir()) {
 
 #' Sample the river level along the banks
 #'
-#' Places points every `spacing` metres on the outline of the river polygons and
-#' takes, for each point, a low quantile of the terrain within `bank_width`
-#' metres. The lowest land right next to the water approximates the water level
-#' and is robust against dikes, quays and gaps.
+#' Places points every `spacing` metres on the outline of the river polygons
+#' (and along river lines, for narrow brooks drawn as lines) and takes, for each
+#' point, a low quantile of the terrain within `bank_width` metres. The lowest
+#' land right next to the water approximates the water level and is robust
+#' against dikes, quays and gaps.
 #'
 #' @param dtm `SpatRaster` terrain model.
-#' @param river `sf` polygons of the river.
+#' @param river `sf` polygons and/or lines of the river and brooks.
 #' @param spacing Distance between sample points (m).
 #' @param bank_width Search radius around each point (m).
 #' @param prob Quantile of the terrain heights within the radius.
+#' @param fast If `TRUE`, take the minimum instead of the quantile, from one
+#'   focal pass over the raster. Much faster for large areas, a little more
+#'   sensitive to single low cells.
 #' @return An `sf` point layer with column `z` (m NAP).
 #' @export
-river_level_points <- function(dtm, river, spacing = 50, bank_width = 20, prob = 0.05) {
-  outline <- river |>
+river_level_points <- function(dtm, river, spacing = 50, bank_width = 20, prob = 0.05, fast = FALSE) {
+  geom <- sf::st_geometry(river)
+  is_poly <- sf::st_geometry_type(geom) %in% c("POLYGON", "MULTIPOLYGON")
+  lines <- list()
+  if (any(is_poly)) {
+    lines[[1]] <- geom[is_poly] |>
+      sf::st_union() |>
+      sf::st_cast("MULTILINESTRING") |>
+      sf::st_cast("LINESTRING")
+  }
+  if (any(!is_poly)) {
+    lines[[2]] <- sf::st_cast(sf::st_cast(geom[!is_poly], "MULTILINESTRING"), "LINESTRING")
+  }
+  outline <- do.call(c, unname(lines[lengths(lines) > 0]))
+  # points every `spacing` m (and at the original vertices)
+  pts <- sf::st_segmentize(outline, spacing) |>
+    sf::st_cast("MULTIPOINT") |>
     sf::st_union() |>
-    sf::st_cast("MULTILINESTRING") |>
-    sf::st_cast("LINESTRING")
-  pts <- sf::st_line_sample(outline, density = 1 / spacing) |>
     sf::st_cast("POINT") |>
     sf::st_sf(geometry = _)
-  zone <- terra::vect(sf::st_buffer(pts, bank_width))
-  z <- terra::extract(
-    dtm, zone,
-    fun = function(v, ...) stats::quantile(v, prob, na.rm = TRUE, names = FALSE)
-  )
-  pts$z <- z[[2]]
+  if (fast) {
+    w <- terra::focalMat(dtm, bank_width, type = "circle")
+    w[w > 0] <- 1
+    w[w == 0] <- NA
+    zone <- terra::vect(sf::st_buffer(sf::st_union(pts), bank_width * 2))
+    low <- terra::focal(terra::mask(terra::crop(dtm, zone), zone), w = w, fun = "min", na.rm = TRUE)
+    pts$z <- terra::extract(low, terra::vect(pts))[[2]]
+  } else {
+    zone <- terra::vect(sf::st_buffer(pts, bank_width))
+    z <- terra::extract(
+      dtm, zone,
+      fun = function(v, ...) stats::quantile(v, prob, na.rm = TRUE, names = FALSE)
+    )
+    pts$z <- z[[2]]
+  }
   pts[is.finite(pts$z), ]
 }
 
@@ -247,6 +272,11 @@ rem_palette <- function(range = c(-4, 6), gamma = 0.5, style = c("boven-onder", 
 #' @export
 render_rem <- function(rem, dtm, water, file, range = c(-4, 6), gamma = 0.5,
                        style = "boven-onder", width = 3000, title = NULL, caption = NULL) {
+  fact <- max(1, floor(terra::ncol(rem) / width)) # no more detail than the image can show
+  if (fact > 1) {
+    rem <- terra::aggregate(rem, fact, mean, na.rm = TRUE)
+    dtm <- terra::aggregate(dtm, fact, mean, na.rm = TRUE)
+  }
   slope <- terra::terrain(dtm * 3, "slope", unit = "radians")
   aspect <- terra::terrain(dtm * 3, "aspect", unit = "radians")
   shade <- terra::shade(slope, aspect, angle = 40, direction = 315)
@@ -336,6 +366,23 @@ hillshade <- function(dtm, exaggeration = 3) {
   terra::shade(slope, aspect, angle = 40, direction = 315, normalize = FALSE)
 }
 
+#' Turn polygons and lines into one terra vector of lines
+#'
+#' `terra::vect()` cannot hold polygons and lines together. Polygons become
+#' their outline, which is enough for distances to the water.
+#'
+#' @param x `sf` with polygons and/or lines.
+#' @param crs Target CRS.
+#' @return A `SpatVector` of lines.
+#' @export
+as_line_vect <- function(x, crs = sf::st_crs(x)) {
+  g <- sf::st_transform(sf::st_geometry(x), crs)
+  is_poly <- sf::st_geometry_type(g) %in% c("POLYGON", "MULTIPOLYGON")
+  g[is_poly] <- sf::st_cast(sf::st_boundary(g[is_poly]), "MULTILINESTRING")
+  g <- sf::st_cast(g, "MULTILINESTRING")
+  terra::vect(g)
+}
+
 #' Write a REM overlay for the Leaflet web map
 #'
 #' Projects the REM to Web Mercator at `res` metres, colours it, makes open
@@ -361,15 +408,19 @@ rem_web_overlay <- function(rem, dtm, water, png_file, json_file, res = 10, fade
   rem_m <- terra::project(rem, template, method = "average")
   shade_m <- terra::project(shade, template, method = "bilinear")
   if (!is.null(water)) {
-    w <- terra::rasterize(terra::vect(sf::st_transform(water, 3857)), template, touches = FALSE)
-    rem_m[!is.na(w)] <- NA
+    wt <- sf::st_transform(water, 3857)
+    is_poly <- sf::st_geometry_type(wt) %in% c("POLYGON", "MULTIPOLYGON")
+    if (any(is_poly)) {
+      w <- terra::rasterize(terra::vect(wt[is_poly, ]), template, touches = FALSE)
+      rem_m[!is.na(w)] <- NA
+    }
   }
   alpha <- NULL
   if (!is.null(fade) && !is.null(water)) {
     lat <- mean(sf::st_bbox(sf::st_transform(water, 4326))[c(2, 4)])
     merc <- 1 / cos(lat * pi / 180) # Web Mercator metres per real metre
     coarse <- terra::aggregate(terra::rast(template), 5)
-    dist <- terra::distance(coarse, terra::vect(sf::st_transform(water, 3857)), rasterize = TRUE) / merc
+    dist <- terra::distance(coarse, as_line_vect(water, 3857), rasterize = TRUE) / merc
     dist <- terra::resample(dist, template, method = "bilinear")
     x <- terra::clamp((fade[2] - dist) / diff(fade), 0, 1)
     alpha <- x * x * (3 - 2 * x)
@@ -441,7 +492,7 @@ render_river_rem <- function(rem, dtm, river, water, file, max_height = 2, max_d
   rem_s <- if (fact > 1) terra::aggregate(rem, fact, mean, na.rm = TRUE) else rem
   dtm_s <- if (fact > 1) terra::aggregate(dtm, fact, mean, na.rm = TRUE) else dtm
   coarse <- terra::aggregate(rem_s, max(1, round(20 / terra::res(rem_s)[1])))
-  dist <- terra::distance(coarse, terra::vect(river), rasterize = TRUE)
+  dist <- terra::distance(coarse, as_line_vect(river), rasterize = TRUE)
   dist <- terra::resample(dist, rem_s, method = "bilinear")
   smooth <- function(x) x * x * (3 - 2 * x) # smoothstep
   a_h <- smooth(terra::clamp((max_height - rem_s) / max_height, 0, 1)) *
@@ -470,7 +521,11 @@ render_river_rem <- function(rem, dtm, river, water, file, max_height = 2, max_d
     w <- sf::st_geometry(sf::st_crop(sf::st_make_valid(water), bb))
     w <- (w - c(e[1], e[3])) * c(map_w / (e[2] - e[1]), map_h / (e[4] - e[3]))
     for (g in w) {
-      plot(sf::st_geometry(sf::st_sfc(g)), col = "#d4ecf3", border = NA, add = TRUE)
+      if (inherits(g, c("LINESTRING", "MULTILINESTRING"))) {
+        plot(sf::st_sfc(g), col = "#d4ecf3", lwd = 1.6 * map_w / 3000, add = TRUE)
+      } else {
+        plot(sf::st_sfc(g), col = "#d4ecf3", border = NA, add = TRUE)
+      }
     }
   }
   cex <- map_w / 3000

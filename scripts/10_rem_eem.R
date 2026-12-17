@@ -2,10 +2,11 @@
 #
 # Downloads AHN (DTM, 2 m) and TOP10NL water polygons from PDOK, interpolates
 # the river level from the banks of the Eem, subtracts it from the terrain and
-# renders an image. Outputs go to output/rem/ (GeoTIFF + PNG).
+# renders images. Outputs go to output/rem/ (GeoTIFF + PNG). Step 11 does the
+# same for the whole Eem system including the brooks, at 5 m.
 #
 # Run from the repository root: Rscript scripts/10_rem_eem.R
-# Needs R packages: terra, sf, httr2, jsonlite, dplyr, FNN, ragg, png; Python with Pillow for the webp.
+# Needs R packages: terra, sf, httr2, jsonlite, dplyr, FNN, ragg, png.
 
 source("R/rem.R")
 
@@ -88,12 +89,5 @@ render_river_rem(
   )
 )
 
-# Optional layer for the web map (step 07/08): web/rem.webp + web/rem.json.
-# The Eem itself is transparent so the map's own water shows through.
-web_png <- file.path(out_dir, "eem_rem_web.png")
-rem_web_overlay(rem, dtm_filled, eem, web_png, "web/rem.json", res = 10, range = c(-4, 6), gamma = 0.5)
-status <- system2("python3", c("-c", shQuote(paste0(
-  "from PIL import Image; Image.open('", web_png, "').save('web/rem.webp', quality=80, method=6)"
-))))
-if (status != 0) warning("Could not write web/rem.webp (needs Python with Pillow); ", web_png, " is there.")
+# The web map layer is made in step 11 (Eem plus brooks).
 message("Done: ", out_dir)

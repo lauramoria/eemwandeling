@@ -4,37 +4,41 @@
 
 Een REM toont de hoogte van het land ten opzichte van het waterpeil van de rivier in plaats van ten opzichte van NAP. Kleine hoogteverschillen in het rivierdal vallen dan op: oeverwallen, oude geulen, weteringen en polders die lager liggen dan de rivier.
 
-Gebied: de benedenloop van de Eem van Amersfoort (Koppelpoort) tot het Eemmeer, met 3 km aan weerszijden (RD 146400–157900 × 460400–479300).
+Twee versies:
+
+- **Stap 10, de Eem** (`scripts/10_rem_eem.R`): de benedenloop van Amersfoort (Koppelpoort) tot het Eemmeer, met 3 km aan weerszijden (RD 146400–157900 × 460400–479300), op 2 m.
+- **Stap 11, de Eem en haar beken** (`scripts/11_rem_eemsysteem.R`): alle waterlopen van het Eemsysteem uit `EEM_SYSTEEM` in `scripts/config.py` (Valleikanaal, Lunterse Beek, Valkse Beken, Barneveldse Beek, Woudenbergse Grift, Heiligenbergerbeek en andere), met 2 km eromheen (RD 144000–184000 × 438000–479000), op 5 m. Van deze versie is ook de kaartlaag gemaakt.
 
 ## Bronnen
 
 | Data | Bron | Periode / versie | Licentie |
 |---|---|---|---|
 | Maaiveldhoogte (DTM 0,5 m) | AHN via PDOK WCS, `service.pdok.nl/rws/ahn/wcs/v1_0`, coverage `dtm_05m`, door PDOK herbemonsterd naar 2 m | AHN4, ingewonnen 2020–2022 (volgens de PDOK-beschrijving) | CC0 |
-| Eem en overig water (vlakken) | Kadaster, BRT TOP10NL `waterdeel_vlak`, via PDOK OGC API | actuele levering op 17-12-2026 | CC BY 4.0 |
+| Eem en beken (vlakken en lijnen) | Kadaster, BRT TOP10NL `waterdeel_vlak` en `waterdeel_lijn`, via PDOK OGC API | actuele levering op 17-12-2026 | CC BY 4.0 |
 
 Methode naar de QGIS-handleiding voor REM's van Daniel Coe; inspiratie: de AHN-beelden van Maaike Leenstra.
 
 ## Werkwijze
 
-Script `scripts/10_rem_eem.R`, functies in `R/rem.R` (R: terra, sf, httr2, FNN, ragg).
+Functies in `R/rem.R` (R: terra, sf, httr2, FNN, ragg, png). Getallen voor stap 10, tussen haakjes stap 11.
 
-1. **Rivier**: alle TOP10NL-waterdeelvlakken met de naam *Eem* (35 vlakken).
-2. **Hoogte**: AHN4 DTM in tegels van 5 km op 2 m.
-3. **Waterpeil benaderen**: elke 50 m een punt op de oever en per punt het 5e percentiel van het maaiveld binnen 20 m. Het AHN heeft geen hoogte op het water zelf, dus de laagste oever benadert het peil (799 punten).
-4. **Peilvlak**: inverse afstandsweging (12 dichtstbijzijnde punten, macht 2) op een raster van 50 m, bilineair verfijnd naar 2 m.
+1. **Water**: de TOP10NL-waterdeelvlakken met de naam *Eem*, 35 vlakken (stap 11: 420 vlakken en 738 lijnen van het Eemsysteem).
+2. **Hoogte**: AHN4 DTM op 2 m in tegels van 5 km (stap 11: 5 m, tegels van 10 km).
+3. **Waterpeil benaderen**: punten op de oever (vlakken) of op de beek (lijnen), minstens elke 50 m (stap 11: 100 m) en op de hoekpunten. Per punt het 5e percentiel van het maaiveld binnen 20 m (stap 11: het minimum binnen 15 m, sneller voor het grote gebied). Het AHN heeft geen hoogte op het water zelf, dus de laagste oever benadert het peil (stap 11: 18.326 punten, −1,2 tot +26,4 m NAP).
+4. **Peilvlak**: inverse afstandsweging (12 dichtstbijzijnde punten, macht 2) op een raster van 50 m (stap 11: 100 m), bilineair verfijnd.
 5. **REM** = maaiveld (kleine gaten van gebouwen en sloten opgevuld) − peilvlak.
 6. **Beeld**: kleur op een wortelschaal van −4 tot +6 m, met reliëfschaduw en het water in lichtblauw. Twee stijlen: *boven-onder* (onder het peil aardetinten, erboven blauw) en *blauw* (klassieke REM-stijl).
 
-7. **Alleen de rivier** (`eem_rem_rivier.png`): dezelfde REM, maar alleen wat laag en dicht bij de Eem ligt blijft zichtbaar. De dekking loopt af met de hoogte boven het peil (volledig weg bij +2 m), de diepte eronder (weg bij −3 m) en de afstand tot de Eem (weg bij 800 m); de rest vervaagt naar een donkere achtergrond. Op 4 m per pixel.
-8. **Kaartlaag voor de webkaart** (`web/rem.webp` + `web/rem.json`, ca. 0,4 MB): de stijl *boven-onder* in Web Mercator op 10 m, met de Eem zelf doorzichtig en een zachte rand die tussen 1,5 en 3 km van de Eem wegvalt. In de kaart staat hij onder *Lagen* als *Hoogte t.o.v. de Eem (REM)*, standaard uit; aanzetten toont ook een legenda. Stap 08 neemt hem mee in het losse HTML-bestand als de twee bestanden er zijn.
+7. **Alleen de rivier (en beken)** (`eem_rem_rivier.png`, `eemsysteem_rem_rivier.png`): dezelfde REM, maar alleen wat laag en dicht bij het water ligt blijft zichtbaar. De dekking loopt af met de hoogte boven het peil (volledig weg bij +2 m; stap 11: +3 m), de diepte eronder (weg bij −3 m) en de afstand tot het water (weg bij 800 m; stap 11: 700 m). De rest vervaagt naar een donkere achtergrond.
+8. **Kaartlaag voor de webkaart** (stap 11, `web/rem.webp` + `web/rem.json`, ca. 0,4 MB): de stijl *boven-onder* in Web Mercator op 25 m (ongeveer 15 m in het veld). De Eem en de bredere beken zijn doorzichtig en de rand valt zacht weg tussen 1 en 2 km van het water. In de kaart staat hij onder *Lagen* als *Hoogte t.o.v. de Eem (REM)*, standaard uit; aanzetten toont ook een legenda. Stap 08 neemt hem mee in het losse HTML-bestand als de twee bestanden er zijn.
 
-Uitvoer in `output/rem/` (niet in git): `eem_rem_2m.tif`, `eem_rem_waterpeilpunten.gpkg`, `eem_rem_boven-onder.png`, `eem_rem_blauw.png`, `eem_rem_rivier.png`, `eem_rem_web.png`. De eerste run duurt ongeveer 10 minuten; daarna worden de AHN-tegels (`data/raw/ahn_2m/`), de REM en bestaande PNG's hergebruikt. Verwijder een bestand om het opnieuw te maken.
+Uitvoer in `output/rem/` (niet in git): `eem_rem_2m.tif`, `eem_rem_waterpeilpunten.gpkg`, `eem_rem_boven-onder.png`, `eem_rem_blauw.png`, `eem_rem_rivier.png` (stap 10) en `eemsysteem_rem_5m.tif`, `eemsysteem_waterpeilpunten.gpkg`, `eemsysteem_rem_boven-onder.png`, `eemsysteem_rem_rivier.png`, `eemsysteem_rem_web.png` (stap 11). De eerste run duurt per stap 10 tot 20 minuten; daarna worden de AHN-tegels (`data/raw/ahn_2m/`), de REM en bestaande PNG's hergebruikt. Verwijder een bestand om het opnieuw te maken.
 
 ## Kanttekeningen
 
 - Het peil is afgeleid van de oever, niet gemeten. De oeverpunten lopen van −0,9 tot +1,9 m NAP; het hoge eind ligt bij de kades in Amersfoort. Daardoor helt het peilvlak licht, wat in de polders als een zachte kleurovergang te zien is. Een vraag aan Waterschap Vallei en Veluwe kan zijn of er gemeten peilen langs de Eem beschikbaar zijn als beter referentievlak.
-- Ver van de Eem (Heuvelrug bij Soest, Flevoland achter de dijk) is het peilvlak doorgetrokken; de kleur zegt daar weinig over de relatie met de rivier.
+- Ver van het water (Heuvelrug, Veluwe, Flevoland achter de dijk, in stap 11 ook de Betuwe en de Rijn aan de zuidrand) is het peilvlak doorgetrokken; de kleur zegt daar weinig over de relatie met de Eem of de beken.
+- Het Valleikanaal heeft stuwen. Het geïnterpoleerde peilvlak loopt daar geleidelijk in plaats van in trappen.
 - Dat grote delen van Eemland onder het Eempeil liggen, past bij bodemdaling in veenweidegebied. Dat is een interpretatie van het beeld, geen meting.
 - Een nieuwere AHN-versie op PDOK geeft een iets andere uitkomst.
 
