@@ -4,7 +4,8 @@ Interactieve kaart met drie routeopties voor een wandeling langs de beken van de
 
 - Kaart: `index.html` (één los bestand, werkt ook offline). Online via GitHub Pages: https://lauramoria.github.io/eemwandeling/
 - Alle routes en stops zijn een eerste idee en optioneel; routes zijn berekend, niet verkend.
-- Bronnen: TOP10NL, BGT en AHN via PDOK (Kadaster, CC BY 4.0); paden en wandelroutes © OpenStreetMap-bijdragers (ODbL). Bronnen per stop staan in de stopkaartjes.
+- Bronnen: TOP10NL (Kadaster, CC BY 4.0), BGT en AHN (CC0) via PDOK; paden en wandelroutes © OpenStreetMap-bijdragers (ODbL). Bronnen per stop staan in de stopkaartjes.
+- Werkwijze, bronnen en gebruik van AI: [docs/BRONNEN.md](docs/BRONNEN.md).
 
 ---
 
