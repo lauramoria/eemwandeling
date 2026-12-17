@@ -22,7 +22,9 @@ Kaartlagen in RD New (EPSG:28992).
 | `data/route_beschrijving.csv` | Per route: waarom deze route en waarom niet (kolommen `sterk` en `minder`, handmatige tekst). |
 | `data/bronnen.csv` | Alle bronnen van kaart en stopteksten (42), per onderwerp: titel, uitgever, jaar, link, bij welke stops of kaartlaag gebruikt, en bij de nutriënten- en natuurrapporten wat is overgenomen en hoe het is bewerkt. Op de kaart als laag *Bronnen per stop* (standaard uit) en als sectie *Bronnen*. |
 | `data/water_en_mensen.csv` | Roeivereniging, kano-/bootverhuur, fietsboot (adres, bron). |
-| `scripts/` | De stappen 01 t/m 07 (zie hieronder). |
+| `scripts/` | De stappen 01 t/m 10 (zie hieronder). |
+| `R/` | R-functies voor het relatieve hoogtemodel (stap 10). |
+| `tests/testthat/` | Tests van de REM-functies. |
 | `output/` | GeoPackage, GeoTIFF's, GPX, CSV en het QGIS/QField-project `Eemwandeling.qgz`. |
 | `web/` | Interactieve webkaart (index.html + data). |
 
@@ -43,7 +45,11 @@ python scripts/05_geopackage.py      # alles in output/Eemwandeling_kaartlagen.g
 python scripts/07_webkaart.py        # data voor de webkaart (web/)
 python scripts/08_standalone_html.py # één los HTML-bestand: output/Eemwandeling_kaart.html
 python scripts/09_document.py        # routedocument: output/Eemwandeling_routeopties.md en .docx (pandoc nodig)
+Rscript scripts/10_rem_eem.R         # relatief hoogtemodel (REM) van de Eem, Amersfoort-Eemmeer, 2 m -> output/rem/ (R: terra, sf, httr2, FNN, ragg, png)
+Rscript scripts/11_rem_eemsysteem.R  # REM van de Eem en alle beken, 5 m -> output/rem/ en kaartlaag web/rem.webp
 ```
+
+Werkwijze en bronnen van het relatieve hoogtemodel: zie [docs/rem.md](docs/rem.md).
 
 Stap 06 maakt het QGIS-project en draait met de Python van QGIS:
 - in QGIS: *Plugins > Python-console > Editor tonen*, open `scripts/06_qgis_project.py`, *Uitvoeren*; of
@@ -57,6 +63,12 @@ Bij elke push en pull request draait `.github/workflows/kaart.yml`:
    kaartgebied, bron ingevuld) en of de stops in `web/data.json` overeenkomen met `data/stopplaatsen.csv`.
 2. Stap 08 bouwt het losse HTML-bestand uit `web/`.
 3. Alleen op `main`: het resultaat wordt op GitHub Pages gezet.
+4. `scripts/export_veld_en_word.R` maakt uit `web/data.json` de veldbestanden: `Eemwandeling_QField.zip`
+   (GeoPackage met routes, stops, controlepunten, bronnen en een lege laag `aantekeningen`), een GPX per route
+   en profiel, en `Eemwandeling_routeopties.docx`. Bij een pull request staan ze onder *Artifacts* van de run;
+   op `main` vervangen ze de bestanden van de release
+   [veld-nieuwste](https://github.com/lauramoria/eemwandeling/releases/tag/veld-nieuwste).
+   Lokaal: `Rscript scripts/export_veld_en_word.R release` (R met sf en jsonlite, plus pandoc).
 
 Stap 01 t/m 07 blijven lokaal: draai ze, commit `web/` en de Action doet de rest. Eenmalig instellen:
 *Settings > Pages > Source: GitHub Actions*. Daarna is de `index.html` in de root niet meer nodig.
@@ -103,7 +115,12 @@ langs alle stops met `via = ja`.
    *Wegen en paden (OpenStreetMap, offline)* aan.
 6. Terug op kantoor: de aantekeningen staan in `Eemwandeling_kaartlagen.gpkg`, laag `aantekeningen`.
 
-Alleen navigeren kan ook met elke wandelapp die GPX leest (bijv. OsmAnd, Organic Maps): gebruik `output/*.gpx`.
+Zonder QGIS: download `Eemwandeling_QField.zip` uit de release
+[veld-nieuwste](https://github.com/lauramoria/eemwandeling/releases/tag/veld-nieuwste), pak hem uit op de
+telefoon en open `Eemwandeling_veld.gpkg` in QField (zonder vaste opmaak en achtergrondkaart).
+
+Alleen navigeren kan ook met elke wandelapp die GPX leest (bijv. OsmAnd, Organic Maps): gebruik `output/*.gpx`
+of de GPX-bestanden uit de release.
 
 ## Bronnen en licenties
 - BRT TOP10NL en BRT Achtergrondkaart: Kadaster via PDOK, CC BY 4.0.

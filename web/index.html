@@ -62,6 +62,8 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 .legend .k s{flex:none;display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid #222}
 .ramp{height:10px;border-radius:3px;background:linear-gradient(90deg,#1e4e82,#78b9c8 18%,#96cdaa 23%,#bee196 31%,#ebeb8c 42%,#facd69 53%,#f0a050 63%,#e17346 74%,#be5046 90%,#964b50)}
 .rampl{display:flex;justify-content:space-between;font-size:10px}
+.rampr{position:relative;height:13px;font-size:10px;margin-bottom:3px}.rampr span{position:absolute;transform:translateX(-50%)}
+#remleg{margin-top:8px}#remleg small{display:block;color:#555;line-height:1.25}
 .leaflet-control-layers-toggle{background-image:none!important;width:auto!important;height:auto!important;padding:6px 10px;font:600 13px Inter,sans-serif;color:#1b2329;text-decoration:none}
 .leaflet-control-layers-toggle::after{content:"Lagen"}
 </style>
@@ -171,6 +173,8 @@ async function boot(){
  map.attributionControl.setPrefix(false).addAttribution('TOP10NL © Kadaster (CC BY 4.0), BGT en AHN (CC0) via PDOK · paden © OpenStreetMap-bijdragers (ODbL)');
  const reliefUrl=E?E.relief:URL.createObjectURL(await fetch('relief.webp').then(r=>r.blob()));
  const relief=L.imageOverlay(reliefUrl,D.bounds,{opacity:1}).addTo(map);
+ const remInfo=E?E.rem:await fetch('rem.json').then(r=>r.ok?r.json():null).catch(()=>null);
+ const remL=remInfo?L.imageOverlay(E?remInfo.url:'rem.webp',remInfo.bounds,{opacity:.92,interactive:false}):null;
  const water=L.geoJSON(D.water,{style:{color:'#8db8dc',weight:1},interactive:false}).addTo(map);
  const wegen=L.geoJSON(null,{style:f=>({color:'#a9a29a',weight:f.properties.typeweg==='straat'?.6:f.properties.typeweg==='lokale weg'?1:1.6,opacity:.9}),interactive:false}).addTo(map);
  const PS={'onverhard pad':{color:'#7a4a1b',weight:1.6,opacity:.85,dashArray:'4 3'},'voetpad':{color:'#1b7a3a',weight:1.5,opacity:.9,dashArray:'1 3'},'fietspad':{color:'#c0392b',weight:1.3,opacity:.8}};
@@ -220,13 +224,15 @@ async function boot(){
      (p.let_op?`<div class="lo">Let op: ${esc(p.let_op)}</div>`:'')+srcBlock(p)+meeLink(f)+`</div>`},{maxWidth:320,minWidth:240,autoPanPadding:[20,20]});
   m.on('add',()=>{const e=m.getElement();if(e)e.style.background=c});
   stopMarkers[p.id]=m;st.addLayer(m)}
- L.control.layers(null,{'Te controleren':window._chk,'Route volgens BGT':window._bgtL,'Bronnen per stop':bronL,'Klompenpaden en streekpaden':wroutes,'Water en mensen':wm,'Hoofdwegen':hoofd,'Spoor':spoor,'Hoogte (AHN)':relief,'Beken Eem-systeem':kern,'Namen beken':labels,'Landschapsnamen':land,'Wegen':wegen,'Paden':paden,'Overig water':water,'Rwzi':rw,'Stopplaatsen':st},{collapsed:true}).addTo(map);
+ L.control.layers(null,{'Te controleren':window._chk,'Route volgens BGT':window._bgtL,'Bronnen per stop':bronL,'Klompenpaden en streekpaden':wroutes,'Water en mensen':wm,'Hoofdwegen':hoofd,'Spoor':spoor,'Hoogte (AHN)':relief,...(remL?{'Hoogte t.o.v. de Eem (REM)':remL}:{}),'Beken Eem-systeem':kern,'Namen beken':labels,'Landschapsnamen':land,'Wegen':wegen,'Paden':paden,'Overig water':water,'Rwzi':rw,'Stopplaatsen':st},{collapsed:true}).addTo(map);
  const lg=L.control({position:'bottomleft'});
  lg.onAdd=()=>{const d=L.DomUtil.create('div','legend');d.innerHTML='<b>Hoogte maaiveld (m NAP)</b><div class="ramp"></div><div class="rampl"><span>−4</span><span>0</span><span>5</span><span>10</span><span>15+</span></div>'+
   '<div class="k"><i style="background:#8fc31f;opacity:.55;height:4px;border-radius:2px"></i>Klompenpad</div><div class="k"><i style="background:#e08a2c;opacity:.45;height:3px;border-radius:2px"></i>streekpad / LAW-route</div>'+
   '<div class="k"><i style="background:repeating-linear-gradient(90deg,#7a4a1b 0 5px,transparent 5px 8px)"></i>onverhard pad</div><div class="k"><i style="background:repeating-linear-gradient(90deg,#1b7a3a 0 2px,transparent 2px 5px)"></i>voetpad</div><div class="k"><i style="background:#c0392b"></i>fietspad</div><div class="k"><i style="background:#a9a29a"></i>weg</div><div class="k"><i style="background:#f4a261"></i>hoofdweg</div><div class="k"><i style="background:repeating-linear-gradient(90deg,#333 0 6px,transparent 6px 10px)"></i>spoor</div><div class="k"><s style="background:#00b4d8;border-radius:2px;transform:rotate(45deg)"></s>water en mensen</div><div class="k"><s style="background:#ff006e;border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)"></s>te controleren</div>'+
-  Object.entries(CC).map(([k,[c,l]])=>'<div class="k"><s style="background:'+c+'"></s>'+l+'</div>').join('');L.DomEvent.disableClickPropagation(d);return d};
+  Object.entries(CC).map(([k,[c,l]])=>'<div class="k"><s style="background:'+c+'"></s>'+l+'</div>').join('')+
+  (remInfo?'<div id="remleg" style="display:none"><b>Hoogte t.o.v. waterpeil Eem (m)</b><div class="ramp" style="background:'+remInfo.legend.gradient+'"></div><div class="rampr">'+remInfo.legend.ticks.map(t=>'<span style="left:'+t.pct+'%">'+esc(t.label).replace('-','\u2212')+'</span>').join('')+'</div><small>Onder 0: land lager dan de Eem. Peil benaderd uit de oever (AHN4).</small></div>':'');L.DomEvent.disableClickPropagation(d);return d};
  lg.addTo(map);
+ if(remL){const rl=document.getElementById('remleg');map.on('overlayadd overlayremove',e=>{if(e.layer===remL&&rl)rl.style.display=e.type==='overlayadd'?'':'none'})}
  const pick=document.getElementById('pick');
  pick.innerHTML=Object.keys(RN).map(r=>`<button type="button" id="r-${r}" style="--c:${RC[r]}" aria-pressed="false"><i></i>${esc(RN[r])} <span style="font-weight:400">· ${esc(RS[r])}</span></button>`).join('');
  pick.insertAdjacentHTML('beforeend','<span class="sep"></span>'+Object.entries(PN).map(([p,n])=>`<button type="button" class="pf" id="p-${p}" style="--c:#1b2329" aria-pressed="false">${p==='water'?'≈':'⋯'} ${esc(n)}</button>`).join(''));

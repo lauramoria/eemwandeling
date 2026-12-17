@@ -1,0 +1,23 @@
+# Unit tests for the REM helpers (R/rem.R) when they change.
+# Runs without network access to PDOK; the REM download itself is not part of CI.
+name: REM-tests
+
+on:
+  push:
+    branches: [main]
+    paths: ["R/**", "tests/testthat/**", ".github/workflows/rem-tests.yml"]
+  pull_request:
+    paths: ["R/**", "tests/testthat/**", ".github/workflows/rem-tests.yml"]
+
+jobs:
+  testthat:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install R and packages (Ubuntu binaries)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq r-base-core r-cran-terra r-cran-sf r-cran-dplyr \
+            r-cran-httr2 r-cran-jsonlite r-cran-testthat r-cran-fnn r-cran-ragg r-cran-png
+      - name: Run tests
+        run: Rscript -e 'testthat::test_dir("tests/testthat", reporter = "summary", stop_on_failure = TRUE)'
