@@ -161,3 +161,17 @@ test_that("edge_class orders unpaved, foot path, cycle path, road", {
     c("onverhard", "fietspad", "lokale weg", "overig")
   )
 })
+
+test_that("hand-made check points are placed on the route with their km", {
+  skip_if_not_installed("sfnetworks")
+  source(file.path(eem_root, "R", "routes.R"), local = TRUE)
+  line <- st_sfc(st_linestring(rbind(c(0, 0), c(1000, 0), c(1000, 1000))), crs = 28992)
+  extra <- st_sf(route = c("L", "L", "V"), omschrijving = c("a", "b", "c"),
+    geometry = st_sfc(st_point(c(300, 40)), st_point(c(1050, 600)), st_point(c(0, 0)), crs = 28992))
+  out <- extra_checks(line, extra, "L")
+  expect_equal(out$omschrijving, c("a", "b"))
+  expect_equal(out$km, c(0.3, 1.6))
+  expect_equal(st_coordinates(out$geometry)[, "X"], c(300, 1000))
+  expect_equal(unique(out$soort), "pad langs beek")
+  expect_equal(nrow(extra_checks(line, NULL, "L")), 0)
+})
