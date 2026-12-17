@@ -23,7 +23,7 @@ Kaartlagen in RD New (EPSG:28992).
 | `data/bronnen.csv` | Alle bronnen van kaart en stopteksten (42), per onderwerp: titel, uitgever, jaar, link, bij welke stops of kaartlaag gebruikt, en bij de nutriënten- en natuurrapporten wat is overgenomen en hoe het is bewerkt. Op de kaart als laag *Bronnen per stop* (standaard uit) en als sectie *Bronnen*. |
 | `data/water_en_mensen.csv` | Roeivereniging, kano-/bootverhuur, fietsboot (adres, bron). |
 | `scripts/` | De stappen 01 t/m 10 (zie hieronder). |
-| `R/` | R-functies voor het relatieve hoogtemodel (stap 10). |
+| `R/` | R-functies voor het relatieve hoogtemodel (stap 10) en de waterkwaliteit uit het Waterkwaliteitsportaal (stap 12). |
 | `tests/testthat/` | Tests van de REM-functies. |
 | `output/` | GeoPackage, GeoTIFF's, GPX, CSV en het QGIS/QField-project `Eemwandeling.qgz`. |
 | `web/` | Interactieve webkaart (index.html + data). |
@@ -47,9 +47,11 @@ python scripts/08_standalone_html.py # één los HTML-bestand: output/Eemwandeli
 python scripts/09_document.py        # routedocument: output/Eemwandeling_routeopties.md en .docx (pandoc nodig)
 Rscript scripts/10_rem_eem.R         # relatief hoogtemodel (REM) van de Eem, Amersfoort-Eemmeer, 2 m -> output/rem/ (R: terra, sf, httr2, FNN, ragg, png)
 Rscript scripts/11_rem_eemsysteem.R  # REM van de Eem en alle beken, 5 m -> output/rem/ en kaartlaag web/rem.webp
+Rscript scripts/12_waterkwaliteit_wkp.R # metingen N, P, nitraat, fosfaat, E. coli, imidacloprid uit het WKP, gekoppeld aan de stops -> output/waterkwaliteit/ (R: httr2, dplyr)
 ```
 
 Werkwijze en bronnen van het relatieve hoogtemodel: zie [docs/rem.md](docs/rem.md).
+Werkwijze en bronnen van de waterkwaliteit bij de stops: zie [docs/waterkwaliteit.md](docs/waterkwaliteit.md).
 
 Stap 06 maakt het QGIS-project en draait met de Python van QGIS:
 - in QGIS: *Plugins > Python-console > Editor tonen*, open `scripts/06_qgis_project.py`, *Uitvoeren*; of
