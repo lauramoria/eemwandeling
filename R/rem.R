@@ -284,6 +284,36 @@ make_rem <- function(bbox_rd, river, dtm_file, pts_file, rem_file, res, tile_m =
   list(dtm = filled, rem = rem)
 }
 
+#' Extend a REM to a wider area with a coarser terrain model
+#'
+#' The water level points are the same, so the wider part continues the REM
+#' without a step. Far from the river the level is that of the nearest points:
+#' good enough for a background image, not for reading heights.
+#'
+#' @param model Result of [make_rem()].
+#' @param pts_file Water level points of that model.
+#' @param wide_file Terrain model (GeoTIFF, EPSG:28992) of the wider area.
+#' @param res Cell size of the result (m).
+#' @param spacing,coarse_res See [make_rem()].
+#' @return A list with the `SpatRaster`s `dtm` and `rem` of the wider area.
+#' @export
+widen_rem <- function(model, pts_file, wide_file, res = 10, spacing = 100, coarse_res = 250) {
+  wide <- fill_gaps(terra::rast(wide_file), passes = 1)
+  pts <- thin_points(sf::st_read(pts_file, quiet = TRUE), spacing)
+  rem <- relative_elevation(wide, idw_surface(pts, wide, k = 128, power = 1.5, coarse_res = coarse_res))
+  grid <- terra::rast(terra::ext(wide), resolution = res, crs = terra::crs(wide))
+  fact <- round(res / terra::res(model$rem)[1])
+  join <- function(fine, coarse) {
+    fine <- terra::extend(terra::aggregate(fine, fact, mean, na.rm = TRUE), grid)
+    inside <- terra::ext(model$rem)
+    out <- terra::resample(coarse, grid, method = "bilinear")
+    # inside the fine model its gaps (open water) stay open
+    frame <- terra::rasterize(terra::as.polygons(inside, crs = terra::crs(grid)), grid)
+    terra::ifel(is.na(frame), out, fine)
+  }
+  list(dtm = join(model$dtm, wide), rem = join(model$rem, rem))
+}
+
 #' Signed power stretch
 #'
 #' `sign(x) * abs(x)^gamma`: with `gamma < 1` small differences near the river

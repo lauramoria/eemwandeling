@@ -80,10 +80,12 @@ render_river_rem(
                    "de rest vervaagt.\n", sources)
 )
 
-# Background of the web map: the whole frame from low (blue) to high (red-brown), with a
+# Background of the web map: the whole map area from low (blue) to high (red-brown), with a
 # soft edge.
 web_png <- file.path(out_dir, "eemsysteem_rem_kaart.png")
-rem_web_overlay(rem, dtm_filled, NULL, web_png, "web/rem_kaart.json", res = 25, fade = NULL,
+# The area around the frame comes from the 25 m terrain of step 01.
+wide <- widen_rem(model, file.path(out_dir, "eemsysteem_waterpeilpunten.gpkg"), "data/raw/ahn_dtm_25m_rd.tif")
+rem_web_overlay(wide$rem, wide$dtm, NULL, web_png, "web/rem_kaart.json", res = 30, fade = NULL,
                 range = c(-4, 6), gamma = 0.5, style = "ahn", edge = 1500, water_col = "#1f6fb4")
 magick::image_write(magick::image_read(web_png), "web/rem_kaart.webp", format = "webp", quality = 82)
 
