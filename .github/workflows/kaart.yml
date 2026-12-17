@@ -94,7 +94,7 @@ jobs:
             release/*.zip release/*.gpx release/*.docx \
             --target "$GITHUB_SHA" \
             --title "Veldbestanden (nieuwste)" \
-            --notes "Automatisch gemaakt uit web/data.json bij commit ${GITHUB_SHA::7}. Werkversie: routes zijn berekend en niet verkend. QField: pak Eemwandeling_QField.zip uit en open Eemwandeling_veld.gpkg. GPX: per route en profiel. Word: Eemwandeling_routeopties.docx."
+            --notes "Automatisch gemaakt uit web/data.json bij commit ${GITHUB_SHA::7}. Werkversie: routes zijn berekend en niet verkend. QField: Import URL met https://github.com/lauramoria/eemwandeling/releases/download/veld-nieuwste/Eemwandeling_QField.zip (QR-code: https://github.com/lauramoria/eemwandeling/blob/main/docs/qfield_qr.png), of pak de zip uit en open Eemwandeling_veld.gpkg. GPX: per route en profiel. Word: Eemwandeling_routeopties.docx."
 
   deploy:
     name: Publiceren op GitHub Pages

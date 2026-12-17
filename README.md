@@ -118,6 +118,9 @@ langs alle stops met `via = ja`.
 Zonder QGIS: download `Eemwandeling_QField.zip` uit de release
 [veld-nieuwste](https://github.com/lauramoria/eemwandeling/releases/tag/veld-nieuwste), pak hem uit op de
 telefoon en open `Eemwandeling_veld.gpkg` in QField (zonder vaste opmaak en achtergrondkaart).
+Of direct in QField: *Import URL*, en scan deze QR-code (of plak de link https://github.com/lauramoria/eemwandeling/releases/download/veld-nieuwste/Eemwandeling_QField.zip):
+
+<img src="docs/qfield_qr.png" alt="QR-code met de downloadlink van Eemwandeling_QField.zip" width="180">
 
 Alleen navigeren kan ook met elke wandelapp die GPX leest (bijv. OsmAnd, Organic Maps): gebruik `output/*.gpx`
 of de GPX-bestanden uit de release.
