@@ -187,3 +187,65 @@ step_bgt_check <- function(cfg = eem_config()) {
   print(as.data.frame(select(vgl, profiel, route, deel, km, km_voetpad, km_fietspad, km_onverhard, km_weg, `bgt_geen BGT-weg`, osm_km_onverhard, osm_km_weg)), row.names = FALSE)
   invisible(vgl)
 }
+
+#' Explanation shown with every "pad niet in de BGT" check point
+#'
+#' Same meaning as the paragraph under "Te controleren" in web/index.html.
+#'
+#' @return Character scalar.
+bgt_gap_note <- function() {
+  paste(
+    "Dit stuk staat in OpenStreetMap als pad, maar is in de BGT (de offici\u00eble kaart van de overheid)",
+    "niet als weg of pad vastgelegd. Dat kan een olifantenpad zijn, een priv\u00e9pad of een pad dat er niet meer is.",
+    "Veld-, bos- en graspaden ontbreken ook vaak in de BGT, terwijl ze gewoon te lopen zijn.",
+    "Controleer dit stuk dus in het veld."
+  )
+}
+
+#' Check points for route stretches that are not in the BGT
+#'
+#' Same rules as `checks()` in web/index.html: stretches less than `merge_km`
+#' apart are merged and merged stretches shorter than `min_km` are left out.
+#' Base R and {sf} only, so the export in GitHub Actions can use it.
+#'
+#' @param route_bgt sf of route segments with columns `route`, `profiel`,
+#'   `soort`, `km_van` and `km_tot` (step 03c).
+#' @param merge_km Largest gap between two stretches to merge (km).
+#' @param min_km Shortest stretch to report (km).
+#' @return An sf of points halfway the longest part of each stretch, with
+#'   columns `profiel`, `route`, `km`, `soort` ("bgt") and `omschrijving`, or
+#'   `NULL` when there are none.
+bgt_gap_points <- function(route_bgt, merge_km = 0.03, min_km = 0.1) {
+  if (is.null(route_bgt)) {
+    return(NULL)
+  }
+  x <- route_bgt[route_bgt$soort == "geen BGT-weg", ]
+  x <- x[order(x$profiel, x$route, x$km_van), ]
+  if (nrow(x) == 0) {
+    return(NULL)
+  }
+  key <- paste(x$profiel, x$route)
+  n <- nrow(x)
+  new <- c(TRUE, key[-1] != key[-n] | x$km_van[-1] - x$km_tot[-n] >= merge_km)
+  nl <- \(v) format(v, decimal.mark = ",", trim = TRUE)
+  points <- lapply(split(seq_len(n), cumsum(new)), \(i) {
+    from <- x$km_van[i[1]]
+    to <- max(x$km_tot[i])
+    if (round(to - from, 2) < min_km) {
+      return(NULL)
+    }
+    longest <- i[which.max(x$km_tot[i] - x$km_van[i])]
+    line <- sf::st_cast(sf::st_transform(sf::st_geometry(x)[longest], 28992), "LINESTRING")[1]
+    mid <- sf::st_cast(sf::st_line_sample(line, sample = 0.5), "POINT")
+    sf::st_sf(
+      profiel = x$profiel[longest], route = x$route[longest], km = from, soort = "bgt",
+      omschrijving = sprintf(
+        "Pad niet in de BGT, km %s tot %s (%.0f m): bestaat het pad, is het open, hoe is het verhard?",
+        nl(from), nl(to), (to - from) * 1000
+      ),
+      geometry = sf::st_transform(mid, sf::st_crs(x))
+    )
+  })
+  points <- Filter(Negate(is.null), points)
+  if (length(points) == 0) NULL else do.call(rbind, unname(points))
+}

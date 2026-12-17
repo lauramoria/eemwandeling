@@ -174,4 +174,6 @@ test_that("hand-made check points are placed on the route with their km", {
   expect_equal(st_coordinates(out$geometry)[, "X"], c(300, 1000))
   expect_equal(unique(out$soort), "pad langs beek")
   expect_equal(nrow(extra_checks(line, NULL, "L")), 0)
+  # a route without extra points can still be added to its other check points
+  expect_equal(nrow(bind_rows(out, extra_checks(line, extra, "H"))), 2)
 })

@@ -136,7 +136,8 @@ langs alle stops met `via = ja`.
 
 ## Veldcontroles: route controleren in QGIS en QField
 
-Controles vul je in op de laag **Veldcontroles (bewerkbaar)**. Die staat in `data/veldcontroles/`, buiten
+Op de telefoon vul je controles in op de punten van **Te controleren**; in QGIS op de laptop op de laag
+**Veldcontroles (bewerkbaar)**. Alles komt samen in `data/veldcontroles/`, buiten
 `output/`, dus een nieuwe run van de pipeline gooit niets weg. Per punt kies je een oordeel:
 *prima om te lopen*, *alternatieve route zoeken*, *niet begaanbaar*, *geen toegang (privé)*, *nog niet bekeken* of
 *opmerking*, met eventueel een opmerking en een foto. Route, profiel, km en het controlepunt vult het formulier zelf
@@ -164,17 +165,22 @@ in (dichtstbijzijnde controlepunt binnen 30 m, anders de dichtstbijzijnde route)
 **In QField (telefoon)**: installeer QField (gratis, Android/iOS) en haal het pakket op: *Import URL*, en scan deze
 QR-code of plak de link https://github.com/lauramoria/eemwandeling/releases/download/veld-nieuwste/Eemwandeling_QField.zip.
 1. Navigeren: zoek met het vergrootglas op bijvoorbeeld `km 12`, of tik op *Te controleren* in de lagenlijst
-   voor alle punten. Roze driehoek = nog te controleren, groen = er ligt al een veldcontrole.
-2. Invullen: kies de laag *Veldcontroles (bewerkbaar)*, tik op het potlood en +, zet het kruisje op de driehoek of
-   op je GPS-positie (magneet = snappen), kies het oordeel en sla op. Foto: de camera-knop in het formulier.
+   voor alle punten. Roze driehoek = nog te controleren, groen = er ligt al een veldcontrole. Delen routes een
+   plek, dan staat die er één keer op; *Zelfde plek op* noemt de andere routes.
+2. Invullen: tik op een roze driehoek, tik op het potlood in het formulier en kies het oordeel. Vul eventueel een
+   opmerking in of maak een foto, en sla op. Je hoeft geen nieuw punt te zetten; de datum komt er vanzelf bij.
+3. Alleen voor een plek zonder driehoek: kies de laag *Eigen punt toevoegen*, zet bewerken aan (potlood), schuif de
+   kaart tot het kruisje goed staat en tik op +. Springt de kaart naar je eigen positie, zet dan eerst het
+   vastzetten van het kruisje op je GPS-positie uit.
 
 **Terug naar de laptop en de repo** (zonder QFieldCloud):
 1. In QField: *Open lokaal bestand*, open het menu (⋮) bij de projectmap en kies *versturen/delen* (de naam
-   verschilt per QField-versie). Deel de map (zip) of `Eemwandeling_veldcontroles.gpkg` naar Google Drive, map
-   `DrinkbareEem/veld/terug` (naast de map `eemwandeling` met de repo).
+   verschilt per QField-versie). Deel de hele map (zip) naar Google Drive, map `DrinkbareEem/veld/terug`
+   (naast de map `eemwandeling` met de repo).
 2. Op de laptop: `Rscript scripts/import_veldcontroles.R` (of een andere map als argument). Het script pakt zips
-   uit, leest elke `.gpkg` (laag `veldcontroles`, en ook de oudere lagen `aantekeningen` en een afgevinkte
-   `te_controleren`), telt dezelfde controle één keer, zet opmerkingen en foto's in `data/veldcontroles/` en schrijft
+   uit, leest elke `.gpkg` (ingevulde punten in `te_controleren`, eigen punten in `veldcontroles`, en ook de oudere
+   lagen `aantekeningen` en `veldcontrole`), telt dezelfde controle één keer, zet opmerkingen en foto's in
+   `data/veldcontroles/` en schrijft
    oordeel, datum, plek en route-km naar `data/veldcontroles_status.csv`. `run_pipeline.R` doet dit ook zelf als
    stap 00 wanneer `../veld/terug` bestaat.
 3. Draai de pipeline (`Rscript scripts/run_pipeline.R 00 03 03c 04 05 06 07 08`), zodat de routes en de lijst
@@ -185,8 +191,9 @@ QR-code of plak de link https://github.com/lauramoria/eemwandeling/releases/down
 
 Het QField-pakket (`Eemwandeling_QField.zip` in de release
 [veld-nieuwste](https://github.com/lauramoria/eemwandeling/releases/tag/veld-nieuwste)) heeft opmaak, de REM-laag,
-de BRT-achtergrondkaart (online, zonder bereik niet zichtbaar), de lijst *Te controleren*, de eerdere veldcontroles en
-een lege laag voor nieuwe; het wordt in de Action gebouwd met `scripts/export_qfield_project.py` (PyQGIS).
+de BRT-achtergrondkaart (online, zonder bereik niet zichtbaar), de lijst *Te controleren* (met de stukken van 100 m of langer die niet in de BGT
+staan, en uitleg daarbij), de eerdere veldcontroles en
+een lege laag voor eigen punten; het wordt in de Action gebouwd met `scripts/export_qfield_project.py` (PyQGIS).
 
 Alleen navigeren kan ook met elke wandelapp die GPX leest (bijv. OsmAnd, Organic Maps): gebruik `output/*.gpx`
 of de GPX-bestanden uit de release.

@@ -129,3 +129,52 @@ test_that("checks, notes and ticked check points come back from a QField GeoPack
   expect_false("opmerking" %in% names(csv))
   unlink(c(root, from), recursive = TRUE)
 })
+
+test_that("ticked points of the first local field package come back", {
+  skip_if_not_installed("stringr")
+  library(stringr)
+  phone <- tempfile(fileext = ".gpkg")
+  x <- st_sf(
+    route = "L", profiel = "water", km = 1:4, soort = "kruising", omschrijving = letters[1:4],
+    status = c("in orde", "probleem", "nog bekijken", "nog bekijken"), opmerking = c("", "hek dicht", "", "mooi pad"),
+    foto = "", geometry = st_sfc(map(1:4, \(i) st_point(c(i * 100, 0))), crs = 28992)
+  )
+  st_write(x, phone, layer = "veldcontrole", quiet = TRUE)
+  out <- field_checks_from_gpkg(phone)
+  expect_equal(out$controlepunt, c("a", "b", "d"))
+  expect_equal(out$oordeel, c("prima om te lopen", "opmerking", "opmerking"))
+  expect_equal(out$opmerking[2:3], c("Probleem: hek dicht", "mooi pad"))
+  unlink(phone)
+})
+
+test_that("check points become one form per place and come back by id", {
+  skip_if_not_installed("stringr")
+  library(stringr)
+  bgt <- "Pad niet in de BGT, km %s tot %s (100 m): bestaat het pad?"
+  pts <- st_sf(
+    route = c("L", "V", "L", "L", "L"), profiel = c("water", "water", "onverhard", "water", "water"),
+    km = c(10.5, 12, 11, 10.5, 20), soort = c("bgt", "bgt", "bgt", "kruising", "bgt"),
+    omschrijving = c(sprintf(bgt, "10,5", "10,6"), sprintf(bgt, "12", "12,1"), sprintf(bgt, "11", "11,1"),
+      "Kruising", sprintf(bgt, "20", "20,1")),
+    geometry = st_sfc(map(c(0, 5, 10, 0, 500), \(x) st_point(c(x, 0))), crs = 28992)
+  )
+  form <- check_point_form(pts)
+  expect_equal(nrow(form), 3)
+  expect_equal(anyDuplicated(form$id), 0L)
+  expect_equal(form$ook_op[form$soort == "bgt" & form$km == 10.5], "L (onverhard) km 11; V (water) km 12")
+  expect_setequal(form$id, check_point_form(pts[5:1, ])$id)
+
+  phone <- tempfile(fileext = ".gpkg")
+  st_write(form, phone, layer = "te_controleren", quiet = TRUE)
+  expect_equal(nrow(field_checks_from_gpkg(phone)), 0)
+  form$oordeel[1] <- "niet begaanbaar"
+  form$datum[1] <- as.POSIXct("2027-01-05 12:00", tz = "UTC")
+  form$opmerking[2] <- "mooi"
+  st_write(form, phone, layer = "te_controleren", quiet = TRUE, delete_dsn = TRUE)
+  out <- field_checks_from_gpkg(phone)
+  expect_equal(out$uuid, form$id[1:2])
+  expect_equal(out$oordeel, c("niet begaanbaar", "opmerking"))
+  expect_equal(format(out$datum[1], "%Y-%m-%d", tz = "UTC"), "2027-01-05")
+  expect_false(is.na(out$datum[2]))
+  unlink(phone)
+})

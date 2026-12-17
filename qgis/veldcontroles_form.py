@@ -1,11 +1,11 @@
-"""Form and style of the field-check layer "Veldcontroles (bewerkbaar)" (PyQGIS).
+"""Forms and style of the field-check layers (PyQGIS): own points and the check points.
 
 Used by scripts/export_qfield_project.py (QField package) and, once, to put the same
 layer into the template qgis/Eemwandeling.qgs. The verdicts must match
 field_check_choices() in R/fieldchecks.R.
 """
-from qgis.core import (QgsCategorizedSymbolRenderer, QgsDefaultValue, QgsEditorWidgetSetup, QgsRendererCategory,
-                       QgsSimpleMarkerSymbolLayerBase, QgsSymbol)
+from qgis.core import (QgsAttributeEditorField, QgsCategorizedSymbolRenderer, QgsDefaultValue, QgsEditFormConfig,
+                       QgsEditorWidgetSetup, QgsRendererCategory, QgsSimpleMarkerSymbolLayerBase, QgsSymbol)
 from qgis.PyQt.QtGui import QColor
 
 CHOICES = [  # verdict, colour, marker
@@ -16,6 +16,32 @@ CHOICES = [  # verdict, colour, marker
     ("nog niet bekeken", "#8d99ae", QgsSimpleMarkerSymbolLayerBase.Circle),
     ("opmerking", "#1d70b8", QgsSimpleMarkerSymbolLayerBase.Star),
 ]
+
+
+def setup_check_points(layer):
+    """Make the check points themselves the form: verdict, remark and photo are filled in on the point."""
+    f = layer.fields()
+    w = layer.setEditorWidgetSetup
+    w(f.indexOf("oordeel"), QgsEditorWidgetSetup("ValueMap", {"map": [{c: c} for c, _, _ in CHOICES]}))
+    for name in ("opmerking", "omschrijving", "uitleg", "ook_op"):
+        w(f.indexOf(name), QgsEditorWidgetSetup("TextEdit", {"IsMultiline": True}))
+    w(f.indexOf("foto"), QgsEditorWidgetSetup("ExternalResource", {
+        "DocumentViewer": 1, "FileWidget": True, "FileWidgetButton": True, "RelativeStorage": 1, "StorageMode": 0}))
+    w(f.indexOf("datum"), QgsEditorWidgetSetup("DateTime", {
+        "display_format": "dd-MM-yyyy HH:mm", "field_format": "yyyy-MM-dd HH:mm:ss", "calendar_popup": True}))
+    # date of the last change, filled in automatically
+    layer.setDefaultValueDefinition(f.indexOf("datum"), QgsDefaultValue("now()", True))
+    layer.setFieldAlias(f.indexOf("ook_op"), "Zelfde plek op")
+
+    form = layer.editFormConfig()
+    form.setLayout(QgsEditFormConfig.TabLayout)
+    root = form.invisibleRootContainer()
+    root.clear()
+    for name in ("omschrijving", "oordeel", "opmerking", "foto", "uitleg", "ook_op", "route", "profiel", "km", "datum"):
+        root.addChildElement(QgsAttributeEditorField(name, f.indexOf(name), root))
+    for i in range(f.count()):
+        form.setReadOnly(i, f.at(i).name() not in ("oordeel", "opmerking", "foto"))
+    layer.setEditFormConfig(form)
 
 
 def setup_field_checks(layer, checks_layer_id, routes_layer_id, radius=30):
