@@ -10,7 +10,7 @@ Interactieve kaart met drie routeopties voor een wandeling langs de beken van de
 
 # Eemwandeling – kaart, routes en stopplaatsen
 
-Alles in deze map is opnieuw te maken met open data en open-source software (Python en QGIS), zonder AI.
+Alles in deze map is opnieuw te maken met open data en open-source software (R en QGIS), zonder AI.
 Kaartlagen in RD New (EPSG:28992).
 
 ## Wat zit erin
@@ -22,9 +22,11 @@ Kaartlagen in RD New (EPSG:28992).
 | `data/route_beschrijving.csv` | Per route: waarom deze route en waarom niet (kolommen `sterk` en `minder`, handmatige tekst). |
 | `data/bronnen.csv` | Alle bronnen van kaart en stopteksten (42), per onderwerp: titel, uitgever, jaar, link, bij welke stops of kaartlaag gebruikt, en bij de nutriënten- en natuurrapporten wat is overgenomen en hoe het is bewerkt. Op de kaart als laag *Bronnen per stop* (standaard uit) en als sectie *Bronnen*. |
 | `data/water_en_mensen.csv` | Roeivereniging, kano-/bootverhuur, fietsboot (adres, bron). |
-| `scripts/` | De stappen 01 t/m 10 (zie hieronder). |
-| `R/` | R-functies voor het relatieve hoogtemodel (stap 10). |
-| `tests/testthat/` | Tests van de REM-functies. |
+| `scripts/` | De stappen 01 t/m 11 als korte R-scripts, en `run_pipeline.R` dat ze op volgorde draait (zie hieronder). |
+| `R/` | De R-functies achter de stappen; instellingen in `R/config.R`. |
+| `qgis/` | Sjabloon voor het QGIS/QField-project (stap 06). |
+| `tests/testthat/` | Tests van de R-functies (pipeline en REM). |
+| `tests/compare/` | Vergelijking van twee uitvoermappen (gebruikt bij de omzetting van Python naar R). |
 | `output/` | GeoPackage, GeoTIFF's, GPX, CSV en het QGIS/QField-project `Eemwandeling.qgz`. |
 | `web/` | Interactieve webkaart (index.html + data). |
 
@@ -33,35 +35,57 @@ Routecodes: **L** = Lunterse Beek (start Lunteren), **V** = Valkse Beek (start W
 
 ## Opnieuw maken
 
+Nodig: R (4.2 of nieuwer) en pandoc (voor de .docx; zit ook in RStudio). De R-pakketten staan in `DESCRIPTION`:
+
 ```
-pip install geopandas pyogrio shapely pyproj networkx rasterio scipy pillow requests pandas numpy
-python scripts/01_download_pdok.py   # PDOK: TOP10NL (OGC API) en AHN (WCS) -> data/raw  (5-15 min)
-python scripts/02_lagen.py           # basislagen -> work/lagen.gpkg
-python scripts/02b_osm_netwerk.py    # padennetwerk en Klompenpaden uit OpenStreetMap (zie downloads hieronder)
-python scripts/03_routes.py          # routes langs het water door de stopplaatsen -> GPX + vergelijking
-python scripts/03c_bgt_controle.py   # elke 10 m van de route getoetst aan de BGT -> soort pad per stuk
-python scripts/04_hoogte.py          # AHN opvullen, hoogte alleen in de beekdalen, lengteprofielen
-python scripts/05_geopackage.py      # alles in output/Eemwandeling_kaartlagen.gpkg
-python scripts/07_webkaart.py        # data voor de webkaart (web/)
-python scripts/08_standalone_html.py # één los HTML-bestand: output/Eemwandeling_kaart.html
-python scripts/09_document.py        # routedocument: output/Eemwandeling_routeopties.md en .docx (pandoc nodig)
-Rscript scripts/10_rem_eem.R         # relatief hoogtemodel (REM) van de Eem, Amersfoort-Eemmeer, 2 m -> output/rem/ (R: terra, sf, httr2, FNN, ragg, png)
-Rscript scripts/11_rem_eemsysteem.R  # REM van de Eem en alle beken, 5 m -> output/rem/ en kaartlaag web/rem.webp
+Rscript -e 'install.packages("pak"); pak::local_install_deps()'
 ```
+
+Alles in één keer, of losse stappen:
+
+```
+Rscript scripts/run_pipeline.R             # stap 01 t/m 09 (zonder downloads ca. 15 min)
+Rscript scripts/run_pipeline.R 03 03c 07   # alleen deze stappen
+```
+
+| Stap | Script | Wat |
+|---|---|---|
+| 01 | `01_download_pdok.R` | PDOK: TOP10NL (OGC API) en AHN (WCS) -> `data/raw` (5-15 min; overgeslagen als de bestanden er al zijn) |
+| 02 | `02_lagen.R` | basislagen -> `work/lagen.gpkg` |
+| 02b | `02b_osm_netwerk.R` | padennetwerk en wandelroutes uit OpenStreetMap (download via Overpass als de bestanden ontbreken) |
+| 03 | `03_routes.R` | routes langs het water door de stopplaatsen -> GPX + vergelijking |
+| 03c | `03c_bgt_controle.R` | elke 10 m van de route getoetst aan de BGT -> soort pad per stuk (BGT-download ca. 18 min) |
+| 04 | `04_hoogte.R` | AHN opvullen, hoogte alleen in de beekdalen, lengteprofielen |
+| 05 | `05_geopackage.R` | alles in `output/Eemwandeling_kaartlagen.gpkg` (ca. 5 min) |
+| 06 | `06_qgis_project.R` | QGIS/QField-project `output/Eemwandeling.qgz` uit het sjabloon `qgis/Eemwandeling.qgs` |
+| 07 | `07_webkaart.R` | data voor de webkaart (`web/`) |
+| 08 | `08_standalone_html.R` | één los HTML-bestand: `output/Eemwandeling_kaart.html` |
+| 09 | `09_document.R` | routedocument: `output/Eemwandeling_routeopties.md` en `.docx` |
+| 10 | `10_rem_eem.R` | relatief hoogtemodel (REM) van de Eem, Amersfoort-Eemmeer, 2 m -> `output/rem/` |
+| 11 | `11_rem_eemsysteem.R` | REM van de Eem en alle beken, 5 m -> `output/rem/` en kaartlaag `web/rem.webp` |
+
+Stap 10 en 11 draaien alleen als je ze noemt (`run_pipeline.R 10 11`), want ze halen AHN op 0,5 m op en duren elk
+ongeveer 10 minuten. Elk script kan ook los: `Rscript scripts/03_routes.R`.
+
+Stap 06 vult geen QGIS-opmaak meer in vanuit code: het sjabloon `qgis/Eemwandeling.qgs` verwijst naar de bestanden
+in `output/` met relatieve paden. Pas de opmaak aan in QGIS en sla het sjabloon opnieuw op in `qgis/` om hem te
+bewaren.
+
+De Python-scripts (`scripts/*.py`, `scripts/config.py`) zijn de oorspronkelijke versie en geven dezelfde uitkomst;
+ze verdwijnen in een volgende stap. Bekende kleine verschillen: zie de beschrijving van de pull request die R
+invoerde.
 
 Werkwijze en bronnen van het relatieve hoogtemodel: zie [docs/rem.md](docs/rem.md).
 
-Stap 06 maakt het QGIS-project en draait met de Python van QGIS:
-- in QGIS: *Plugins > Python-console > Editor tonen*, open `scripts/06_qgis_project.py`, *Uitvoeren*; of
-- in een terminal: `"C:\Program Files\QGIS 3.40\bin\python-qgis-ltr.bat" scripts\06_qgis_project.py`
+Instellingen (gebied, routevoorkeuren, breedte van de hoogtestrook) staan in `R/config.R`.
 
-Instellingen (gebied, routevoorkeuren, breedte van de hoogtestrook) staan in `scripts/config.py`.
+Tests: `Rscript -e 'testthat::test_dir("tests/testthat")'` (draait ook in de Action `r-tests.yml`).
 
 ### Automatische controle en publicatie (GitHub Actions)
 Bij elke push en pull request draait `.github/workflows/kaart.yml`:
 1. `Rscript tests/check_data.R` controleert de tabellen in `data/` (unieke id's, `via` ja/nee, coördinaten binnen het
    kaartgebied, bron ingevuld) en of de stops in `web/data.json` overeenkomen met `data/stopplaatsen.csv`.
-2. Stap 08 bouwt het losse HTML-bestand uit `web/`.
+2. Stap 08 (`scripts/08_standalone_html.R`) bouwt het losse HTML-bestand uit `web/`.
 3. Alleen op `main`: het resultaat wordt op GitHub Pages gezet.
 4. `scripts/export_veld_en_word.R` maakt uit `web/data.json` de veldbestanden: `Eemwandeling_QField.zip`
    (GeoPackage met routes, stops, controlepunten, bronnen en een lege laag `aantekeningen`), een GPX per route
@@ -70,11 +94,12 @@ Bij elke push en pull request draait `.github/workflows/kaart.yml`:
    [veld-nieuwste](https://github.com/lauramoria/eemwandeling/releases/tag/veld-nieuwste).
    Lokaal: `Rscript scripts/export_veld_en_word.R release` (R met sf en jsonlite, plus pandoc).
 
-Stap 01 t/m 07 blijven lokaal: draai ze, commit `web/` en de Action doet de rest. Eenmalig instellen:
+Stap 01 t/m 07 blijven lokaal (`Rscript scripts/run_pipeline.R`): draai ze, commit `web/` en de Action doet de rest. Eenmalig instellen:
 *Settings > Pages > Source: GitHub Actions*. Daarna is de `index.html` in de root niet meer nodig.
 
-### Downloads die niet in `01_download_pdok.py` zitten
-Met een browser (geen sleutel nodig), opslaan in `data/raw/osm/` en `data/raw/bgt/`:
+### Downloads buiten stap 01
+Stap 02b en 03c halen deze bestanden zelf op als ze ontbreken (geen sleutel nodig). Lukt Overpass niet (de server
+weigert soms verbindingen), haal ze dan met een browser op en zet ze in `data/raw/osm/` en `data/raw/bgt/`:
 - `eem_osm_paden.json`: Overpass API (overpass-api.de), alle `highway`-lijnen binnen 1,5 km van de routes,
   met `convert` naar id, geometrie, highway, surface, tracktype, foot, access, bicycle, name.
 - `eem_osm_wandelroutes.json`: Overpass, `relation[route=hiking][network~"lwn|rwn|nwn"](51.94,5.28,52.33,5.78); out geom;`.
@@ -83,13 +108,13 @@ Met een browser (geen sleutel nodig), opslaan in `data/raw/osm/` en `data/raw/bg
   alleen objecten zonder `eind_registratie`.
 
 ### Hoe de route wordt berekend
-Het netwerk is OpenStreetMap (`NETWERK` in config.py; `"wegen"` gebruikt TOP10NL). OSM heeft veel meer kleine
+Het netwerk is OpenStreetMap (`network_layer` in `R/config.R`; `"wegen"` gebruikt TOP10NL). OSM heeft veel meer kleine
 paden dan TOP10NL (de topografische kaart van het Kadaster, 1:10.000). De BGT (Basisregistratie Grootschalige
 Topografie) is nog nauwkeuriger, maar bestaat uit vlakken in plaats van lijnen, zodat je er niet direct over kunt
 routeren; daarom wordt elke berekende route achteraf elke 10 m aan de BGT getoetst (stap 03c).
 Elk stukje pad kost
 `lengte × padfactor × wandelroutefactor × (1 + trek × min(afstand tot het water / 60 m, 12))`.
-Twee profielen (config `PROFIELEN`): *dicht bij het water* en *zo veel mogelijk onverhard*. Gemarkeerde
+Twee profielen (`profiles` in `R/config.R`): *dicht bij het water* en *zo veel mogelijk onverhard*. Gemarkeerde
 wandelroutes (Klompenpaden, streekpaden) krijgen korting (factor 0,85 resp. 0,75). De route loopt in volgorde
 langs alle stops met `via = ja`.
 

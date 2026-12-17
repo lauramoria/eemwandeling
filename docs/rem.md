@@ -7,7 +7,7 @@ Een REM toont de hoogte van het land ten opzichte van het waterpeil van de rivie
 Twee versies:
 
 - **Stap 10, de Eem** (`scripts/10_rem_eem.R`): de benedenloop van Amersfoort (Koppelpoort) tot het Eemmeer, met 3 km aan weerszijden (RD 146400–157900 × 460400–479300), op 2 m.
-- **Stap 11, de Eem en haar beken** (`scripts/11_rem_eemsysteem.R`): alle waterlopen van het Eemsysteem uit `EEM_SYSTEEM` in `scripts/config.py` (Valleikanaal, Lunterse Beek, Valkse Beken, Barneveldse Beek, Woudenbergse Grift, Heiligenbergerbeek en andere), met 2 km eromheen (RD 144000–184000 × 438000–479000), op 5 m. Van deze versie is ook de kaartlaag gemaakt.
+- **Stap 11, de Eem en haar beken** (`scripts/11_rem_eemsysteem.R`): alle waterlopen van het Eemsysteem uit `eem_systeem` in `R/config.R` (Valleikanaal, Lunterse Beek, Valkse Beken, Barneveldse Beek, Woudenbergse Grift, Heiligenbergerbeek en andere), met 2 km eromheen (RD 144000–184000 × 438000–479000), op 5 m. Van deze versie is ook de kaartlaag gemaakt.
 
 ## Bronnen
 
