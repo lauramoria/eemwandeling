@@ -1,0 +1,21 @@
+# Checks on every push and pull request: stop table, published map and REM helpers.
+# Runs without network access to PDOK; the REM download itself is not part of CI.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  testthat:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install R and packages (Ubuntu binaries)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq r-base-core r-cran-terra r-cran-sf r-cran-dplyr \
+            r-cran-httr2 r-cran-jsonlite r-cran-testthat r-cran-fnn r-cran-ragg
+      - name: Run tests
+        run: Rscript -e 'testthat::test_dir("tests/testthat", reporter = "summary", stop_on_failure = TRUE)'
