@@ -14,13 +14,16 @@ import zipfile
 from pathlib import Path
 
 from osgeo import gdal, osr
-from qgis.core import (QgsApplication, QgsCategorizedSymbolRenderer, QgsCoordinateReferenceSystem,
+from qgis.core import (Qgis, QgsApplication, QgsCategorizedSymbolRenderer, QgsCoordinateReferenceSystem,
                        QgsDefaultValue, QgsEditorWidgetSetup, QgsPalLayerSettings, QgsProject, QgsRasterLayer,
                        QgsReferencedRectangle, QgsRendererCategory, QgsSimpleMarkerSymbolLayerBase,
-                       QgsSingleSymbolRenderer, QgsSymbol, QgsTextBufferSettings, QgsTextFormat, QgsVectorLayer,
+                       QgsSingleSymbolRenderer, QgsSnappingConfig, QgsSymbol, QgsTolerance, QgsTextBufferSettings, QgsTextFormat, QgsVectorLayer,
                        QgsVectorLayerSimpleLabeling)
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QColor, QFont
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "qgis"))
+from veldcontroles_form import CHOICES, setup_field_checks  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "release").resolve()
@@ -30,6 +33,7 @@ if PKG.exists():
 PKG.mkdir(parents=True)
 
 shutil.copy(OUT / "Eemwandeling_veld.gpkg", PKG / "Eemwandeling_veld.gpkg")
+shutil.copy(OUT / "Eemwandeling_veldcontroles.gpkg", PKG / "Eemwandeling_veldcontroles.gpkg")
 for gpx in OUT.glob("*.gpx"):
     shutil.copy(gpx, PKG / gpx.name)
 
@@ -65,8 +69,8 @@ P.setTitle("Eemwandeling – kaart voor onderweg")
 root = P.layerTreeRoot()
 
 
-def vl(layer, name):
-    lyr = QgsVectorLayer(f"{GP}|layername={layer}", name, "ogr")
+def vl(layer, name, gpkg=None):
+    lyr = QgsVectorLayer(f"{gpkg or GP}|layername={layer}", name, "ogr")
     if not lyr.isValid():
         raise RuntimeError(f"layer {layer} not valid")
     return lyr
@@ -100,39 +104,30 @@ def label(layer, expr, size=9, color="#1b2329", bold=False, is_expr=True):
 
 g_notes, g_walk, g_base = root.addGroup("Onderweg"), root.addGroup("Wandeling"), root.addGroup("Achtergrond")
 
-# Notes: editable in QField
-notes = vl("aantekeningen", "Aantekeningen (bewerkbaar)")
-notes.setRenderer(QgsSingleSymbolRenderer(sym(notes, setColor=QColor("#e63946"), setSize=4.5,
-                                              setStrokeColor=QColor("white"))))
-notes.renderer().symbol().symbolLayer(0).setShape(QgsSimpleMarkerSymbolLayerBase.Star)
-label(notes, "titel", 9, "#9d0208", bold=True, is_expr=False)
-fi = notes.fields()
-notes.setEditorWidgetSetup(fi.indexOf("categorie"), QgsEditorWidgetSetup("ValueMap", {"map": [
-    {"opmerking": "opmerking"}, {"waterdiertjes": "waterdiertjes"}, {"verhaal": "verhaal"},
-    {"meting": "meting"}, {"route (pad, afsluiting, oversteek)": "route"}, {"foto": "foto"}]}))
-notes.setEditorWidgetSetup(fi.indexOf("foto"), QgsEditorWidgetSetup("ExternalResource", {
-    "DocumentViewer": 1, "FileWidget": True, "FileWidgetButton": True, "RelativeStorage": 1, "StorageMode": 0}))
-notes.setEditorWidgetSetup(fi.indexOf("notitie"), QgsEditorWidgetSetup("TextEdit", {"IsMultiline": True}))
-notes.setDefaultValueDefinition(fi.indexOf("datum"), QgsDefaultValue("now()"))
-notes.setDefaultValueDefinition(fi.indexOf("auteur"), QgsDefaultValue("@cloud_username"))
-P.addMapLayer(notes, False); g_notes.addLayer(notes)
+# New field checks: editable in QField, in their own file so they can be copied back to the laptop
+field = vl("veldcontroles", "Veldcontroles (bewerkbaar)", str(PKG / "Eemwandeling_veldcontroles.gpkg"))
+P.addMapLayer(field, False); g_notes.addLayer(field)
 
-# Checklist "Te controleren": tick off in the field
-chk = vl("te_controleren", "Te controleren (afvinken)")
-categorized(chk, "gecontroleerd", [
-    (False, "nog controleren", {"setColor": QColor("#ff006e"), "setSize": 3.4}),
-    (True, "gecontroleerd", {"setColor": QColor("#2a9d8f"), "setSize": 2.6})])
+# Earlier field checks (data/veldcontroles_status.csv: verdict, date, place), read-only
+old = None
+if gdal.OpenEx(GP).GetLayerByName("eerdere_controles") is not None:
+    old = vl("eerdere_controles", "Eerdere veldcontroles")
+    categorized(old, "oordeel", [(c, c, {"setColor": QColor(col), "setSize": 3}) for c, col, _ in CHOICES])
+    old.setReadOnly(True)
+    P.addMapLayer(old, False); g_notes.addLayer(old)
+
+# Checklist "Te controleren" (read-only): a triangle turns green once a field check lies within 30 m
+chk = vl("te_controleren", "Te controleren")
+near = " or ".join(f"array_length(overlay_nearest('{lyr.id()}', $id, max_distance:=30)) > 0"
+                   for lyr in (field, old) if lyr is not None)
+chk.setRenderer(QgsCategorizedSymbolRenderer(f"if(coalesce({near}, false), 'gedaan', 'open')", [
+    QgsRendererCategory("open", sym(chk, setColor=QColor("#ff006e"), setSize=3.4), "nog controleren"),
+    QgsRendererCategory("gedaan", sym(chk, setColor=QColor("#2a9d8f"), setSize=2.6), "veldcontrole gedaan")]))
 for c in chk.renderer().categories():
     c.symbol().symbolLayer(0).setShape(QgsSimpleMarkerSymbolLayerBase.Triangle)
 label(chk, "\"route\" || ' km ' || \"km\"", 7, "#9d0208")
-fc = chk.fields()
-chk.setEditorWidgetSetup(fc.indexOf("gecontroleerd"), QgsEditorWidgetSetup("CheckBox", {
-    "CheckedState": "1", "UncheckedState": "0"}))
-chk.setEditorWidgetSetup(fc.indexOf("opmerking"), QgsEditorWidgetSetup("TextEdit", {"IsMultiline": True}))
-cfg = chk.editFormConfig()
-for f in ("profiel", "route", "km", "soort", "omschrijving"):  # keep the original fields read-only in the form
-    cfg.setReadOnly(fc.indexOf(f), True)
-chk.setEditFormConfig(cfg)
+chk.setReadOnly(True)
+chk.setDisplayExpression("\"route\" || ' (' || \"profiel\" || ') km ' || format_number(\"km\", 1) || ': ' || \"soort\"")
 P.addMapLayer(chk, False); g_notes.addLayer(chk)
 
 # Stops
@@ -170,6 +165,14 @@ for r, nm, col in (("L", "Lunterse Beek", "#d62839"), ("V", "Valkse Beek", "#7b2
         items.append(QgsRendererCategory(f"{r}_{prof}", sy, f"{nm} ({pn})"))
 routes.setRenderer(QgsCategorizedSymbolRenderer("\"route\" || '_' || \"profiel\"", items))
 P.addMapLayer(routes, False); g_walk.addLayer(routes)
+setup_field_checks(field, chk.id(), routes.id())
+sc = P.snappingConfig()  # new checks snap onto check points and routes (QField: magnet button)
+sc.setEnabled(True)
+sc.setMode(QgsSnappingConfig.AdvancedConfiguration)
+for lyr in (chk, routes):
+    sc.setIndividualLayerSettings(lyr, QgsSnappingConfig.IndividualLayerSettings(
+        True, Qgis.SnappingTypes(Qgis.SnappingType.Vertex | Qgis.SnappingType.Segment), 12, QgsTolerance.Pixels, 0.0, 0.0))
+P.setSnappingConfig(sc)
 
 if rem_ok:
     rem = QgsRasterLayer(str(rem_tif), "REM: hoogte t.o.v. het water (m)")
@@ -198,8 +201,10 @@ app.exitQgis()
 (PKG / "LEESMIJ_QField.txt").write_text(
     "Eemwandeling: kaart voor onderweg (werkversie; routes zijn berekend, niet verkend)\n\n"
     "QField: Import URL met de releaselink, of pak deze zip uit op de telefoon. Open Eemwandeling.qgs.\n"
-    "Laag 'Te controleren (afvinken)': tik een punt aan, vink 'gecontroleerd' aan en schrijf een opmerking.\n"
-    "Laag 'Aantekeningen (bewerkbaar)': punt toevoegen met titel, notitie, categorie en foto.\n"
+    "Laag 'Veldcontroles (bewerkbaar)': punt toevoegen (op een roze driehoek van 'Te controleren' of op de route),\n"
+    "oordeel kiezen, eventueel opmerking en foto. Route en km vult QField zelf in. De driehoek wordt groen.\n"
+    "Na de wandeling: kopieer Eemwandeling_veldcontroles.gpkg van de telefoon naar data/veldcontroles/ op de\n"
+    "laptop, met een nieuwe naam (bijv. veldcontroles_2027-01-10.gpkg), en draai de pipeline.\n"
     "De achtergrondkaart (BRT, PDOK) heeft internet nodig. De REM-laag staat standaard uit.\n"
     "GPX-bestanden: per route en profiel, voor elke wandelapp.\n", encoding="utf-8")
 
