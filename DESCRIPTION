@@ -26,6 +26,7 @@ Imports:
     sfheaders,
     sfnetworks,
     stringr,
+    systemfonts,
     terra,
     tibble,
     tidygraph,

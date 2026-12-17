@@ -67,6 +67,7 @@ Rscript scripts/run_pipeline.R 03 03c 07   # alleen deze stappen
 | 10 | `10_rem_eem.R` | relatief hoogtemodel (REM) van de Eem, Amersfoort-Eemmeer, 2 m -> `output/rem/` |
 | 11 | `11_rem_eemsysteem.R` | REM van de Eem en alle beken, 5 m -> `output/rem/` en kaartlaag `web/rem.webp` |
 | 12 | `12_waterkwaliteit_wkp.R` | metingen (N, P, nitraat, fosfaat, E. coli, imidacloprid) uit het Waterkwaliteitsportaal bij de stops, naast de KRW-doelen -> `output/waterkwaliteit/` (eerste keer ca. 5 min downloaden) |
+| 13 | `13_printkaarten.R` | kaarten om te printen -> `output/print/`: wandelkaart op A4 (overzicht en bladen op 1:25.000 met km-punten en stops, op de BRT-achtergrondkaart), A0-kaart en een vergelijking van de achtergronden AHN, REM en patroon. Keuzes staan boven in het script. Stap 11 moet eerst gedraaid zijn |
 
 Stap 10 en 11 draaien alleen als je ze noemt (`run_pipeline.R 10 11`), want ze halen AHN op 0,5 m op en duren elk
 ongeveer 10 minuten. Stap 12 draait ook alleen als je hem noemt (`run_pipeline.R 12`); hij staat los van de kaart. Elk script kan ook los: `Rscript scripts/03_routes.R`.

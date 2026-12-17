@@ -1,8 +1,8 @@
-naam,lat,lon,grootte,toelichting
-Gelderse Vallei,52.095,5.585,groot,handmatig geplaatst in het midden van het dal tussen Heuvelrug en Veluwe
-Utrechtse Heuvelrug,52.075,5.335,groot,handmatig geplaatst op de stuwwal
-Veluwe,52.175,5.735,groot,handmatig geplaatst op de stuwwal
-Eemland,52.205,5.36,groot,handmatig geplaatst rond de benedenloop van de Eem
-Eempolder,52.243,5.322,middel,handmatig geplaatst tussen Eem en Eemnes
-Arkemheen,52.236,5.445,middel,handmatig geplaatst ter hoogte van TOP10NL Polder Arkemheen
-Eemmeer,52.285,5.285,middel,handmatig geplaatst op het meer
+naam,lat,lon,grootte,ligging,toelichting
+Gelderse Vallei,52.095,5.585,groot,laag,handmatig geplaatst in het midden van het dal tussen Heuvelrug en Veluwe
+Utrechtse Heuvelrug,52.075,5.335,groot,hoog,handmatig geplaatst op de stuwwal
+Veluwe,52.175,5.735,groot,hoog,handmatig geplaatst op de stuwwal
+Eemland,52.205,5.36,groot,laag,handmatig geplaatst rond de benedenloop van de Eem
+Eempolder,52.243,5.322,middel,laag,handmatig geplaatst tussen Eem en Eemnes
+Arkemheen,52.236,5.445,middel,laag,handmatig geplaatst ter hoogte van TOP10NL Polder Arkemheen
+Eemmeer,52.285,5.285,middel,laag,handmatig geplaatst op het meer
