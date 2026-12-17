@@ -3,3 +3,6 @@ work/
 output/
 __pycache__/
 *.aux.xml
+.venv/
+.Rproj.user/
+.Rhistory
