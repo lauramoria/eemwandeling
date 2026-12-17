@@ -251,6 +251,15 @@ for (r in names(route_names)) {
             paste0("- ", bron), "")
   }
 }
+days <- do.call(rbind, lapply(web$dagen, as.data.frame))
+days <- days[days$profiel == "onverhard", ]
+md <- c(md, "# Korter, in drie dagen", "",
+        "Voorstel voor twee kortere starts, met dagen van stop tot stop (profiel zo veel mogelijk onverhard, zonder zijsprongen). Overnachten, eten en openbaar vervoer zijn nog niet uitgezocht.", "")
+for (r in unique(days$route)) {
+  x <- days[days$route == r, ]
+  md <- c(md, paste0("## Start ", x$naam[1], ": ", nl(round(max(x$km_tot) - min(x$km_van), 1)), " km"), "",
+          paste0("- Dag ", x$dag, ": ", x$van_naam, " (", x$van, ") tot ", x$tot_naam, " (", x$tot, "), ", nl(x$km), " km"), "")
+}
 md <- c(md, "# Bronnen", "")
 for (o in unique(sources$onderwerp)) {
   b <- sources[sources$onderwerp == o, ]

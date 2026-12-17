@@ -1,9 +1,9 @@
 # Step 07: data for the interactive web map in web/ (the map itself is the
 # template web/index.html; step 08 bundles both into one HTML file).
 #
-# Outputs: web/data.json, web/top10.json (roads and paths, WGS84, simplified,
-#          loaded after the map is drawn) and web/relief.webp (valley relief
-#          in Web Mercator).
+# Outputs: web/data.json and web/top10.json (roads and unpaved paths, WGS84,
+#          simplified, loaded after the map is drawn). The background of the
+#          map, web/rem_kaart.webp, comes from step 11.
 
 #' Round all numbers in a nested list
 #'
@@ -217,23 +217,12 @@ water_labels <- function(kern, water, route_h) {
   })
 }
 
-#' Reproject the valley relief to Web Mercator and save it as WebP
+#' Bounds of a raster in latitude and longitude
 #'
-#' Band by band with bilinear resampling and GDAL's suggested output grid (as
-#' rasterio's `calculate_default_transform` + `reproject`).
-#'
-#' @param src RGBA GeoTIFF from step 04.
-#' @param dest WebP file.
+#' @param src Raster file; its extent in Web Mercator gives the bounds.
 #' @return Map bounds `list(c(lat_s, lon_w), c(lat_n, lon_e))`.
-relief_webp <- function(src, dest) {
-  tmp <- tempfile(fileext = ".tif")
-  sf::gdal_utils("warp", src, tmp, options = c("-t_srs", "EPSG:3857", "-r", "bilinear", "-nosrcalpha", "-overwrite"))
-  r <- terra::rast(tmp)
-  a <- terra::as.array(r) / 255
-  a[is.na(a)] <- 0
-  img <- magick::image_read(a)
-  magick::image_write(img, dest, format = "webp", quality = 88)
-  e <- as.vector(terra::ext(r))
+map_bounds <- function(src) {
+  e <- as.vector(terra::ext(terra::project(terra::rast(terra::rast(src)), "EPSG:3857")))
   ll <- sf::sf_project("EPSG:3857", "EPSG:4326", rbind(c(e[1], e[3]), c(e[2], e[4])))
   list(c(ll[1, 2], ll[1, 1]), c(ll[2, 2], ll[2, 1]))
 }
@@ -267,7 +256,7 @@ row_values <- function(df) {
   map(seq_len(nrow(df)), \(i) unname(as.list(df[i, , drop = FALSE])))
 }
 
-#' Step 07: write web/data.json, web/top10.json and web/relief.webp
+#' Step 07: write web/data.json and web/top10.json
 #'
 #' @param cfg Settings from [eem_config()].
 #' @return The data list, invisibly.
@@ -306,8 +295,7 @@ step_webmap <- function(cfg = eem_config()) {
   landschap <- read_csv(file.path(cfg$data, "landschapsnamen.csv"), show_col_types = FALSE)
 
   paden_kind <- paden |>
-    filter(soort_pad != "weg") |>
-    mutate(soort_pad = recode(soort_pad, stoep = "voetpad", `fietspad langs weg` = "fietspad")) |>
+    filter(soort_pad == "onverhard pad") |>
     dissolve("soort_pad")
   wegen <- paden |>
     filter(soort_pad == "weg", typeweg %in% c("regionale weg", "lokale weg", "straat")) |>
@@ -340,6 +328,7 @@ step_webmap <- function(cfg = eem_config()) {
     routes = geojson_list(routes, 4, c("route", "profiel", "naam", "km")),
     stops = geojson_list(stops, 1, c("id", "naam", "categorie", "verhaal", "goed", "speelt", "let_op", "routes", "positie", "bron")),
     stopkm = records(st_drop_geometry(stops_route)[c("id", "route", "profiel", "km_langs_route", "afstand_tot_route_m")]),
+    dagen = records(read_days(cfg, stops_route)[c("route", "profiel", "naam", "dag", "van", "tot", "van_naam", "tot_naam", "km_van", "km_tot", "km")]),
     rwzi = geojson_list(rd("rwzi"), 1, c("naam", "eem_systeem", "toelichting")),
     kern_l = geojson_list(kern, 6, "naam"),
     kern_v = geojson_list(rd("eem_systeem_vlak"), 6, "naam"),
@@ -357,7 +346,7 @@ step_webmap <- function(cfg = eem_config()) {
     watermensen = geojson_list(rd("water_en_mensen"), 1, c("naam", "soort", "toelichting", "adres", "bron")),
     namen = namen_list
   )
-  d$bounds <- relief_webp(file.path(cfg$out, "Eemwandeling_hoogte_beekdal_RD.tif"), file.path(cfg$web, "relief.webp"))
+  d$bounds <- map_bounds(file.path(cfg$out, "Eemwandeling_hoogte_beekdal_RD.tif"))
 
   hw <- rd("hoofdwegen") |>
     dissolve("typeweg")
@@ -373,6 +362,6 @@ step_webmap <- function(cfg = eem_config()) {
   write_compact_json(top10, file.path(cfg$web, "top10.json"))
   write_compact_json(round_nested(d), file.path(cfg$web, "data.json"))
   size <- \(f) round(file.size(file.path(cfg$web, f)) / 1e6, 2)
-  message(sprintf("web/data.json %s MB; top10 %s MB; relief %s MB", size("data.json"), size("top10.json"), size("relief.webp")))
+  message(sprintf("web/data.json %s MB; top10 %s MB", size("data.json"), size("top10.json")))
   invisible(d)
 }

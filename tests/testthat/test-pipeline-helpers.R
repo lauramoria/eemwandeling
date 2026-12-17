@@ -127,7 +127,8 @@ test_that("standalone_html embeds data, fonts and Leaflet", {
   writeLines(".leaflet{}", file.path(web, "lib", "leaflet.css"))
   writeLines("var L={}; // </script>", file.path(web, "lib", "leaflet.js"))
   writeBin(as.raw(1:4), file.path(web, "lib", "fonts", "f.woff2"))
-  writeBin(as.raw(1:4), file.path(web, "relief.webp"))
+  writeBin(as.raw(1:4), file.path(web, "rem_kaart.webp"))
+  writeLines('{"bounds":[[51.9,5.2],[52.3,5.8]]}', file.path(web, "rem_kaart.json"))
   writeLines('{"routes":[],"t":"a</b"}', file.path(web, "data.json"))
   writeLines('{"paden":[]}', file.path(web, "top10.json"))
   html <- standalone_html(web)
@@ -135,8 +136,7 @@ test_that("standalone_html embeds data, fonts and Leaflet", {
   expect_match(html, "<\\/script>", fixed = TRUE)
   expect_match(html, "url(data:font/woff2;base64,", fixed = TRUE)
   expect_match(html, '<body>\n<script>window.EMBED={"data":{"routes":[],"t":"a<\\/b"}', fixed = TRUE)
-  expect_match(html, '"relief":"data:image/webp;base64,AQIDBA=="', fixed = TRUE)
-  expect_false(grepl("rem", html))
+  expect_match(html, '"rem":{"bounds":[[51.9,5.2],[52.3,5.8]],"url":"data:image/webp;base64,AQIDBA=="}', fixed = TRUE)
 })
 
 test_that("write_gpx writes waypoints and an escaped track name", {
@@ -212,4 +212,19 @@ test_that("labels that overlap are left out", {
   expect_equal(free_labels(0, 0, 8, 2, taken = rbind(c(-1, -1, 1, 1))), FALSE)
   expect_equal(dutch(c(-0.4, 5)), c("\u22120,4", "5"))
   expect_equal(dutch(5, 1), "5,0")
+})
+
+test_that("day lengths follow from the stops along the route", {
+  skip_if_not_installed("sfnetworks")
+  source(file.path(eem_root, "R", "days.R"), local = TRUE)
+  stops <- tibble(
+    route = "V", profiel = rep(c("onverhard", "water"), each = 3), id = rep(c("V02", "V03", "E06"), 2),
+    naam = rep(c("Begin", "Midden", "Eind"), 2), km_langs_route = c(7, 24.5, 58, 7, 24, 56)
+  )
+  days <- tibble(route = "V", naam = "Kort", dag = 1:2, van = c("V02", "V03"), tot = c("V03", "E06"))
+  d <- day_lengths(days, stops)
+  expect_equal(d$km, c(17.5, 33.5, 17, 32))
+  expect_equal(d$tot_naam, rep(c("Midden", "Eind"), 2))
+  expect_error(day_lengths(mutate(days, van = rev(van), tot = rev(van)), stops), "walking order")
+  expect_error(day_lengths(mutate(days, van = "X99"), stops), "walking order")
 })

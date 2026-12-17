@@ -205,6 +205,7 @@ of de GPX-bestanden uit de release.
 - BGT: bronhouders via PDOK, CC0 1.0.
 - Paden en wandelroutes: © OpenStreetMap-bijdragers, ODbL.
 - Letters webkaart: Cormorant Garamond, SIL Open Font License (`web/lib/fonts`).
+- Kortere starts en de verdeling over drie dagen: voorstel, `data/dagindeling.csv` (van stop tot stop; de lengtes worden berekend in `R/days.R`).
 - Landschapsnamen (Gelderse Vallei, Eemland, ...): handmatig geplaatst, `data/landschapsnamen.csv`.
 - AHN: Rijkswaterstaat/Het Waterschapshuis via PDOK, CC0.
 - Teksten en bronnen per stop: zie `data/stopplaatsen.csv`.
