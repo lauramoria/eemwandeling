@@ -1,0 +1,34 @@
+Package: eemwandeling
+Title: Map, Routes and Stops for the Eemwandeling
+Version: 0.2.0
+Description: Pipeline that builds the Eemwandeling web map, GeoPackage, QGIS/QField
+    project, GPX routes and route document from open data (PDOK TOP10NL, BGT,
+    AHN and OpenStreetMap). Not an installable package: the DESCRIPTION file
+    lists the R packages the scripts need, so they can be installed with
+    `pak::local_install_deps()` or `remotes::install_deps()`.
+License: not yet chosen (see README)
+Encoding: UTF-8
+Depends: R (>= 4.2)
+Imports:
+    base64enc,
+    dplyr,
+    FNN,
+    gdalraster,
+    httr2,
+    jsonlite,
+    lwgeom,
+    magick,
+    png,
+    purrr,
+    ragg,
+    readr,
+    sf (>= 1.0.17),
+    sfheaders,
+    sfnetworks,
+    stringr,
+    terra,
+    tibble,
+    tidygraph,
+    tidyr
+Suggests:
+    testthat (>= 3.0.0)

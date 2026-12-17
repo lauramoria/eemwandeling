@@ -4,7 +4,7 @@
 #
 # Same method as step 10, at 5 m: the water level is sampled along all
 # waterways of the Eem system (TOP10NL lines and polygons, names as in
-# EEM_SYSTEEM in scripts/config.py), interpolated with IDW and subtracted from
+# eem_systeem in R/config.R), interpolated with IDW and subtracted from
 # AHN. Writes output/rem/eemsysteem_* and the optional web map layer
 # web/rem.webp + web/rem.json (used by steps 07/08).
 #
@@ -19,7 +19,7 @@ raw_dir <- "data/raw/ahn_5m"
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 res <- 5 # metres
 
-# Keep in sync with EEM_SYSTEEM in scripts/config.py (TOP10NL names)
+# Keep in sync with eem_systeem in R/config.R (TOP10NL names)
 eem_systeem <- c(
   "Eem", "Valleikanaal", "Valleikanaal|Bisschop Davidsgrift", "Woudenbergsche Grift",
   "Heiligenbergerbeek", "Lunterse Beek", "Barneveldsche Beek", "Kleine Barneveldsche Beek",
@@ -27,7 +27,7 @@ eem_systeem <- c(
   "Valksche Beek", "Moorsterbeek", "Modderbeek", "Zijdewetering", "Nederwoudsche Beek",
   "Heigraaf", "Eemnesservaart"
 )
-search_bbox <- c(5.28, 51.94, 5.78, 52.33) # BBOX_WGS84 in scripts/config.py
+search_bbox <- c(5.28, 51.94, 5.78, 52.33) # bbox_wgs84 in R/config.R
 
 lines <- pdok_features("waterdeel_lijn", search_bbox, names = eem_systeem)
 polys <- pdok_features("waterdeel_vlak", search_bbox, names = eem_systeem)

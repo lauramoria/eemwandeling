@@ -1,0 +1,88 @@
+# Step 08: one self-contained HTML file with map, data, elevation image and
+# Leaflet inside. It opens by double-clicking, also without internet (fonts
+# fall back to the system font), and can be shared by e-mail, a USB stick or
+# any web host.
+#
+# Inputs : web/index.html, web/data.json, web/top10.json, web/relief.webp,
+#          web/lib/leaflet.{js,css}, web/lib/fonts/*.woff2,
+#          optional web/rem.webp + web/rem.json (step 10)
+# Output : output/Eemwandeling_kaart.html
+#
+# Uses only base R and {jsonlite}/{base64enc}, so the GitHub Action needs no
+# spatial packages for this step.
+
+#' Read a text file as one UTF-8 string
+#'
+#' @param path File.
+#' @return Character scalar.
+read_text <- function(path) {
+  txt <- readChar(path, file.size(path), useBytes = TRUE)
+  Encoding(txt) <- "UTF-8"
+  txt
+}
+
+#' File as a base64 data URI
+#'
+#' @param path File.
+#' @param mime MIME type.
+#' @return Character scalar.
+data_uri <- function(path, mime) {
+  paste0("data:", mime, ";base64,", base64enc::base64encode(path))
+}
+
+#' Build the stand-alone HTML page
+#'
+#' The JSON files are embedded as they are (no re-encoding), so the numbers in
+#' the page are exactly those of step 07.
+#'
+#' @param web Folder with index.html, the data files and lib/.
+#' @return The HTML as a character scalar.
+standalone_html <- function(web) {
+  html <- read_text(file.path(web, "index.html"))
+  css <- read_text(file.path(web, "lib", "leaflet.css"))
+  js <- read_text(file.path(web, "lib", "leaflet.js"))
+  html <- sub(
+    '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">',
+    paste0("<style>", css, "</style>"), html,
+    fixed = TRUE
+  )
+  html <- sub(
+    '<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>',
+    paste0("<script>", gsub("</script>", "<\\/script>", js, fixed = TRUE), "</script>"), html,
+    fixed = TRUE
+  )
+  parts <- c(
+    data = read_text(file.path(web, "data.json")),
+    top10 = read_text(file.path(web, "top10.json")),
+    relief = jsonlite::toJSON(data_uri(file.path(web, "relief.webp"), "image/webp"), auto_unbox = TRUE)
+  )
+  # optional REM layer (step 10)
+  if (file.exists(file.path(web, "rem.json")) && file.exists(file.path(web, "rem.webp"))) {
+    rem <- jsonlite::fromJSON(file.path(web, "rem.json"), simplifyVector = FALSE)
+    rem$url <- data_uri(file.path(web, "rem.webp"), "image/webp")
+    parts["rem"] <- jsonlite::toJSON(rem, auto_unbox = TRUE, digits = NA)
+  }
+  for (f in sort(list.files(file.path(web, "lib", "fonts"), pattern = "\\.woff2$", full.names = TRUE))) {
+    html <- gsub(
+      paste0("url(lib/fonts/", basename(f), ")"),
+      paste0("url(", data_uri(f, "font/woff2"), ")"), html,
+      fixed = TRUE
+    )
+  }
+  payload <- paste0("{", paste0('"', names(parts), '":', parts, collapse = ","), "}")
+  payload <- gsub("</", "<\\/", payload, fixed = TRUE)
+  sub("<body>", paste0("<body>\n<script>window.EMBED=", payload, ";</script>"), html, fixed = TRUE)
+}
+
+#' Step 08: write output/Eemwandeling_kaart.html
+#'
+#' @param cfg Settings from [eem_config()] (only `web` and `out` are used).
+#' @return Path of the HTML file, invisibly.
+step_standalone <- function(cfg = eem_config()) {
+  dir.create(cfg$out, recursive = TRUE, showWarnings = FALSE)
+  out <- file.path(cfg$out, "Eemwandeling_kaart.html")
+  # write the bytes as they are: independent of the locale of the R session
+  writeBin(charToRaw(enc2utf8(standalone_html(cfg$web))), out)
+  message(sprintf("-> %s (%.1f MB)", out, file.size(out) / 1e6))
+  invisible(out)
+}
