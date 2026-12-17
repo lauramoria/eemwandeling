@@ -81,6 +81,15 @@ step_document <- function(cfg = eem_config(), date = Sys.Date()) {
     "getoetst aan de BGT (Basisregistratie Grootschalige Topografie, de meest gedetailleerde kaart van Nederland). ",
     "Paden die niet als weg- of padvlak in de BGT staan (veld- en bospaden) tellen als onverhard; die stukken vooral in het veld controleren.\n"
   ))
+  days <- filter(read_days(cfg, stops), profiel == "onverhard")
+  md <- c(md, "## Korter, in drie dagen\n", "Voorstel voor twee kortere starts, met dagen van stop tot stop (zo veel mogelijk onverhard, zonder zijsprongen). Overnachten, eten en openbaar vervoer zijn nog niet uitgezocht.\n")
+  for (r in unique(days$route)) {
+    x <- filter(days, route == r)
+    md <- c(
+      md, sprintf("**Start %s: %s km**\n", x$naam[1], nl_num(max(x$km_tot) - min(x$km_van))),
+      sprintf("- Dag %d: %s (%s) tot %s (%s), %s km", as.integer(x$dag), x$van_naam, x$van, x$tot_naam, x$tot, nl_num(x$km)), ""
+    )
+  }
   s_w <- filter(stops, profiel == "water")
   c_w <- filter(checks, profiel == "water")
   first <- codes[1]
