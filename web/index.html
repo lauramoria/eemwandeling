@@ -265,7 +265,7 @@ function checks(){
  list.sort((a,b)=>a.properties.km-b.properties.km);
  window._chkList=list;
  for(const f of list){const p=f.properties;g.addLayer(L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:L.divIcon({className:p.soort==='bgt'?'bg':'ck'+(p.soort==='langs weg'?' w':p.soort==='stop'?' s':''),iconSize:p.soort==='bgt'?[12,12]:[16,14]})}).bindPopup('<b>km '+nl(p.km)+' · te controleren</b><br>'+esc(p.omschrijving)+(p.veldoordeel?'<br><i>Veldcontrole '+esc(p.velddatum||'')+': '+esc(p.veldoordeel)+'</i>':'')))}
- const grp={bgt:'Pad niet in de BGT: in het veld kijken',kruising:'Kruisingen met hoofdweg of spoor',"langs weg":'Stukken langs een weg met gemengd verkeer',stop:'Bij de stopplaatsen'};
+ const grp={bgt:'Pad niet in de BGT: in het veld kijken',"pad langs beek":'Geen pad langs de beek: in het veld kijken',kruising:'Kruisingen met hoofdweg of spoor',"langs weg":'Stukken langs een weg met gemengd verkeer',stop:'Bij de stopplaatsen'};
  document.getElementById('cth').textContent='Te controleren: route '+RN[sel]+' ('+PN[selP]+')';
  document.getElementById('checks').innerHTML=Object.entries(grp).map(([k,t])=>{const l=list.filter(f=>f.properties.soort===k);return l.length?`<div><h3>${t}</h3><ul>${l.map(f=>`<li><b>km ${nl(f.properties.km)}</b> ${esc(f.properties.omschrijving)}</li>`).join('')}</ul></div>`:''}).join('');
  if(!(D.route_bgt||{features:[]}).features.length)document.getElementById('checks').insertAdjacentHTML('afterbegin','<div><h3>Pad niet in de BGT</h3><ul><li>De BGT-toets zit niet in deze versie van de kaart (stap 03c opnieuw draaien).</li></ul></div>');
