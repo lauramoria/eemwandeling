@@ -115,3 +115,9 @@ test_that("thin_points keeps one point per cell with the median height", {
   expect_equal(nrow(th), 2)
   expect_setequal(th$z, c(1, 2))
 })
+
+test_that("rem_palette style ahn runs from blue to red-brown like the AHN layer", {
+  cols <- grDevices::col2rgb(rem_palette(range = c(-4, 6), gamma = 0.5, style = "ahn", n = 100))
+  expect_gt(cols["blue", 1], cols["red", 1])
+  expect_gt(cols["red", 100], cols["blue", 100])
+})

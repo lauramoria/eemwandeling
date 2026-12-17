@@ -43,7 +43,7 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 .ls{background:none;border:0;box-shadow:none;padding:0;font:italic 500 22px Cormorant,Georgia,serif;letter-spacing:.42em;text-transform:uppercase;color:rgba(70,52,30,.62);text-shadow:0 0 6px rgba(255,253,246,.9);white-space:nowrap}.ls::before{display:none}.ls.middel{font-size:16px;letter-spacing:.32em;color:rgba(40,70,60,.7)}
 .lbl{background:none;border:0;box-shadow:none;color:#0d3d6b;font:italic 600 12px Inter,sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff;padding:0}.lbl::before{display:none}
 .st{border:2px solid #1b2329;border-radius:50%;display:grid;place-items:center;font:700 10px Inter,sans-serif;color:#1b2329;width:30px!important;height:30px!important}
-.nm{background:none;border:0;box-shadow:none;color:#3a3530;font:600 13px Cormorant,Georgia,serif;letter-spacing:.06em;text-shadow:0 0 3px #fffdf6,0 0 3px #fffdf6,0 0 2px #fffdf6;padding:0}.nm::before{display:none}.nm.big{font-size:15px;font-variant:small-caps;letter-spacing:.14em;color:#1f1b17}.nm.it{font-style:italic;font-weight:500;color:#5a4a2a;letter-spacing:.1em}
+.nm{background:none;border:0;box-shadow:none;color:#5a5248;font:600 12px Cormorant,Georgia,serif;letter-spacing:.06em;text-shadow:0 0 3px #fffdf6,0 0 2px #fffdf6;padding:0}.nm::before{display:none}.nm.big{font-size:13.5px;font-variant:small-caps;letter-spacing:.12em;color:#453d34}.nm.it{font-style:italic;font-weight:500;color:#5a4a2a;letter-spacing:.1em}
 .wm{background:#00b4d8;border:2px solid #03045e;transform:rotate(45deg);width:14px!important;height:14px!important}
 .ck{width:0!important;height:0!important;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:14px solid #ff006e;background:none}.ck.w{border-bottom-color:#fb8500}.ck.s{border-bottom-color:#e0a800}
 .src{font-size:12.5px;color:var(--mute);margin:8px 0 0;line-height:1.4;display:grid;grid-template-columns:max-content 1fr;column-gap:6px;row-gap:3px}.src dt{color:var(--ink);font-weight:600;white-space:nowrap}.src dd{margin:0}.src dd div{margin:0 0 1px}
@@ -187,7 +187,7 @@ async function boot(){
  const NG={big:L.layerGroup(),mid:L.layerGroup(),small:L.layerGroup()};
  for(const [n,t,la,lo] of D.namen){const k=t==='woonkern'?'big':(t==='polder'||t==='heuvel, berg'||t==='heidegebied'||t==='deelkern')?'mid':'small';
   NG[k].addLayer(L.tooltip({permanent:true,direction:'center',className:'nm '+k+(t==='polder'||t==='heuvel, berg'||t==='heidegebied'?' it':''),interactive:false}).setLatLng([la,lo]).setContent(esc(n)))}
- const zn=()=>{const z=map.getZoom();for(const [k,minz] of [['big',9],['mid',11.5],['small',13]]){if(z>=minz)NG[k].addTo(map);else map.removeLayer(NG[k])}};map.on('zoomend',zn);zn();
+ const zn=()=>{const z=map.getZoom();for(const [k,minz] of [['big',9],['mid',12],['small',13]]){if(z>=minz)NG[k].addTo(map);else map.removeLayer(NG[k])}};map.on('zoomend',zn);zn();
  const wm=L.geoJSON(D.watermensen,{pointToLayer:(f,ll)=>L.marker(ll,{icon:L.divIcon({className:'wm',iconSize:[14,14]}),title:f.properties.naam}).bindPopup('<b>'+esc(f.properties.naam)+'</b><br>'+esc(f.properties.toelichting)+'<br><small>'+esc(f.properties.adres)+' · Bron: '+esc(f.properties.bron)+'</small>')}).addTo(map);
  window._chk=L.layerGroup().addTo(map);
  const kern=L.layerGroup([L.geoJSON(D.kern_v,{style:{color:'#1f6fb4',weight:1,fillColor:'#1f6fb4',fillOpacity:.9},interactive:false}),L.geoJSON(D.kern_l,{style:{color:'#1f6fb4',weight:2.4},interactive:false})]).addTo(map);

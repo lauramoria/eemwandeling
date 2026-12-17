@@ -9,8 +9,7 @@
 # web/rem.webp + web/rem.json (used by steps 07/08).
 #
 # Run from the repository root: Rscript scripts/11_rem_eemsysteem.R
-# Needs R packages: terra, sf, httr2, jsonlite, dplyr, FNN, ragg, png;
-# Python with Pillow for the webp.
+# Needs R packages: terra, sf, httr2, jsonlite, dplyr, FNN, ragg, png, magick.
 
 source("R/rem.R")
 
@@ -97,12 +96,10 @@ render_river_rem(
 )
 
 # Optional layer for the web map: brooks and Eem transparent where drawn as
-# polygons, soft edge 1-2 km from the water.
+# polygons, soft edge 1-2 km from the water. Colours run from low (blue) to high
+# (red-brown) like the AHN layer.
 web_png <- file.path(out_dir, "eemsysteem_rem_web.png")
 rem_web_overlay(rem, dtm_filled, waters, web_png, "web/rem.json", res = 25,
-                fade = c(1000, 2000), range = c(-4, 6), gamma = 0.5)
-status <- system2("python3", c("-c", shQuote(paste0(
-  "from PIL import Image; Image.open('", web_png, "').save('web/rem.webp', quality=80, method=6)"
-))))
-if (status != 0) warning("Could not write web/rem.webp (needs Python with Pillow); ", web_png, " is there.")
+                fade = c(1000, 2000), range = c(-4, 6), gamma = 0.5, style = "ahn")
+magick::image_write(magick::image_read(web_png), "web/rem.webp", format = "webp", quality = 80)
 message("Done: ", out_dir)

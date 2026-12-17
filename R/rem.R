@@ -279,25 +279,33 @@ local_relief <- function(dtm, radius = 250, coarse = 10) {
 
 #' Colours for the REM image
 #'
-#' Two styles. `"blauw"`: light at and below the river level, dark higher up
+#' Styles: `"blauw"`: light at and below the river level, dark higher up
 #' (the usual REM look). `"boven-onder"`: land below the river level in earth
 #' tones, land above it in blues, white at the river level. `"patroon"`: dark
-#' teal for low, cream for high, for the local relief. Colours are spread
-#' over the stretched range so that the river level falls exactly on white.
+#' teal for low, cream for high, for the local relief. `"ahn"`: the colours of
+#' the AHN layer of the web map (R/elevation.R), low in blue and high in
+#' red-brown, with the river level on light green. Colours are spread over the
+#' stretched range so that the river level falls exactly on the middle colour
+#' (white in the first two styles).
 #'
 #' @param range Numeric `c(min, max)` in metres relative to the river.
 #' @param gamma Stretch exponent, see [signed_stretch()].
-#' @param style `"blauw"` or `"boven-onder"`.
+#' @param style `"blauw"`, `"boven-onder"`, `"patroon"` or `"ahn"`.
 #' @param n Number of colours.
 #' @return Character vector of `n` hex colours from `range[1]` to `range[2]`.
 #' @export
-rem_palette <- function(range = c(-4, 6), gamma = 0.5, style = c("boven-onder", "blauw", "patroon"), n = 256) {
+rem_palette <- function(range = c(-4, 6), gamma = 0.5, style = c("boven-onder", "blauw", "patroon", "ahn"), n = 256) {
   style <- match.arg(style)
   above <- c("#ffffff", "#bfe3ea", "#4fa3c0", "#24557f", "#14213f", "#0b0d1a")
   if (style == "patroon") {
     above <- c("#0a9396", "#94d2bd", "#e9d8a6", "#fbf5e6")
   }
-  below <- if (style == "patroon") {
+  if (style == "ahn") {
+    above <- c("#bee196", "#d6e68f", "#ebeb8c", "#f3dc7a", "#facd69", "#f0a050", "#be5046", "#964b50")
+  }
+  below <- if (style == "ahn") {
+    c("#1e4e82", "#4c84a5", "#78b9c8", "#96cdaa", "#bee196")
+  } else if (style == "patroon") {
     c("#05070d", "#0d1b2a", "#005f73", "#0a9396")
   } else if (style == "blauw") {
     c("#f7fbff", "#f2f8fb", "#e6f2f6", "#d9edf2", "#ffffff")
