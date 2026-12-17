@@ -19,7 +19,7 @@ Kaartlagen in RD New (EPSG:28992).
 |---|---|
 | `data/stopplaatsen.csv` | De stopplaatsen: id, route, volgorde, `via` (ja = de route loopt erlangs, nee = zijsprong), categorie, verhaal, RD-coördinaten, hoe de positie bepaald is, en bron. **Dit bestand bepaalt de routes**: pas het aan en draai de scripts opnieuw. |
 | `data/rwzi_namen.csv` | Namen van de rwzi's (TOP10NL geeft alleen "zuiveringsinstallatie"). |
-| `data/route_beschrijving.csv` | Per route: sterk, minder sterk, vooral invloed van (handmatige tekst). |
+| `data/route_beschrijving.csv` | Per route: waarom deze route en waarom niet (kolommen `sterk` en `minder`, handmatige tekst). |
 | `data/water_en_mensen.csv` | Roeivereniging, kano-/bootverhuur, fietsboot (adres, bron). |
 | `scripts/` | De stappen 01 t/m 07 (zie hieronder). |
 | `output/` | GeoPackage, GeoTIFF's, GPX, CSV en het QGIS/QField-project `Eemwandeling.qgz`. |
