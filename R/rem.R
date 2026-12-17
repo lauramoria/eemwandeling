@@ -503,12 +503,16 @@ as_line_vect <- function(x, crs = sf::st_crs(x)) {
 #' @param fade Distances to the river (real metres) between which the layer
 #'   fades out, so it ends softly instead of in a hard rectangle; `NULL` keeps
 #'   the full frame.
+#' @param edge Width (m) of the soft edge along the frame, or `NULL`. For a layer
+#'   that serves as the background of the whole map; use with `fade = NULL`.
+#' @param water_col Colour of cells without terrain (open water); `NULL` leaves
+#'   them transparent.
 #' @param range,gamma,style Colour settings, see [rem_rgba()]; also used for
 #'   the legend (a CSS gradient and tick positions) written to `json_file`.
 #' @return The bounds as `list(list(south, west), list(north, east))`, invisibly.
 #' @export
 rem_web_overlay <- function(rem, dtm, water, png_file, json_file, res = 10, fade = c(1500, 3000),
-                            range = c(-4, 6), gamma = 0.5, style = "boven-onder") {
+                            range = c(-4, 6), gamma = 0.5, style = "boven-onder", edge = NULL, water_col = NULL) {
   shade <- hillshade(terra::aggregate(dtm, fact = max(1, round(res / terra::res(dtm)[1] / 2)), fun = "mean", na.rm = TRUE))
   template <- terra::project(terra::rast(rem), "EPSG:3857", res = res)
   rem_m <- terra::project(rem, template, method = "average")
@@ -531,7 +535,25 @@ rem_web_overlay <- function(rem, dtm, water, png_file, json_file, res = 10, fade
     x <- terra::clamp((fade[2] - dist) / diff(fade), 0, 1)
     alpha <- x * x * (3 - 2 * x)
   }
-  png::writePNG(rem_rgba(rem_m, shade_m, range, gamma, style, alpha = alpha), png_file)
+  if (!is.null(edge)) {
+    # distance to the frame, measured in the field
+    e <- as.vector(terra::ext(rem))
+    d <- terra::rast(terra::ext(rem), resolution = 100, crs = terra::crs(rem))
+    xy <- terra::crds(d)
+    terra::values(d) <- pmin(xy[, 1] - e[1], e[2] - xy[, 1], xy[, 2] - e[3], e[4] - xy[, 2])
+    x <- terra::clamp(terra::project(d, template) / edge, 0, 1)
+    alpha <- x * x * (3 - 2 * x)
+  }
+  img <- rem_rgba(rem_m, shade_m, range, gamma, style, alpha = alpha)
+  if (!is.null(water_col)) {
+    gap <- matrix(is.na(terra::values(rem_m, mat = FALSE)), nrow(img), ncol(img), byrow = TRUE)
+    a <- if (is.null(alpha)) array(1, dim(gap)) else matrix(terra::values(alpha, mat = FALSE), nrow(img), ncol(img), byrow = TRUE)
+    a[is.na(a)] <- 0
+    fill <- c(grDevices::col2rgb(water_col) / 255)
+    for (i in 1:3) img[, , i][gap] <- fill[i]
+    img[, , 4][gap] <- a[gap]
+  }
+  png::writePNG(img, png_file)
   e <- unname(as.vector(terra::ext(template))) # xmin, xmax, ymin, ymax
   corners <- sf::st_transform(sf::st_sfc(sf::st_point(e[c(1, 3)]), sf::st_point(e[c(2, 4)]), crs = 3857), 4326)
   ll <- sf::st_coordinates(corners)

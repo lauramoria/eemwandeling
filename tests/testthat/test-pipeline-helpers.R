@@ -127,7 +127,8 @@ test_that("standalone_html embeds data, fonts and Leaflet", {
   writeLines(".leaflet{}", file.path(web, "lib", "leaflet.css"))
   writeLines("var L={}; // </script>", file.path(web, "lib", "leaflet.js"))
   writeBin(as.raw(1:4), file.path(web, "lib", "fonts", "f.woff2"))
-  writeBin(as.raw(1:4), file.path(web, "relief.webp"))
+  writeBin(as.raw(1:4), file.path(web, "rem_kaart.webp"))
+  writeLines('{"bounds":[[51.9,5.2],[52.3,5.8]]}', file.path(web, "rem_kaart.json"))
   writeLines('{"routes":[],"t":"a</b"}', file.path(web, "data.json"))
   writeLines('{"paden":[]}', file.path(web, "top10.json"))
   html <- standalone_html(web)
@@ -135,8 +136,7 @@ test_that("standalone_html embeds data, fonts and Leaflet", {
   expect_match(html, "<\\/script>", fixed = TRUE)
   expect_match(html, "url(data:font/woff2;base64,", fixed = TRUE)
   expect_match(html, '<body>\n<script>window.EMBED={"data":{"routes":[],"t":"a<\\/b"}', fixed = TRUE)
-  expect_match(html, '"relief":"data:image/webp;base64,AQIDBA=="', fixed = TRUE)
-  expect_false(grepl("rem", html))
+  expect_match(html, '"rem":{"bounds":[[51.9,5.2],[52.3,5.8]],"url":"data:image/webp;base64,AQIDBA=="}', fixed = TRUE)
 })
 
 test_that("write_gpx writes waypoints and an escaped track name", {

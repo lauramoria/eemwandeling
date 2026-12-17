@@ -3,9 +3,9 @@
 # fall back to the system font), and can be shared by e-mail, a USB stick or
 # any web host.
 #
-# Inputs : web/index.html, web/data.json, web/top10.json, web/relief.webp,
+# Inputs : web/index.html, web/data.json, web/top10.json,
 #          web/lib/leaflet.{js,css}, web/lib/fonts/*.woff2,
-#          optional web/rem.webp + web/rem.json (step 10)
+#          web/rem_kaart.webp + web/rem_kaart.json (step 11)
 # Output : output/Eemwandeling_kaart.html
 #
 # Uses only base R and {jsonlite}/{base64enc}, so the GitHub Action needs no
@@ -53,15 +53,12 @@ standalone_html <- function(web) {
   )
   parts <- c(
     data = read_text(file.path(web, "data.json")),
-    top10 = read_text(file.path(web, "top10.json")),
-    relief = jsonlite::toJSON(data_uri(file.path(web, "relief.webp"), "image/webp"), auto_unbox = TRUE)
+    top10 = read_text(file.path(web, "top10.json"))
   )
-  # optional REM layer (step 10)
-  if (file.exists(file.path(web, "rem.json")) && file.exists(file.path(web, "rem.webp"))) {
-    rem <- jsonlite::fromJSON(file.path(web, "rem.json"), simplifyVector = FALSE)
-    rem$url <- data_uri(file.path(web, "rem.webp"), "image/webp")
-    parts["rem"] <- jsonlite::toJSON(rem, auto_unbox = TRUE, digits = NA)
-  }
+  # elevation relative to the water, the background of the map (step 11)
+  rem <- jsonlite::fromJSON(file.path(web, "rem_kaart.json"), simplifyVector = FALSE)
+  rem$url <- data_uri(file.path(web, "rem_kaart.webp"), "image/webp")
+  parts["rem"] <- jsonlite::toJSON(rem, auto_unbox = TRUE, digits = NA)
   for (f in sort(list.files(file.path(web, "lib", "fonts"), pattern = "\\.woff2$", full.names = TRUE))) {
     html <- gsub(
       paste0("url(lib/fonts/", basename(f), ")"),

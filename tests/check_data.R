@@ -193,7 +193,7 @@ if (file.exists(web_file) && "id" %in% names(stops)) {
                ". Run steps 03 to 07 again."))
 }
 
-for (f in c("top10.json", "relief.webp", "index.html")) {
+for (f in c("top10.json", "rem_kaart.json", "rem_kaart.webp", "index.html")) {
   check(file.exists(file.path("web", f)), paste0("web/", f, " is missing"))
 }
 

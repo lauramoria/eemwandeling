@@ -6,7 +6,7 @@
 # waterways of the Eem system (TOP10NL lines and polygons, names as in
 # eem_systeem in R/config.R), interpolated with IDW and subtracted from
 # AHN. Writes output/rem/eemsysteem_* and the optional web map layer
-# web/rem.webp + web/rem.json (used by steps 07/08).
+# web/rem_kaart.* (background of the web map, step 08) and web/rem.* (QField).
 #
 # Run from the repository root: Rscript scripts/11_rem_eemsysteem.R
 # Needs R packages: terra, sf, httr2, jsonlite, dplyr, FNN, ragg, png, magick.
@@ -80,7 +80,14 @@ render_river_rem(
                    "de rest vervaagt.\n", sources)
 )
 
-# Optional layer for the web map: brooks and Eem transparent where drawn as
+# Background of the web map: the whole frame in the colours of the A0 poster,
+# with a soft edge.
+web_png <- file.path(out_dir, "eemsysteem_rem_kaart.png")
+rem_web_overlay(rem, dtm_filled, NULL, web_png, "web/rem_kaart.json", res = 25, fade = NULL,
+                range = c(-4, 6), gamma = 0.5, style = "boven-onder", edge = 1500, water_col = "#d4ecf3")
+magick::image_write(magick::image_read(web_png), "web/rem_kaart.webp", format = "webp", quality = 82)
+
+# Layer for the QField package, over the street map: brooks and Eem transparent where drawn as
 # polygons, soft edge 1-2 km from the water. Colours run from low (blue) to high
 # (red-brown) like the AHN layer.
 web_png <- file.path(out_dir, "eemsysteem_rem_web.png")
