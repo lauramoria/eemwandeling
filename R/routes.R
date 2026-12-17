@@ -8,13 +8,15 @@
 #   length * road-class factor * (1 + pull * min(distance_to_water / water_pull_scale_m, 12))
 # so quiet paths close to the Eem-system waterways are preferred. The route
 # visits, in order, every stop with via = "ja" (data/stopplaatsen.csv); stops
-# with via = "nee" are short side trips.
+# with via = "nee" are short side trips. Optional route points
+# (data/routepunten.csv) steer the route between two stops without being a stop.
 #
 # Paths that field checks (data/veldcontroles) judged not walkable cost
 # `cfg$field_check_penalty` times more; check points judged fine are dropped.
 #
-# Inputs : work/lagen.gpkg, data/stopplaatsen.csv, data/extra_controlepunten.csv
-#          (optional, hand-made check points), data/veldcontroles/*.gpkg
+# Inputs : work/lagen.gpkg, data/stopplaatsen.csv, data/routepunten.csv (optional),
+#          data/extra_controlepunten.csv (optional, hand-made check points),
+#          data/veldcontroles/*.gpkg
 #          and data/veldcontroles_status.csv (optional)
 # Outputs: work/routes.gpkg (routes, stopplaatsen_per_route, controlepunten),
 #          output/Eemwandeling_controlepunten.csv,
@@ -349,6 +351,28 @@ extra_checks <- function(line, extra, code) {
   )
 }
 
+#' Points a route passes, in walking order
+#'
+#' The stops with via = "ja" of the route, with the route points in between
+#' (placed by `volgorde`, so 6.5 lies between stops 6 and 7), followed by the
+#' stops of the common Eem part.
+#'
+#' @param stops sf of points with columns `id`, `route`, `volgorde` and `via`.
+#' @param steer sf of points with columns `route` and `volgorde`
+#'   (data/routepunten.csv), or `NULL`.
+#' @param code Route code.
+#' @return An sf of points with column `id` (`NA` for route points).
+via_points <- function(stops, steer, code) {
+  pick <- \(r) {
+    s <- stops |>
+      filter(route == r, via == "ja") |>
+      select(id, volgorde)
+    p <- if (is.null(steer)) NULL else steer |> filter(route == r) |> transmute(id = NA_character_, volgorde)
+    if (is.null(p) || nrow(p) == 0) arrange(s, volgorde) else arrange(bind_rows(s, p), volgorde)
+  }
+  bind_rows(pick(code), pick("E"))
+}
+
 #' Statistics per route part
 #'
 #' @param p sf of the road segments of the part.
@@ -443,6 +467,13 @@ step_routes <- function(cfg = eem_config()) {
       st_as_sf(coords = c("x_rd", "y_rd"), crs = crs_rd)
   }
 
+  # route points that steer the route between stops (optional)
+  steer_file <- file.path(data_dir, "routepunten.csv")
+  steer <- if (file.exists(steer_file)) {
+    read_csv(steer_file, show_col_types = FALSE) |>
+      st_as_sf(coords = c("x_rd", "y_rd"), crs = crs_rd)
+  }
+
   stop_cols <- c("id", "naam", "categorie", "verhaal", "via", "positie", "bron", "let_op", "goed", "speelt")
   routes <- list()
   stop_rows <- list()
@@ -457,7 +488,7 @@ step_routes <- function(cfg = eem_config()) {
         stops |> filter(route == code) |> arrange(volgorde),
         stops |> filter(route == "E") |> arrange(volgorde)
       )
-      via <- s |> filter(via == "ja")
+      via <- via_points(stops, steer, code)
       snapped <- st_nearest_feature(via, nodes)
 
       coords <- matrix(numeric(0), ncol = 2, dimnames = list(NULL, c("X", "Y")))
@@ -467,7 +498,7 @@ step_routes <- function(cfg = eem_config()) {
         leg <- path_line(net, node_xy, edge_tbl$i, wegen, snapped[k], snapped[k + 1], w)
         coords <- append_coords(coords, leg$coords)
         ids <- c(ids, leg$ids)
-        if (via$id[k + 1] == "E01") {
+        if (via$id[k + 1] %in% "E01") {
           split <- length(ids)
         }
       }

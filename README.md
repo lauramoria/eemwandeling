@@ -22,6 +22,7 @@ Kaartlagen in RD New (EPSG:28992).
 | `data/route_beschrijving.csv` | Per route: waarom deze route en waarom niet (kolommen `sterk` en `minder`, handmatige tekst). |
 | `data/bronnen.csv` | Alle bronnen van kaart en stopteksten (42), per onderwerp: titel, uitgever, jaar, link, bij welke stops of kaartlaag gebruikt, en bij de nutriënten- en natuurrapporten wat is overgenomen en hoe het is bewerkt. Op de kaart als laag *Bronnen per stop* (standaard uit) en als sectie *Bronnen*. |
 | `data/water_en_mensen.csv` | Roeivereniging, kano-/bootverhuur, fietsboot (adres, bron). |
+| `data/routepunten.csv` | Punten waar een route langs moet zonder dat het een stop is (route, volgorde, RD-coördinaten, toelichting). Volgorde 6.5 ligt tussen stop 6 en 7. Zo loopt de Valkse Beek na de A28 langs de Heiligenbergerbeek de stad in. Optioneel. |
 | `data/extra_controlepunten.csv` | Handmatige controlepunten (route, RD-coördinaten, omschrijving), bijvoorbeeld waar geen pad langs de beek ligt. Stap 03 zet ze op de dichtstbijzijnde plek van elke route en rekent de km uit (soort *pad langs beek*). Optioneel. |
 | `scripts/` | De stappen 01 t/m 11 als korte R-scripts, en `run_pipeline.R` dat ze op volgorde draait (zie hieronder). |
 | `R/` | De R-functies achter de stappen; instellingen in `R/config.R`. |
@@ -125,7 +126,7 @@ langs alle stops met `via = ja`.
 ## Interactief delen zonder artifact
 
 - **Eén HTML-bestand** (`output/Eemwandeling_kaart.html`, ca. 2,5 MB): kaart, data, hoogtekaart en Leaflet zitten erin.
-  Dubbelklikken opent het in de browser, ook zonder internet. Delen per mail, Teams, OneDrive/SharePoint of USB-stick.
+  Dubbelklikken opent het in de browser, ook zonder internet. Alleen de straten, gebouwen en straatnamen bij inzoomen (BRT-achtergrondkaart) hebben internet nodig. Delen per mail, Teams, OneDrive/SharePoint of USB-stick.
   Let op: SharePoint en Teams tonen HTML vaak niet in de browser maar laten het downloaden; daarna gewoon openen.
 - **Als website**: zet de map `web/` (of alleen `Eemwandeling_kaart.html`) op een webserver, bijvoorbeeld GitHub Pages
   of de website van een van de partners. Dan is er één link voor iedereen. Openbaar = iedereen kan het zien: er staan
