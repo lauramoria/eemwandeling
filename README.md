@@ -19,7 +19,8 @@ Kaartlagen in RD New (EPSG:28992).
 |---|---|
 | `data/stopplaatsen.csv` | De stopplaatsen: id, route, volgorde, `via` (ja = de route loopt erlangs, nee = zijsprong), categorie, verhaal, RD-coördinaten, hoe de positie bepaald is, en bron. **Dit bestand bepaalt de routes**: pas het aan en draai de scripts opnieuw. |
 | `data/rwzi_namen.csv` | Namen van de rwzi's (TOP10NL geeft alleen "zuiveringsinstallatie"). |
-| `data/route_beschrijving.csv` | Per route: sterk, minder sterk, vooral invloed van (handmatige tekst). |
+| `data/route_beschrijving.csv` | Per route: waarom deze route en waarom niet (kolommen `sterk` en `minder`, handmatige tekst). |
+| `data/bronnen.csv` | Openbare bronnen voor nutriënten, waterkwaliteit en natuur: titel, uitgever, jaar, periode, link, bij welke stops, wat is gebruikt en hoe het is bewerkt. Op de kaart als laag *Bronnen nutriënten en natuur* (standaard uit). |
 | `data/water_en_mensen.csv` | Roeivereniging, kano-/bootverhuur, fietsboot (adres, bron). |
 | `scripts/` | De stappen 01 t/m 07 (zie hieronder). |
 | `output/` | GeoPackage, GeoTIFF's, GPX, CSV en het QGIS/QField-project `Eemwandeling.qgz`. |
@@ -123,3 +124,4 @@ Alleen navigeren kan ook met elke wandelapp die GPX leest (bijv. OsmAnd, Organic
 - Werkversie, gemaakt met hulp van AI; laat inhoud en routes nakijken voordat je ze extern deelt.
 - Stap 01 is opgebouwd uit dezelfde PDOK-verzoeken waarmee de data voor deze versie is opgehaald, maar het script zelf is
   nog niet in deze vorm gedraaid. Stap 02 t/m 09 zijn wel gedraaid (06 met QGIS 3.40).
+- Werkwijze, alle bronnen en het gebruik van AI staan in [docs/BRONNEN.md](docs/BRONNEN.md).

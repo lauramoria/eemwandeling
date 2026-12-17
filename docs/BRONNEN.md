@@ -1,0 +1,73 @@
+# Eemwandeling-kaart: databronnen en werkwijze
+
+Stand: 17 december 2026. Werkversie: inhoud en routes moeten nog door mensen worden nagekeken voordat ze breder gedeeld worden.
+
+De kaart is volledig gemaakt uit open data (PDOK en OpenStreetMap), openbare rapporten en zes handgemaakte tabellen in `data/`. Online: <https://lauramoria.github.io/eemwandeling/>.
+
+## Gebruik van AI
+
+De scripts in `scripts/` en `tests/`, de opbouw van de kaart en de berekeningen (routes, BGT-toets, hoogte, vergelijkingen) zijn gemaakt met hulp van AI (Claude, Anthropic). De stopteksten zijn door de auteur geschreven of overgenomen uit de genoemde bronnen.
+
+- AI schreef code op aanwijzing. Keuzes over routes, stops, bronnen en formulering liggen bij de auteur.
+- Elke stap is opnieuw uit te voeren met open data en de scripts in deze repository, zonder AI. Wat de kaart toont, volgt uit de data en de code, niet uit een AI-antwoord.
+- Getallen en bronverwijzingen komen uit de genoemde bronnen en zijn daartegen te controleren.
+- Controle: een automatische toets van de tabellen (`tests/check_data.R`) en menselijke controle van routes en kaart. Die menselijke controle is nog niet afgerond.
+
+## Open databronnen
+
+| Bron | Leverancier | Wat gebruikt | Licentie | Hoe opgehaald | Script |
+| --- | --- | --- | --- | --- | --- |
+| BRT TOP10NL | Kadaster via PDOK | waterlopen, wegen en paden, zuiveringsinstallaties, hoofdwegen, spoor, namen | CC BY 4.0 | OGC API Features | 01, 02 |
+| AHN (dtm_05m) | Rijkswaterstaat en Het Waterschapshuis via PDOK | hoogtekaart en lengteprofielen, op 25 m | CC0 | WCS | 01, 04 |
+| BGT wegdeel | bronhouders via PDOK | toets van de route elke 10 m: soort pad en verharding | CC0 1.0 | OGC API, automatisch in stap 03c (met downloaddatum) | 03c |
+| OpenStreetMap-paden | OpenStreetMap-bijdragers | padennetwerk voor de routeberekening | ODbL | Overpass API, met de hand | 02b, 03 |
+| OpenStreetMap-wandelroutes | OpenStreetMap-bijdragers | Klompenpaden, streekpaden, LAW-routes | ODbL | Overpass API, met de hand | 02b, 03 |
+| BRT Achtergrondkaart | Kadaster via PDOK | achtergrond in QGIS/QField | CC BY 4.0 | WMTS | 06 |
+
+De licenties van TOP10NL en BGT zijn op 17 december 2026 gecontroleerd in de PDOK OGC API. Die van AHN en de Achtergrondkaart zijn nog niet opnieuw gecontroleerd.
+
+## Bronnen voor nutriënten, waterkwaliteit en natuur
+
+Deze bronnen staan in `data/bronnen.csv` en op de kaart als laag *Bronnen nutriënten en natuur* (standaard uit). De tabel beschrijft per bron ook wat er is overgenomen en hoe het is bewerkt.
+
+- Schipper, P., H. Agricola, E. van Boekel, L. van Gerven en L. Renaud (2020). *Gebiedsanalyse nutriënten in oppervlaktewateren Gelderse Vallei en oostzijde Utrechtse Heuvelrug.* Wageningen Environmental Research, rapport 3041. <https://doi.org/10.18174/537443>. Cijfers over 2010–2017.
+- Schipper, P., M. Hehenkamp, Y. Mi-Gegotek, P. Groenendijk, L. Renaud, E. van Boekel en W. Savonije (2025). *Landelijke bronnenanalyse nutriënten regionale oppervlaktewaterlichamen Kaderrichtlijn Water.* Wageningen Environmental Research, rapport 3442. <https://doi.org/10.18174/695609>. Cijfers over 2017–2022.
+- Waterschap Vallei en Veluwe (2022). *Factsheets KRW oppervlaktewater, SGBP 2022–2027* (versie 12-05-2022). Waterkwaliteitsportaal, <https://www.waterkwaliteitsportaal.nl>.
+- Roodhart, C., L. Dubbeldam, P. Horssen, J. van der Winden, C. Dreef en E. Hoevenaar (2024). *De Eem: Kansen voor natuur.* In opdracht van Provincie Utrecht.
+
+De twee WEnR-rapporten verschillen in periode, gebiedsindeling en definitie van historische bemesting. Hun cijfers zijn daarom niet één op één te combineren.
+
+## Handgemaakte tabellen
+
+| Bestand | Inhoud |
+| --- | --- |
+| `stopplaatsen.csv` | 26 stops met verhaal, positie, hoe de positie bepaald is, en bron. Dit bestand bepaalt de routes. |
+| `bronnen.csv` | Openbare bronnen voor nutriënten en natuur, met wat er gebruikt en bewerkt is. |
+| `rwzi_namen.csv` | Namen van 7 rwzi's, gekoppeld op ligging binnen 1,5 km. |
+| `route_beschrijving.csv` | Per route: waarom deze route en waarom niet. |
+| `water_en_mensen.csv` | Roeivereniging, kano- en supverhuur, fietsboot. |
+| `landschapsnamen.csv` | 7 landschapsnamen, met de hand geplaatst. |
+
+Er staan geen persoonsgegevens of klantdata in.
+
+## Hoe de kaart gemaakt is
+
+1. **01**: TOP10NL en AHN downloaden van PDOK.
+2. **Met de hand**: OSM-paden en OSM-wandelroutes downloaden (zie README).
+3. **02 en 02b**: basislagen en het OSM-padennetwerk maken.
+4. **03**: de goedkoopste route berekenen langs alle stops met `via = ja`. De kosten per stuk pad zijn lengte × padfactor × wandelroutefactor × (1 + trek × min(afstand tot water / 60 m, 12)).
+5. **03c**: de route elke 10 m toetsen aan de BGT. De BGT wordt automatisch opgehaald.
+6. **04**: hoogte en lengteprofielen maken.
+7. **05 en 06**: GeoPackage en QGIS/QField-project maken.
+8. **07**: data voor de webkaart maken.
+9. **08**: één los HTML-bestand maken.
+10. **09**: routedocument maken.
+
+Volgorde bij opnieuw draaien: 03, dan 03c, 04, 05, 07 en 08. Stap 03 overschrijft namelijk de vergelijkingstabel. GitHub Actions controleert de tabellen bij elke wijziging, bouwt stap 08 en publiceert het resultaat op GitHub Pages.
+
+## Kanttekeningen
+
+- De stops zijn niet bezocht. De routes zijn berekend en niet verkend: toegankelijkheid, afsluitingen en oversteken moeten in het veld gecontroleerd worden.
+- Klompenpaden komen uit OSM. De officiële route kan afwijken of tijdelijk verlegd zijn, bijvoorbeeld in het broedseizoen.
+- Stukken pad die niet in de BGT staan, staan op de kaart onder *Te controleren*. Je kunt de lijst downloaden als CSV of GPX.
+- Posities met "(locatie indicatief)" of "bij benadering" zijn niet ter plekke gecontroleerd.

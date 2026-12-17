@@ -56,7 +56,7 @@ def main():
 
     for r in list(ROUTES) + ["E"]:
         b = B.loc[r]
-        md += [f"## {b.naam}\n", f"**Sterk.** {b.sterk}\n", f"**Minder sterk.** {b.minder}\n",
+        md += [f"## {b.naam}\n", f"**Waarom deze route.** {b.sterk}\n", f"**Waarom niet.** {b.minder}\n",
                "**Stopplaatsen**\n"]
         ss = S[S.route == (r if r != "E" else list(ROUTES)[0])]
         ss = ss[ss.id.str.startswith(r)] if r != "E" else ss[ss.id.str.startswith("E")]

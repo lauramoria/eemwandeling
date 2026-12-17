@@ -127,6 +127,7 @@ def main():
         "profiel": {f"{r}_{p}": g[["km", "maaiveld_m_nap"]].values[::2].tolist() for (r, p), g in prof.groupby(["route", "profiel"])},
         "vergelijking": vgl.to_dict("records"),
         "beschrijving": pd.read_csv(ROOT / "data" / "route_beschrijving.csv").to_dict("records"),
+        "bronnen": pd.read_csv(ROOT / "data" / "bronnen.csv", dtype=str).fillna("").to_dict("records"),
         "controle": gj(gpd.read_file(GP, layer="controlepunten"), 1, ["profiel", "route", "km", "soort", "omschrijving"]),
         "watermensen": gj(gpd.read_file(GP, layer="water_en_mensen"), 1, ["naam", "soort", "toelichting", "adres", "bron"]),
         "namen": [[r.naam, r.type, round(r.geometry.y, 4), round(r.geometry.x, 4)] for _, r in gpd.read_file(GP, layer="namen").to_crs(4326).iterrows()
