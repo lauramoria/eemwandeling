@@ -21,7 +21,9 @@ Kaartlagen in RD New (EPSG:28992).
 | `data/rwzi_namen.csv` | Namen van de rwzi's (TOP10NL geeft alleen "zuiveringsinstallatie"). |
 | `data/route_beschrijving.csv` | Per route: sterk, minder sterk, vooral invloed van (handmatige tekst). |
 | `data/water_en_mensen.csv` | Roeivereniging, kano-/bootverhuur, fietsboot (adres, bron). |
-| `scripts/` | De stappen 01 t/m 07 (zie hieronder). |
+| `scripts/` | De stappen 01 t/m 10 (zie hieronder). |
+| `R/` | R-functies voor het relatieve hoogtemodel (stap 10). |
+| `tests/` | Tests met testthat (zie BRONNEN.md). |
 | `output/` | GeoPackage, GeoTIFF's, GPX, CSV en het QGIS/QField-project `Eemwandeling.qgz`. |
 | `web/` | Interactieve webkaart (index.html + data). |
 
@@ -42,7 +44,11 @@ python scripts/05_geopackage.py      # alles in output/Eemwandeling_kaartlagen.g
 python scripts/07_webkaart.py        # data voor de webkaart (web/)
 python scripts/08_standalone_html.py # één los HTML-bestand: output/Eemwandeling_kaart.html
 python scripts/09_document.py        # routedocument: output/Eemwandeling_routeopties.md en .docx (pandoc nodig)
+Rscript scripts/10_rem_eem.R         # relatief hoogtemodel (REM) van de Eem, Amersfoort-Eemmeer -> output/rem/ (R: terra, sf, httr2, FNN, ragg)
 ```
+
+Waar alle data vandaan komt en hoe alles gemaakt is: zie [BRONNEN.md](BRONNEN.md).
+Tests (stoptabel, gepubliceerde kaart, REM-functies): `Rscript -e 'testthat::test_dir("tests/testthat")'`, ook als GitHub Action.
 
 Stap 06 maakt het QGIS-project en draait met de Python van QGIS:
 - in QGIS: *Plugins > Python-console > Editor tonen*, open `scripts/06_qgis_project.py`, *Uitvoeren*; of
