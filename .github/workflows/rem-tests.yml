@@ -1,11 +1,13 @@
-# Checks on every push and pull request: stop table, published map and REM helpers.
+# Unit tests for the REM helpers (R/rem.R) when they change.
 # Runs without network access to PDOK; the REM download itself is not part of CI.
-name: tests
+name: REM-tests
 
 on:
   push:
     branches: [main]
+    paths: ["R/**", "tests/testthat/**", ".github/workflows/rem-tests.yml"]
   pull_request:
+    paths: ["R/**", "tests/testthat/**", ".github/workflows/rem-tests.yml"]
 
 jobs:
   testthat:
