@@ -1,0 +1,252 @@
+# Export for the field and for reading: GPX, a GeoPackage for QField and a
+# Word document, all built from the web map data (web/data.json) and the
+# tables in data/. Runs in GitHub Actions on every merge to main; the files
+# are attached to the release "veld-nieuwste".
+#
+# Run from the repository root:
+#   Rscript scripts/export_veld_en_word.R [output folder]
+#
+# Needs R packages sf and jsonlite, and pandoc on the PATH for the Word file.
+# Routes in web/data.json are simplified to about 4 m, which is fine for
+# navigation.
+
+suppressPackageStartupMessages({
+  library(sf)
+  library(jsonlite)
+})
+
+args <- commandArgs(trailingOnly = TRUE)
+out_dir <- if (length(args) > 0) args[[1]] else "release"
+dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
+
+web <- jsonlite::fromJSON(file.path("web", "data.json"), simplifyVector = FALSE)
+
+route_names <- c(
+  L = "Lunterse Beek (start Lunteren)",
+  V = "Valkse Beek (start Wekerom)",
+  H = "Woudenbergse Grift en Heiligenbergerbeek (start Veenendaal)"
+)
+profile_names <- c(water = "dicht bij het water",
+                   onverhard = "zo veel mogelijk onverhard")
+
+#' Convert a GeoJSON feature collection from web/data.json to sf
+#'
+#' @param fc A feature collection as a nested list.
+#' @return An sf data frame in WGS84 (EPSG:4326).
+fc_to_sf <- function(fc) {
+  if (length(fc$features) == 0) {
+    return(NULL)
+  }
+  sf::st_read(jsonlite::toJSON(fc, auto_unbox = TRUE, digits = NA,
+                               null = "null"),
+              quiet = TRUE)
+}
+
+#' Replace NULL by NA so list columns can become data frame columns
+#'
+#' @param x A value.
+#' @return `x`, or `NA` when it is `NULL`.
+null_na <- function(x) if (is.null(x)) NA else x
+
+#' Escape text for XML (GPX)
+#'
+#' @param x Character vector.
+#' @return Escaped character vector.
+xml_esc <- function(x) {
+  x <- gsub("&", "&amp;", x, fixed = TRUE)
+  x <- gsub("<", "&lt;", x, fixed = TRUE)
+  x <- gsub(">", "&gt;", x, fixed = TRUE)
+  gsub("\"", "&quot;", x, fixed = TRUE)
+}
+
+routes <- fc_to_sf(web$routes)
+stops <- fc_to_sf(web$stops)
+checks <- fc_to_sf(web$controle)
+water_people <- fc_to_sf(web$watermensen)
+rwzi <- fc_to_sf(web$rwzi)
+stop_km <- do.call(rbind, lapply(web$stopkm, function(r) {
+  data.frame(id = r$id, route = r$route, profiel = r$profiel,
+             km = as.numeric(r$km_langs_route))
+}))
+comparison <- do.call(rbind, lapply(web$vergelijking, function(r) {
+  as.data.frame(lapply(r, null_na), check.names = FALSE)
+}))
+descriptions <- utils::read.csv(file.path("data", "route_beschrijving.csv"),
+                                encoding = "UTF-8", colClasses = "character")
+sources <- utils::read.csv(file.path("data", "bronnen.csv"),
+                           encoding = "UTF-8", colClasses = "character")
+
+# GPX: one file per route and profile, with the track and the stops --------
+
+#' Write one GPX file with a track and waypoints
+#'
+#' @param path Output file.
+#' @param name Track name.
+#' @param line sf geometry (LINESTRING or MULTILINESTRING) in WGS84.
+#' @param points sf data frame of waypoints with columns `wpt_name`, `wpt_desc`.
+#' @return The path, invisibly.
+write_gpx <- function(path, name, line, points) {
+  parts <- sf::st_cast(sf::st_geometry(line), "LINESTRING")
+  segs <- vapply(parts, function(p) {
+    xy <- sf::st_coordinates(p)
+    paste0("<trkseg>",
+           paste0("<trkpt lat=\"", sprintf("%.6f", xy[, "Y"]), "\" lon=\"",
+                  sprintf("%.6f", xy[, "X"]), "\"/>", collapse = ""),
+           "</trkseg>")
+  }, character(1))
+  wpts <- if (!is.null(points) && nrow(points) > 0) {
+    xy <- sf::st_coordinates(points)
+    paste0("<wpt lat=\"", sprintf("%.6f", xy[, "Y"]), "\" lon=\"",
+           sprintf("%.6f", xy[, "X"]), "\"><name>", xml_esc(points$wpt_name),
+           "</name><desc>", xml_esc(points$wpt_desc), "</desc></wpt>",
+           collapse = "\n")
+  } else {
+    ""
+  }
+  writeLines(c(
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+    "<gpx version=\"1.1\" creator=\"Eemwandeling\" xmlns=\"http://www.topografix.com/GPX/1/1\">",
+    wpts,
+    paste0("<trk><name>", xml_esc(name), "</name>", paste(segs, collapse = ""),
+           "</trk>"),
+    "</gpx>"
+  ), path, useBytes = TRUE)
+  invisible(path)
+}
+
+gpx_files <- character()
+for (i in seq_len(nrow(routes))) {
+  r <- routes$route[i]
+  p <- routes$profiel[i]
+  km <- stop_km[stop_km$route == r & stop_km$profiel == p, ]
+  km <- km[order(km$km), ]
+  pts <- stops[match(km$id, stops$id), ]
+  pts$wpt_name <- paste(km$id, pts$naam)
+  pts$wpt_desc <- paste0("km ", format(km$km, decimal.mark = ",", trim = TRUE), ". ",
+                         pts$verhaal)
+  ck <- checks[checks$route == r & checks$profiel == p, ]
+  if (!is.null(ck) && nrow(ck) > 0) {
+    ck$wpt_name <- paste0("Controleren km ", format(ck$km, decimal.mark = ","))
+    ck$wpt_desc <- ck$omschrijving
+    pts <- rbind(pts[, c("wpt_name", "wpt_desc")], ck[, c("wpt_name", "wpt_desc")])
+  }
+  f <- file.path(out_dir, paste0("Eemwandeling_route_", r, "_", p, ".gpx"))
+  write_gpx(f, paste0("Eemwandeling ", route_names[[r]], ", ",
+                      profile_names[[p]]),
+            routes[i, ], pts)
+  gpx_files <- c(gpx_files, f)
+}
+
+# GeoPackage for QField -----------------------------------------------------
+
+gpkg <- file.path(out_dir, "Eemwandeling_veld.gpkg")
+if (file.exists(gpkg)) file.remove(gpkg)
+to_rd <- function(x) sf::st_transform(x, 28992)
+sf::st_write(to_rd(routes), gpkg, layer = "routes", quiet = TRUE)
+sf::st_write(to_rd(stops), gpkg, layer = "stopplaatsen", quiet = TRUE)
+if (!is.null(checks)) {
+  sf::st_write(to_rd(checks), gpkg, layer = "te_controleren", quiet = TRUE)
+}
+if (!is.null(water_people)) {
+  sf::st_write(to_rd(water_people), gpkg, layer = "water_en_mensen",
+               quiet = TRUE)
+}
+if (!is.null(rwzi)) sf::st_write(to_rd(rwzi), gpkg, layer = "rwzi", quiet = TRUE)
+notes <- sf::st_sf(
+  titel = character(), notitie = character(), categorie = character(),
+  foto = character(), datum = as.POSIXct(character()),
+  geometry = sf::st_sfc(sf::st_point(c(0, 0)), crs = 28992)[0],
+  stringsAsFactors = FALSE
+)
+sf::st_write(notes, gpkg, layer = "aantekeningen", quiet = TRUE)
+sf::st_write(sources, gpkg, layer = "bronnen", quiet = TRUE)
+
+readme <- file.path(out_dir, "LEESMIJ_QField.txt")
+writeLines(c(
+  "Eemwandeling: bestanden voor onderweg",
+  "",
+  "QField (Android/iOS): kopieer Eemwandeling_veld.gpkg naar de telefoon en open het bestand in QField",
+  "(Open lokaal bestand). Laag 'aantekeningen' is bewerkbaar: punt toevoegen met titel, notitie,",
+  "categorie en foto.",
+  "",
+  "Wandelapp (OsmAnd, Organic Maps, ...): open een van de GPX-bestanden. Elk bestand bevat de route",
+  "en de stops, plus punten om in het veld te controleren.",
+  "",
+  "Routes zijn berekend en niet verkend: toegankelijkheid, afsluitingen en oversteken in het veld controleren.",
+  "Bronnen: TOP10NL (Kadaster, CC BY 4.0), BGT en AHN (CC0) via PDOK; paden (c) OpenStreetMap-bijdragers (ODbL).",
+  paste0("Gemaakt op ", format(Sys.Date(), "%d-%m-%Y"), " uit https://github.com/lauramoria/eemwandeling")
+), readme, useBytes = TRUE)
+
+zip_file <- file.path(out_dir, "Eemwandeling_QField.zip")
+if (file.exists(zip_file)) file.remove(zip_file)
+utils::zip(zip_file, c(gpkg, gpx_files, readme), flags = "-j -q",
+           zip = unname(Sys.which("zip")))
+
+# Word document -------------------------------------------------------------
+
+nl <- function(x) format(x, decimal.mark = ",", trim = TRUE)
+md <- c(
+  "---",
+  "title: \"Eemwandeling: drie routeopties van beek naar Eemmeer\"",
+  paste0("date: \"", format(Sys.Date(), "%d-%m-%Y"), "\""),
+  "lang: nl",
+  "---",
+  "",
+  "Werkversie. Alle routes en stops zijn een voorstel. De stops zijn niet bezocht. De routes zijn berekend en nog niet verkend: toegankelijkheid, afsluitingen en oversteken moeten in het veld gecontroleerd worden. Klompenpaden komen uit OpenStreetMap; de officiële route kan afwijken of tijdelijk verlegd zijn (broedseizoen).",
+  "",
+  "Interactieve kaart: <https://lauramoria.github.io/eemwandeling/>",
+  ""
+)
+for (r in names(route_names)) {
+  d <- descriptions[descriptions$route == r, ]
+  md <- c(md, paste0("# ", route_names[[r]]), "",
+          paste0("**Waarom deze route.** ", d$sterk), "",
+          paste0("**Waarom niet.** ", d$minder), "")
+  cmp <- comparison[comparison$route == r, ]
+  md <- c(md,
+          "| Profiel | Deel | km | voetpad | fietspad | onverhard | weg |",
+          "|---|---|---:|---:|---:|---:|---:|",
+          paste0("| ", profile_names[cmp$profiel], " | ", cmp$deel, " | ",
+                 nl(cmp$km), " | ", nl(cmp$km_voetpad), " | ",
+                 nl(cmp$km_fietspad), " | ", nl(cmp$km_onverhard), " | ",
+                 nl(cmp$km_weg), " |"),
+          "", "Afstanden in km.", "")
+  km <- stop_km[stop_km$route == r & stop_km$profiel == "water", ]
+  km <- km[order(km$km), ]
+  md <- c(md, "## Stopplaatsen (profiel dicht bij het water)", "")
+  for (j in seq_len(nrow(km))) {
+    s <- stops[stops$id == km$id[j], ]
+    bron <- trimws(strsplit(s$bron, ";")[[1]])
+    md <- c(md,
+            paste0("### ", s$id, " ", s$naam, " (km ", nl(km$km[j]), ")"), "",
+            s$verhaal, "",
+            if (!is.na(s$goed) && nzchar(s$goed)) c(paste0("*Wat helpt het water hier:* ", s$goed), "") else NULL,
+            if (!is.na(s$speelt) && nzchar(s$speelt)) c(paste0("*Wat speelt hier:* ", s$speelt), "") else NULL,
+            paste0("*Locatie bepaald:* ", s$positie), "",
+            "*Bron:*", "",
+            paste0("- ", bron), "")
+  }
+}
+md <- c(md, "# Bronnen", "")
+for (o in unique(sources$onderwerp)) {
+  b <- sources[sources$onderwerp == o, ]
+  md <- c(md, paste0("## ", toupper(substr(o, 1, 1)), substring(o, 2)), "")
+  md <- c(md, paste0(
+    "- **", b$titel, "**. ", b$uitgever,
+    ifelse(nzchar(b$jaar), paste0(", ", b$jaar), ""),
+    ifelse(nzchar(b$url), paste0(". <", b$url, ">"), ""),
+    ifelse(nzchar(b$stops), paste0(". Stops: ", gsub(";", ", ", b$stops)), ""),
+    ifelse(nzchar(b$wat_gebruikt), paste0(". Gebruikt: ", b$wat_gebruikt), ""),
+    ifelse(nzchar(b$bewerking), paste0(" Bewerking: ", b$bewerking), "")
+  ), "")
+}
+md <- c(md, "", "Kaartdata: TOP10NL (Kadaster, CC BY 4.0), BGT en AHN (CC0) via PDOK; paden en wandelroutes © OpenStreetMap-bijdragers (ODbL). Werkwijze en gebruik van AI: docs/BRONNEN.md in de repository.")
+
+md_file <- file.path(out_dir, "Eemwandeling_routeopties.md")
+writeLines(md, md_file, useBytes = TRUE)
+docx <- file.path(out_dir, "Eemwandeling_routeopties.docx")
+status <- system2("pandoc", c(shQuote(md_file), "-o", shQuote(docx)))
+if (status != 0) stop("pandoc failed")
+
+message("Written to ", out_dir, ": ", length(gpx_files), " GPX, ",
+        basename(gpkg), ", ", basename(zip_file), ", ", basename(docx))
