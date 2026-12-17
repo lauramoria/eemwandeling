@@ -63,6 +63,12 @@ Bij elke push en pull request draait `.github/workflows/kaart.yml`:
    kaartgebied, bron ingevuld) en of de stops in `web/data.json` overeenkomen met `data/stopplaatsen.csv`.
 2. Stap 08 bouwt het losse HTML-bestand uit `web/`.
 3. Alleen op `main`: het resultaat wordt op GitHub Pages gezet.
+4. `scripts/export_veld_en_word.R` maakt uit `web/data.json` de veldbestanden: `Eemwandeling_QField.zip`
+   (GeoPackage met routes, stops, controlepunten, bronnen en een lege laag `aantekeningen`), een GPX per route
+   en profiel, en `Eemwandeling_routeopties.docx`. Bij een pull request staan ze onder *Artifacts* van de run;
+   op `main` vervangen ze de bestanden van de release
+   [veld-nieuwste](https://github.com/lauramoria/eemwandeling/releases/tag/veld-nieuwste).
+   Lokaal: `Rscript scripts/export_veld_en_word.R release` (R met sf en jsonlite, plus pandoc).
 
 Stap 01 t/m 07 blijven lokaal: draai ze, commit `web/` en de Action doet de rest. Eenmalig instellen:
 *Settings > Pages > Source: GitHub Actions*. Daarna is de `index.html` in de root niet meer nodig.
@@ -109,7 +115,12 @@ langs alle stops met `via = ja`.
    *Wegen en paden (OpenStreetMap, offline)* aan.
 6. Terug op kantoor: de aantekeningen staan in `Eemwandeling_kaartlagen.gpkg`, laag `aantekeningen`.
 
-Alleen navigeren kan ook met elke wandelapp die GPX leest (bijv. OsmAnd, Organic Maps): gebruik `output/*.gpx`.
+Zonder QGIS: download `Eemwandeling_QField.zip` uit de release
+[veld-nieuwste](https://github.com/lauramoria/eemwandeling/releases/tag/veld-nieuwste), pak hem uit op de
+telefoon en open `Eemwandeling_veld.gpkg` in QField (zonder vaste opmaak en achtergrondkaart).
+
+Alleen navigeren kan ook met elke wandelapp die GPX leest (bijv. OsmAnd, Organic Maps): gebruik `output/*.gpx`
+of de GPX-bestanden uit de release.
 
 ## Bronnen en licenties
 - BRT TOP10NL en BRT Achtergrondkaart: Kadaster via PDOK, CC BY 4.0.

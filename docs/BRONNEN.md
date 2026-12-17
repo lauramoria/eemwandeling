@@ -63,7 +63,7 @@ Er staan geen persoonsgegevens of klantdata in.
 9. **08**: één los HTML-bestand maken.
 10. **09**: routedocument maken.
 
-Volgorde bij opnieuw draaien: 03, dan 03c, 04, 05, 07 en 08. Stap 03 overschrijft namelijk de vergelijkingstabel. GitHub Actions controleert de tabellen bij elke wijziging, bouwt stap 08 en publiceert het resultaat op GitHub Pages.
+Volgorde bij opnieuw draaien: 03, dan 03c, 04, 05, 07 en 08. Stap 03 overschrijft namelijk de vergelijkingstabel. GitHub Actions controleert de tabellen bij elke wijziging, bouwt stap 08 en publiceert het resultaat op GitHub Pages. Daarnaast maakt `scripts/export_veld_en_word.R` uit dezelfde kaartdata een QField-bestand, GPX per route en een Word-document; die staan bij de release *veld-nieuwste*.
 
 ## Kanttekeningen
 
