@@ -117,7 +117,8 @@ langs alle stops met `via = ja`.
 
 Zonder QGIS: download `Eemwandeling_QField.zip` uit de release
 [veld-nieuwste](https://github.com/lauramoria/eemwandeling/releases/tag/veld-nieuwste), pak hem uit op de
-telefoon en open `Eemwandeling_veld.gpkg` in QField (zonder vaste opmaak en achtergrondkaart).
+telefoon en open `Eemwandeling.qgs` in QField. Het pakket heeft opmaak, de REM-laag, de BRT-achtergrondkaart (online)
+en een afvinklijst *Te controleren*; het wordt in de Action gebouwd met `scripts/export_qfield_project.py` (PyQGIS).
 Of direct in QField: *Import URL*, en scan deze QR-code (of plak de link https://github.com/lauramoria/eemwandeling/releases/download/veld-nieuwste/Eemwandeling_QField.zip):
 
 <img src="docs/qfield_qr.png" alt="QR-code met de downloadlink van Eemwandeling_QField.zip" width="180">
