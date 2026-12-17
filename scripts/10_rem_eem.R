@@ -39,27 +39,27 @@ water <- sf::st_crop(water, sf::st_bbox(c(
 rem_file <- file.path(out_dir, "eem_rem_2m.tif")
 dtm_file <- file.path(raw_dir, "ahn_dtm_2m_filled.tif")
 
-if (file.exists(rem_file) && file.exists(dtm_file)) {
-  # Re-use earlier results; delete these two files to recompute
-  rem <- terra::rast(rem_file)
+pts_file <- file.path(out_dir, "eem_rem_waterpeilpunten.gpkg")
+
+if (file.exists(dtm_file) && file.exists(pts_file)) {
+  # Re-use the terrain and the water level points; delete them to recompute
   dtm_filled <- terra::rast(dtm_file)
+  level_pts <- thin_points(sf::st_read(pts_file, quiet = TRUE), 50)
 } else {
   dtm <- ahn_dtm(bbox_rd, res = res, dir = raw_dir)
   dtm <- terra::crop(dtm, terra::ext(bbox_rd[1], bbox_rd[3], bbox_rd[2], bbox_rd[4]))
-
   level_pts <- river_level_points(dtm, eem, spacing = 50, bank_width = 20, prob = 0.05)
-  message("River level points: ", nrow(level_pts),
-          " (z ", paste(round(range(level_pts$z), 2), collapse = " to "), " m NAP)")
-  level <- idw_surface(level_pts, dtm, k = 12, power = 2, coarse_res = 50)
-
   dtm_filled <- fill_gaps(dtm, passes = 4)
-  rem <- relative_elevation(dtm_filled, level)
-
+  rm(dtm)
   terra::writeRaster(dtm_filled, dtm_file, overwrite = TRUE, gdal = c("COMPRESS=DEFLATE", "PREDICTOR=3"))
-  terra::writeRaster(rem, rem_file, overwrite = TRUE, gdal = c("COMPRESS=DEFLATE", "PREDICTOR=3"))
-  sf::st_write(level_pts, file.path(out_dir, "eem_rem_waterpeilpunten.gpkg"),
-               delete_dsn = TRUE, quiet = TRUE)
+  sf::st_write(level_pts, pts_file, delete_dsn = TRUE, quiet = TRUE)
 }
+message("Water level points: ", nrow(level_pts),
+        " (z ", paste(round(range(level_pts$z), 2), collapse = " to "), " m NAP)")
+level <- idw_surface(level_pts, dtm_filled, k = 128, power = 1.5, coarse_res = 50)
+rem <- relative_elevation(dtm_filled, level)
+rm(level)
+terra::writeRaster(rem, rem_file, overwrite = TRUE, gdal = c("COMPRESS=DEFLATE", "PREDICTOR=3"))
 
 caption <- paste0(
   "Relatief hoogtemodel: maaiveld ten opzichte van het waterpeil van de Eem (benaderd via de laagste oever).\n",
@@ -75,6 +75,25 @@ for (style in c("boven-onder", "blauw")) {
     title = "De Eem, van Amersfoort tot het Eemmeer",
     caption = caption
   )
+}
+
+# Patterns: local relief (terrain minus its 250 m moving average) shows old
+# channels, creeks, levees and the parcel and ditch pattern
+png_file <- file.path(out_dir, "eem_patroon.png")
+if (!file.exists(png_file)) {
+  dtm_4m <- terra::aggregate(dtm_filled, 2, mean, na.rm = TRUE) # 4 m is enough for the image and saves memory
+  render_rem(
+    local_relief(dtm_4m, radius = 250, coarse = 5), dtm_4m, water, file = png_file,
+    range = c(-0.8, 0.8), gamma = 1, style = "patroon", width = 3000,
+    title = "De Eem, van Amersfoort tot het Eemmeer",
+    caption = paste0(
+      "Lokaal reli\u00ebf: maaiveld ten opzichte van het gemiddelde in een straal van 250 m.\n",
+      "Bronnen: AHN4 dtm 0,5 m via PDOK, herbemonsterd naar 2 m (CC0); TOP10NL waterdelen, Kadaster (CC BY 4.0)."
+    ),
+    legend_label = "meter ten opzichte van de omgeving (250 m)"
+  )
+  rm(dtm_4m)
+  gc()
 }
 
 # River only: the valley floor near the Eem, the rest fades to dark

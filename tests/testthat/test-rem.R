@@ -90,3 +90,28 @@ test_that("the fast focal-minimum variant agrees on a flat bank", {
   pts <- river_level_points(dtm, brook, spacing = 20, bank_width = 6, fast = TRUE)
   expect_true(all(abs(pts$z - 1) < 1e-9))
 })
+
+test_that("idw_surface has no jumps where the nearest points change", {
+  template <- terra::rast(terra::ext(0, 2000, 0, 200), resolution = 10, crs = "EPSG:28992")
+  pts <- sf::st_as_sf(data.frame(x = seq(0, 2000, 100), y = 100, z = rep(c(0, 2), length.out = 21)),
+                      coords = c("x", "y"), crs = 28992)
+  s <- idw_surface(pts, template, k = 4, coarse_res = 10)
+  row <- terra::values(s)[terra::cellFromRowCol(s, 1, 1:terra::ncol(s))]
+  expect_lt(max(abs(diff(row))), 0.5) # smooth along the row
+})
+
+test_that("local_relief is zero on a plane", {
+  r <- terra::rast(terra::ext(0, 2000, 0, 2000), resolution = 10, crs = "EPSG:28992")
+  terra::values(r) <- rep(seq(0, 5, length.out = 200), times = 200)
+  lr <- local_relief(r, radius = 200, coarse = 5)
+  inner <- terra::crop(lr, terra::ext(500, 1500, 500, 1500))
+  expect_lt(max(abs(unlist(terra::global(inner, range, na.rm = TRUE)))), 0.05)
+})
+
+test_that("thin_points keeps one point per cell with the median height", {
+  pts <- sf::st_as_sf(data.frame(x = c(1, 2, 3, 150), y = c(1, 1, 1, 1), z = c(0, 1, 5, 2)),
+                      coords = c("x", "y"), crs = 28992)
+  th <- thin_points(pts, 100)
+  expect_equal(nrow(th), 2)
+  expect_setequal(th$z, c(1, 2))
+})

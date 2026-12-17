@@ -157,13 +157,36 @@ river_level_points <- function(dtm, river, spacing = 50, bank_width = 20, prob =
     )
     pts$z <- z[[2]]
   }
-  pts[is.finite(pts$z), ]
+  pts <- pts[is.finite(pts$z), ]
+  thin_points(pts, spacing)
+}
+
+#' Thin points to at most one per grid cell
+#'
+#' Keeps the mean position and the median `z` per cell of `spacing` metres.
+#' Dense vertices along one brook would otherwise fill all `k` neighbours of
+#' the interpolation, which makes the surface jump halfway between brooks.
+#'
+#' @param pts `sf` points with column `z`.
+#' @param spacing Grid cell size (m).
+#' @return Thinned `sf` points with column `z`.
+#' @export
+thin_points <- function(pts, spacing) {
+  xy <- sf::st_coordinates(pts)
+  key <- paste(floor(xy[, 1] / spacing), floor(xy[, 2] / spacing))
+  out <- data.frame(
+    x = tapply(xy[, 1], key, mean),
+    y = tapply(xy[, 2], key, mean),
+    z = tapply(pts$z, key, stats::median)
+  )
+  sf::st_as_sf(out, coords = c("x", "y"), crs = sf::st_crs(pts))
 }
 
 #' Interpolate points to a smooth surface with inverse distance weighting
 #'
-#' Uses the `k` nearest points per cell on a coarse grid (`coarse_res`) and
-#' resamples the result bilinearly to the template. The river level varies only
+#' Uses the `k` nearest points per cell on a coarse grid (`coarse_res`), with
+#' modified Shepard weights so the surface has no jumps, and resamples the
+#' result bilinearly to the template. The river level varies only
 #' slowly, so a coarse grid is enough and much faster.
 #'
 #' @param pts `sf` points with column `z`.
@@ -173,13 +196,18 @@ river_level_points <- function(dtm, river, spacing = 50, bank_width = 20, prob =
 #' @param coarse_res Cell size of the interpolation grid (m).
 #' @return A `SpatRaster` with the interpolated surface.
 #' @export
-idw_surface <- function(pts, template, k = 12, power = 2, coarse_res = 50) {
+idw_surface <- function(pts, template, k = 128, power = 1.5, coarse_res = 50) {
   coarse <- terra::rast(terra::ext(template), resolution = coarse_res, crs = terra::crs(template))
   xy <- sf::st_coordinates(pts)
   cells <- terra::xyFromCell(coarse, seq_len(terra::ncell(coarse)))
   k <- min(k, nrow(xy))
   nn <- FNN::get.knnx(xy, cells, k = k)
-  w <- 1 / pmax(nn$nn.dist, 1)^power
+  # Modified Shepard weights: they fall to zero at the k-th neighbour, so the
+  # surface stays continuous where the set of nearest points changes (plain
+  # k-nearest IDW gives straight steps there).
+  d <- pmax(nn$nn.dist, 1)
+  r <- d[, k] * 1.0001
+  w <- (pmax(r - d, 0) / (r * d))^power
   zmat <- matrix(pts$z[nn$nn.index], ncol = k)
   terra::values(coarse) <- rowSums(w * zmat) / rowSums(w)
   out <- terra::resample(coarse, template, method = "bilinear")
@@ -228,11 +256,33 @@ signed_stretch <- function(x, gamma = 0.5) {
   sign(x) * abs(x)^gamma
 }
 
+#' Local relief: terrain minus its moving average
+#'
+#' Brings out small patterns (old channels, creeks, levees, parcels and
+#' ditches) regardless of the general slope of the land. The moving average
+#' is computed on a coarser grid for speed.
+#'
+#' @param dtm `SpatRaster` terrain model (gaps filled).
+#' @param radius Radius of the moving average (m).
+#' @param coarse Aggregation factor for the moving average.
+#' @return `SpatRaster` with height above the surroundings (m).
+#' @export
+local_relief <- function(dtm, radius = 250, coarse = 10) {
+  co <- terra::aggregate(dtm, coarse, mean, na.rm = TRUE)
+  w <- terra::focalMat(co, radius, "circle")
+  w[w > 0] <- 1
+  smooth <- terra::focal(co, w, fun = "sum", na.rm = TRUE) / terra::focal(!is.na(co), w, fun = "sum")
+  out <- dtm - terra::resample(smooth, dtm, method = "bilinear")
+  names(out) <- "local_relief"
+  out
+}
+
 #' Colours for the REM image
 #'
 #' Two styles. `"blauw"`: light at and below the river level, dark higher up
 #' (the usual REM look). `"boven-onder"`: land below the river level in earth
-#' tones, land above it in blues, white at the river level. Colours are spread
+#' tones, land above it in blues, white at the river level. `"patroon"`: dark
+#' teal for low, cream for high, for the local relief. Colours are spread
 #' over the stretched range so that the river level falls exactly on white.
 #'
 #' @param range Numeric `c(min, max)` in metres relative to the river.
@@ -241,10 +291,15 @@ signed_stretch <- function(x, gamma = 0.5) {
 #' @param n Number of colours.
 #' @return Character vector of `n` hex colours from `range[1]` to `range[2]`.
 #' @export
-rem_palette <- function(range = c(-4, 6), gamma = 0.5, style = c("boven-onder", "blauw"), n = 256) {
+rem_palette <- function(range = c(-4, 6), gamma = 0.5, style = c("boven-onder", "blauw", "patroon"), n = 256) {
   style <- match.arg(style)
   above <- c("#ffffff", "#bfe3ea", "#4fa3c0", "#24557f", "#14213f", "#0b0d1a")
-  below <- if (style == "blauw") {
+  if (style == "patroon") {
+    above <- c("#0a9396", "#94d2bd", "#e9d8a6", "#fbf5e6")
+  }
+  below <- if (style == "patroon") {
+    c("#05070d", "#0d1b2a", "#005f73", "#0a9396")
+  } else if (style == "blauw") {
     c("#f7fbff", "#f2f8fb", "#e6f2f6", "#d9edf2", "#ffffff")
   } else {
     c("#6b3e1f", "#b5793b", "#e6c07b", "#f4ecd8", "#ffffff")
@@ -268,10 +323,12 @@ rem_palette <- function(range = c(-4, 6), gamma = 0.5, style = c("boven-onder", 
 #' @param style Colour style, see [rem_palette()].
 #' @param width Image width in pixels.
 #' @param title,caption Text for the image; `caption` may hold line breaks.
+#' @param legend_label Text under the colour bar.
 #' @return `file`, invisibly.
 #' @export
 render_rem <- function(rem, dtm, water, file, range = c(-4, 6), gamma = 0.5,
-                       style = "boven-onder", width = 3000, title = NULL, caption = NULL) {
+                       style = "boven-onder", width = 3000, title = NULL, caption = NULL,
+                       legend_label = "meter ten opzichte van het waterpeil van de Eem") {
   fact <- max(1, floor(terra::ncol(rem) / width)) # no more detail than the image can show
   if (fact > 1) {
     rem <- terra::aggregate(rem, fact, mean, na.rm = TRUE)
@@ -307,12 +364,12 @@ render_rem <- function(rem, dtm, water, file, range = c(-4, 6), gamma = 0.5,
   pos <- function(m) x0 + (signed_stretch(m, gamma) - lim[1]) / diff(lim) * (x1 - x0)
   xb <- seq(x0, x1, length.out = length(cols) + 1)
   graphics::rect(xb[-length(xb)], 0.60, xb[-1], 0.74, col = cols, border = NA)
-  ticks <- unique(c(range[1], -2, -1, 0, 1, 2, range[2]))
+  ticks <- if (diff(range) <= 2) pretty(range, 4) else unique(c(range[1], -2, -1, 0, 1, 2, range[2]))
   ticks <- ticks[ticks >= range[1] & ticks <= range[2]]
   graphics::segments(pos(ticks), 0.58, pos(ticks), 0.60, col = "#9fb1c8")
   graphics::text(pos(ticks), 0.50, ifelse(ticks > 0, sprintf("+%g", ticks), sprintf("%g", ticks)),
                  col = "#9fb1c8", cex = 1.9 * cex)
-  graphics::text((x0 + x1) / 2, 0.30, "meter ten opzichte van het waterpeil van de Eem",
+  graphics::text((x0 + x1) / 2, 0.30, legend_label,
                  col = "#9fb1c8", cex = 1.9 * cex)
   invisible(file)
 }
