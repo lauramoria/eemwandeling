@@ -3,7 +3,8 @@
 It opens by double-clicking, also without internet (fonts fall back to the system font),
 and can be shared by e-mail, Teams, SharePoint/OneDrive, a USB stick or any web host.
 
-Inputs : web/index.html, web/data.json, web/top10.json, web/relief.webp, web/lib/leaflet.{js,css}
+Inputs : web/index.html, web/data.json, web/top10.json, web/relief.webp, web/lib/leaflet.{js,css},
+         optional web/rem.webp + web/rem.json (step 10)
 Output : output/Eemwandeling_kaart.html
 """
 import base64
@@ -26,6 +27,11 @@ def main():
         "top10": json.loads((WEB / "top10.json").read_text(encoding="utf-8")),
         "relief": "data:image/webp;base64," + base64.b64encode((WEB / "relief.webp").read_bytes()).decode(),
     }
+
+    if (WEB / "rem.json").exists() and (WEB / "rem.webp").exists():   # optional REM layer (step 10)
+        rem = json.loads((WEB / "rem.json").read_text(encoding="utf-8"))
+        rem["url"] = "data:image/webp;base64," + base64.b64encode((WEB / "rem.webp").read_bytes()).decode()
+        embed["rem"] = rem
 
     for f in sorted((WEB / "lib" / "fonts").glob("*.woff2")):
         uri = "data:font/woff2;base64," + base64.b64encode(f.read_bytes()).decode()
