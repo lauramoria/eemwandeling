@@ -28,7 +28,7 @@ De licenties van TOP10NL en BGT zijn op 17 december 2026 gecontroleerd in de PDO
 
 ## Bronnen voor nutriënten, waterkwaliteit en natuur
 
-Deze bronnen staan in `data/bronnen.csv` en op de kaart als laag *Bronnen nutriënten en natuur* (standaard uit). De tabel beschrijft per bron ook wat er is overgenomen en hoe het is bewerkt.
+Deze en alle andere bronnen (geschiedenis, beekherstel, routes, kaartdata) staan in `data/bronnen.csv`, op de kaart als laag *Bronnen per stop* (standaard uit) en in de sectie *Bronnen* onder de kaart. De tabel beschrijft per bron ook wat er is overgenomen en hoe het is bewerkt.
 
 - Schipper, P., H. Agricola, E. van Boekel, L. van Gerven en L. Renaud (2020). *Gebiedsanalyse nutriënten in oppervlaktewateren Gelderse Vallei en oostzijde Utrechtse Heuvelrug.* Wageningen Environmental Research, rapport 3041. <https://doi.org/10.18174/537443>. Cijfers over 2010–2017.
 - Schipper, P., M. Hehenkamp, Y. Mi-Gegotek, P. Groenendijk, L. Renaud, E. van Boekel en W. Savonije (2025). *Landelijke bronnenanalyse nutriënten regionale oppervlaktewaterlichamen Kaderrichtlijn Water.* Wageningen Environmental Research, rapport 3442. <https://doi.org/10.18174/695609>. Cijfers over 2017–2022.
@@ -42,7 +42,7 @@ De twee WEnR-rapporten verschillen in periode, gebiedsindeling en definitie van 
 | Bestand | Inhoud |
 | --- | --- |
 | `stopplaatsen.csv` | 26 stops met verhaal, positie, hoe de positie bepaald is, en bron. Dit bestand bepaalt de routes. |
-| `bronnen.csv` | Openbare bronnen voor nutriënten en natuur, met wat er gebruikt en bewerkt is. |
+| `bronnen.csv` | Alle 42 bronnen van kaart en stopteksten, met de stops of kaartlagen waar ze gebruikt worden; bij de nutriënten- en natuurrapporten ook wat er gebruikt en bewerkt is. |
 | `rwzi_namen.csv` | Namen van 7 rwzi's, gekoppeld op ligging binnen 1,5 km. |
 | `route_beschrijving.csv` | Per route: waarom deze route en waarom niet. |
 | `water_en_mensen.csv` | Roeivereniging, kano- en supverhuur, fietsboot. |
