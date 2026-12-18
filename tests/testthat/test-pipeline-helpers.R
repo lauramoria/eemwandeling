@@ -228,3 +228,35 @@ test_that("day lengths follow from the stops along the route", {
   expect_error(day_lengths(mutate(days, van = rev(van), tot = rev(van)), stops), "walking order")
   expect_error(day_lengths(mutate(days, van = "X99"), stops), "walking order")
 })
+
+test_that("start points get their distance along each route profile", {
+  skip_if_not_installed("sfnetworks")
+  source(file.path(eem_root, "R", "routes.R"), local = TRUE)
+  source(file.path(eem_root, "R", "days.R"), local = TRUE)
+  routes <- st_sf(
+    route = "V", profiel = c("onverhard", "water"),
+    geometry = st_sfc(st_linestring(rbind(c(0, 0), c(10000, 0))), st_linestring(rbind(c(0, 0), c(0, 10), c(8000, 10))), crs = 28992)
+  )
+  starts <- tibble(id = "VS1", route = "V", naam = "Start", x_rd = 3000, y_rd = 50)
+  k <- start_km(starts, routes)
+  expect_equal(k$profiel, c("onverhard", "water"))
+  expect_equal(k$km_langs_route, c(3, 3))
+  expect_equal(nrow(start_km(starts[0, ], routes)), 0)
+})
+
+test_that("a route can be cut at a distance along it", {
+  skip_if_not_installed("sfnetworks")
+  source(file.path(eem_root, "R", "print.R"), local = TRUE)
+  line <- st_sfc(st_linestring(rbind(c(0, 0), c(1000, 0), c(1000, 1000))), crs = 28992)
+  cut <- line_from(line, 0.5)
+  expect_equal(as.numeric(st_length(cut)), 1500)
+  expect_equal(unname(st_coordinates(cut)[1, 1:2]), c(500, 0))
+  expect_equal(as.numeric(st_length(line_from(line, 1.2))), 800)
+})
+
+test_that("the stops of a day are named", {
+  skip_if_not_installed("sfnetworks")
+  source(file.path(eem_root, "R", "days.R"), local = TRUE)
+  s <- tibble(id = c("V03", "V05", "E04"), naam = c("Groot Stoutenburg", "Bloeidaal", "Ocrieteiland"))
+  expect_equal(day_stops_text(c("V03;V05", "E04", NA, "V03;V05;E04"), s), c("Groot Stoutenburg en Bloeidaal", "Ocrieteiland", "", "Groot Stoutenburg, Bloeidaal en Ocrieteiland"))
+})

@@ -253,12 +253,14 @@ for (r in names(route_names)) {
 }
 days <- do.call(rbind, lapply(web$dagen, as.data.frame))
 days <- days[days$profiel == "onverhard", ]
-md <- c(md, "# Korter, in drie dagen", "",
-        "Voorstel voor twee kortere starts, met dagen van stop tot stop (profiel zo veel mogelijk onverhard, zonder zijsprongen). Overnachten, eten en openbaar vervoer zijn nog niet uitgezocht.", "")
+md <- c(md, "# In drie dagen, ongeveer 40 km", "",
+        "Per route een voorstel voor drie dagen met twee stops per dag (uitgaande van ongeveer 3,5 km per uur en 45 tot 60 minuten per stop; profiel zo veel mogelijk onverhard, zonder zijsprongen). Overnachten, eten en openbaar vervoer zijn nog niet uitgezocht.", "")
 for (r in unique(days$route)) {
   x <- days[days$route == r, ]
-  md <- c(md, paste0("## Start ", x$naam[1], ": ", nl(round(max(x$km_tot) - min(x$km_van), 1)), " km"), "",
-          paste0("- Dag ", x$dag, ": ", x$van_naam, " (", x$van, ") tot ", x$tot_naam, " (", x$tot, "), ", nl(x$km), " km"), "")
+  st <- if (is.null(x$stops_namen)) rep("", nrow(x)) else x$stops_namen
+  md <- c(md, paste0("## Vanaf ", x$naam[1], ": ", nl(round(max(x$km_tot) - min(x$km_van), 1)), " km"), "",
+          paste0("- Dag ", x$dag, ": ", x$van_naam, " tot ", x$tot_naam, ", ", nl(x$km), " km",
+                 ifelse(nzchar(st), paste0(" (stops: ", st, ")"), "")), "")
 }
 md <- c(md, "# Bronnen", "")
 for (o in unique(sources$onderwerp)) {

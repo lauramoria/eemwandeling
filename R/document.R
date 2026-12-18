@@ -82,12 +82,13 @@ step_document <- function(cfg = eem_config(), date = Sys.Date()) {
     "Paden die niet als weg- of padvlak in de BGT staan (veld- en bospaden) tellen als onverhard; die stukken vooral in het veld controleren.\n"
   ))
   days <- filter(read_days(cfg, stops), profiel == "onverhard")
-  md <- c(md, "## Korter, in drie dagen\n", "Voorstel voor twee kortere starts, met dagen van stop tot stop (zo veel mogelijk onverhard, zonder zijsprongen). Overnachten, eten en openbaar vervoer zijn nog niet uitgezocht.\n")
+  md <- c(md, "## In drie dagen, ongeveer 40 km\n", "Per route een voorstel voor drie dagen met twee stops per dag (uitgaande van ongeveer 3,5 km per uur en 45 tot 60 minuten per stop; zo veel mogelijk onverhard, zonder zijsprongen). Overnachten, eten en openbaar vervoer zijn nog niet uitgezocht.\n")
   for (r in unique(days$route)) {
     x <- filter(days, route == r)
+    st <- day_stops_text(x$stops, distinct(stops, id, naam))
     md <- c(
-      md, sprintf("**Start %s: %s km**\n", x$naam[1], nl_num(max(x$km_tot) - min(x$km_van))),
-      sprintf("- Dag %d: %s (%s) tot %s (%s), %s km", as.integer(x$dag), x$van_naam, x$van, x$tot_naam, x$tot, nl_num(x$km)), ""
+      md, sprintf("**Vanaf %s: %s km**\n", x$naam[1], nl_num(max(x$km_tot) - min(x$km_van))),
+      sprintf("- Dag %d: %s tot %s, %s km%s", as.integer(x$dag), x$van_naam, x$tot_naam, nl_num(x$km), ifelse(nzchar(st), str_c(" (stops: ", st, ")"), "")), ""
     )
   }
   s_w <- filter(stops, profiel == "water")

@@ -112,8 +112,8 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 <h2 id="cmph">De drie routes vergeleken</h2>
 <p>Gemeten over de berekende route tot Amersfoort (het stuk langs de Eem is voor alle routes gelijk), elke 10 meter getoetst aan de BGT (Basisregistratie Grootschalige Topografie: de meest gedetailleerde kaart van Nederland, bijgehouden door gemeenten, provincies en waterschappen). Paden die in de BGT niet als weg- of padvlak staan, zoals veld- en bospaden, tellen als onverhard. Kies hierboven 'dicht bij het water' of 'zo veel mogelijk onverhard'; die laatste mijdt verharde wegen en fietspaden waar dat kan.</p>
 <div class="cmp" id="cmp"></div>
-<h2 id="korth" style="margin-top:24px">Korter, in drie dagen</h2>
-<p>Twee kortere starts, voor drie dagen met activiteiten onderweg. De dagindeling is een voorstel van stop tot stop; overnachten, eten en openbaar vervoer zijn nog niet uitgezocht. De kilometers zijn zonder zijsprongen naar stops.</p>
+<h2 id="korth" style="margin-top:24px">In drie dagen, ongeveer 40 km</h2>
+<p>Per route een voorstel voor drie dagen van 10 tot 16 km, met twee stops per dag (uitgaande van ongeveer 3,5 km per uur en 45 tot 60 minuten per stop). De dagindeling is een voorstel; overnachten, eten en openbaar vervoer zijn nog niet uitgezocht. De kilometers zijn zonder zijsprongen naar stops.</p>
 <div class="cmp" id="kort"></div>
 <svg id="prof" role="img" aria-label="Hoogteprofiel van de gekozen route"></svg>
 </section>
@@ -350,13 +350,13 @@ function choose(r,fly){
 // shorter starts: labels on the map for the chosen route, and cards with the days
 function kort(){
  const all=(D.dagen||[]).filter(d=>d.profiel===selP),g=window._kortL;g.clearLayers();
- const at=id=>{const c=D.stops.features.find(f=>f.properties.id===id).geometry.coordinates;return [c[1],c[0]]};
+ const at=(d,w)=>[d[w+'_lat'],d[w+'_lon']];
  const tot=l=>nl((l.at(-1).km_tot-l[0].km_van).toFixed(1));
- const tag=(id,cls,html)=>g.addLayer(L.marker(at(id),{interactive:false,keyboard:false,zIndexOffset:1100,icon:L.divIcon({className:'kort '+cls,html:'<span style="--c:'+RC[sel]+'">'+html+'</span>',iconSize:[0,0]})}));
+ const tag=(ll,cls,html)=>g.addLayer(L.marker(ll,{interactive:false,keyboard:false,zIndexOffset:1100,icon:L.divIcon({className:'kort '+cls,html:'<span style="--c:'+RC[sel]+'">'+html+'</span>',iconSize:[0,0]})}));
  const mine=all.filter(d=>d.route===sel);
- if(mine.length){tag(mine[0].van,'','Kortere start: '+tot(mine)+' km');for(const d of mine.slice(0,-1))tag(d.tot,'dag','einde dag '+d.dag)}
+ if(mine.length){tag(at(mine[0],'van'),'','Start drie dagen: '+tot(mine)+' km');for(const d of mine.slice(0,-1))tag(at(d,'tot'),'dag','einde dag '+d.dag)}
  document.getElementById('kort').innerHTML=[...new Set(all.map(d=>d.route))].map(r=>{const l=all.filter(d=>d.route===r);
-  return `<div class="card" style="--c:${RC[r]}"><h3>${esc(l[0].naam)} <span style="font-weight:400;color:var(--mute)">· route ${esc(RN[r])}</span></h3><div class="big">${tot(l)} km tot het Eemmeer</div><table class="days">${l.map(d=>`<tr><td><b>Dag ${d.dag}</b></td><td>${esc(d.van_naam)} (${esc(d.van)}) tot ${esc(d.tot_naam)} (${esc(d.tot)})</td><td>${nl(d.km)} km</td></tr>`).join('')}</table></div>`}).join('');
+  return `<div class="card" style="--c:${RC[r]}"><h3>Vanaf ${esc(l[0].naam)} <span style="font-weight:400;color:var(--mute)">· route ${esc(RN[r])}</span></h3><div class="big">${tot(l)} km tot het Eemmeer</div><table class="days">${l.map(d=>`<tr><td><b>Dag ${d.dag}</b></td><td>${esc(d.van_naam)} tot ${esc(d.tot_naam)}${d.stops_namen?`<br><span style="color:var(--mute)">stops: ${esc(d.stops_namen)}</span>`:''}</td><td>${nl(d.km)} km</td></tr>`).join('')}</table></div>`}).join('');
 }
 // km marks along the chosen route: every 5 km, and every km when zoomed in
 function kms(){
