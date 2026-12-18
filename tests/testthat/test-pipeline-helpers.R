@@ -242,6 +242,8 @@ test_that("start points get their distance along each route profile", {
   expect_equal(k$profiel, c("onverhard", "water"))
   expect_equal(k$km_langs_route, c(3, 3))
   expect_equal(nrow(start_km(starts[0, ], routes)), 0)
+  # routes without a start point are left out
+  expect_equal(nrow(start_km(mutate(starts, route = "L"), routes)), 0)
 })
 
 test_that("a route can be cut at a distance along it", {

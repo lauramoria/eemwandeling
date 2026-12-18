@@ -39,7 +39,9 @@ start_km <- function(starts, routes) {
     return(tibble(route = character(), profiel = character(), id = character(), naam = character(), km_langs_route = numeric()))
   }
   pts <- st_as_sf(starts, coords = c("x_rd", "y_rd"), crs = st_crs(routes), remove = FALSE)
-  pmap(st_drop_geometry(routes)[c("route", "profiel")], \(route, profiel) {
+  rp <- st_drop_geometry(routes)[c("route", "profiel")]
+  rp <- rp[rp$route %in% pts$route, ]
+  pmap(rp, \(route, profiel) {
     p <- pts[pts$route == route, ]
     line <- st_geometry(routes[routes$route == route & routes$profiel == profiel, ])[1]
     tibble(
