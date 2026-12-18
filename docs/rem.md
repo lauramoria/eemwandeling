@@ -1,6 +1,6 @@
 # Relatief hoogtemodel (REM) van de Eem
 
-*Werkversie december 2026. Script en tekst zijn met hulp van AI (Claude) gemaakt en door een mens te controleren voordat het beeld breder gedeeld wordt.*
+*Werkversie december 2026.*
 
 Een REM toont de hoogte van het land ten opzichte van het waterpeil van de rivier in plaats van ten opzichte van NAP. Kleine hoogteverschillen in het rivierdal vallen dan op: oeverwallen, oude geulen, weteringen en polders die lager liggen dan de rivier.
 
