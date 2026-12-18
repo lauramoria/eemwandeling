@@ -13,6 +13,9 @@ areas <- function() {
     kunstwerk = c("KST-2", "KST-1", "2078", NA),
     max_peil = c(4.1, 999, NA, 1),
     min_peil = c(3.8, 2.3, NA, 1),
+    ondergrens = c(3.6, 999, NA, NA),
+    bovengrens = c(4.3, 2.5, NA, NA),
+    type = c(1L, 2L, NA, 1L),
     geometry = sf::st_sfc(
       square(155000, 460000, 500), square(156000, 460000, 500),
       square(157000, 460000, 500), square(158000, 460000, 10),
@@ -25,11 +28,11 @@ test_that("peil_clean drops placeholders and implausible values", {
   expect_equal(peil_clean(c(1.25, 999, -999, NA, 80, -0.4, "2")), c(1.25, NA, NA, NA, NA, -0.4, 2))
 })
 
-test_that("peil_seasons reads max as summer and min as winter, and fills a missing one", {
-  s <- peil_seasons(c(4.1, 999, NA, 1), c(3.8, 2.3, NA, 1))
-  expect_equal(s$zomerpeil, c(4.1, 2.3, NA, 1))
-  expect_equal(s$winterpeil, c(3.8, 2.3, NA, 1))
-  expect_equal(s$vast, c(FALSE, TRUE, FALSE, TRUE))
+test_that("peil_range keeps minimum and maximum, fills a missing one and sorts them", {
+  r <- peil_range(c(3.8, 2.3, NA, 1, 5), c(4.1, 999, NA, 1, 4.8))
+  expect_equal(r$peil_min, c(3.8, 2.3, NA, 1, 4.8))
+  expect_equal(r$peil_max, c(4.1, 2.3, NA, 1, 5))
+  expect_equal(r$vast, c(FALSE, TRUE, FALSE, TRUE, FALSE))
 })
 
 test_that("peil_class puts a bound in the lower class and keeps NA", {
@@ -40,8 +43,11 @@ test_that("peil_class puts a bound in the lower class and keeps NA", {
 test_that("peil_prepare adds levels and colours, drops slivers and sorts by code", {
   x <- peil_prepare(areas())
   expect_equal(x$code, c("GPG_1", "GPG_2", "GPG_3"))
-  expect_equal(x$zomerpeil, c(2.3, 4.1, NA))
-  expect_equal(x$winterpeil, c(2.3, 3.8, NA))
+  expect_equal(x$peil_max, c(2.3, 4.1, NA))
+  expect_equal(x$peil_min, c(2.3, 3.8, NA))
+  expect_equal(x$ondergrens, c(NA, 3.6, NA))
+  expect_equal(x$bovengrens, c(2.5, 4.3, NA))
+  expect_equal(x$grondslag, c("peilbesluit", "peilenplan", NA))
   expect_equal(x$kunstwerk, c("KST-1", "KST-2", NA))
   expect_equal(x$kleur, c(peil_classes$colour[3], peil_classes$colour[4], "#9e9e9e"))
 })
@@ -65,7 +71,8 @@ test_that("peil_write_web writes a FeatureCollection in WGS84 with the legend", 
   expect_length(j$data$features, 3)
   f <- j$data$features[[3]]
   expect_equal(f$geometry$type, "MultiPolygon")
-  expect_null(f$properties$zomerpeil)
+  expect_null(f$properties$peil_max)
+  expect_null(f$properties$grondslag)
   expect_null(f$properties$klasse)
   lon <- f$geometry$coordinates[[1]][[1]][[1]][[1]]
   lat <- f$geometry$coordinates[[1]][[1]][[1]][[2]]

@@ -195,7 +195,8 @@ async function boot(){
  const pm=v=>v==null?'onbekend':nl(v).replace('-','\u2212')+' m NAP';
  const peilPop=p=>'<div class="pp"><div class="pc">Peilgebied'+(p.code?' · '+esc(p.code):'')+'</div><b>'+esc(p.naam||p.kunstwerk||'Peilgebied')+'</b>'+
   (p.kunstwerk&&p.kunstwerk!==p.naam?'<p>Geregeld door '+esc(p.kunstwerk)+'</p>':'')+
-  (peilInfo.met_peil?(p.vast?'<p>Streefpeil: '+pm(p.zomerpeil)+' (hele jaar)</p>':'<p>Zomerpeil: '+pm(p.zomerpeil)+'<br>Winterpeil: '+pm(p.winterpeil)+'</p>'):'<p>Streefpeil staat niet in deze bron.</p>')+
+  (peilInfo.met_peil?(p.peil_max==null?'<p>Maxpeil: onbekend</p>':'<p>Maxpeil: '+pm(p.peil_max)+(p.vast?'':'<br>Minpeil: '+pm(p.peil_min))+'</p>')+
+   (p.grondslag?'<p>Vastgelegd in: '+esc(p.grondslag)+'</p>':''):'<p>Streefpeil staat niet in deze bron.</p>')+
   '<div class="psrc">'+esc(peilInfo.bron)+'</div></div>';
  const peilL=peilInfo?L.geoJSON(peilInfo.data,{pane:'peil',interactive:false,style:f=>({color:'#37474f',weight:.6,opacity:.7,fillColor:f.properties.kleur,fillOpacity:.45})}):null;
  // the areas lie under the routes and stops, so a click is matched to an area by point-in-polygon
@@ -273,7 +274,7 @@ async function boot(){
  locate();
  const lg=L.control({position:innerWidth<700?'topright':'bottomleft'});
  lg.onAdd=()=>{const d=L.DomUtil.create('div','legend');d.innerHTML='<details'+(innerWidth<700?'':' open')+'><summary>Legenda</summary>'+(remInfo?'<div id="remleg"><b>Hoogte t.o.v. het water (m)</b><div class="ramp" style="background:'+remInfo.legend.gradient+'"></div><div class="rampr">'+remInfo.legend.ticks.map(t=>'<span style="left:'+t.pct+'%">'+esc(t.label).replace('-','\u2212')+'</span>').join('')+'</div><small>Bruin: lager dan het water in de Eem en de beken. Wit: even hoog. Blauw: hoger. Waterpeil benaderd uit de oever (AHN4); ver van de Eem en de beken globaal.</small></div>':'')+
-  (peilInfo?'<div id="peilleg" style="display:none"><b>'+(peilInfo.met_peil?'Zomerpeil (m NAP)':'Peilgebieden per stuw')+'</b>'+peilInfo.legend.map(x=>'<div class="k"><s style="background:'+x.colour+';opacity:.7;border-radius:2px"></s>'+esc(x.label)+'</div>').join('')+'<small>'+(peilInfo.met_peil?'Streefpeil van het waterschap, geen gemeten waterstand. Klik op een gebied voor zomer- en winterpeil.':'Zonder streefpeil.')+'</small></div>':'')+
+  (peilInfo?'<div id="peilleg" style="display:none"><b>'+(peilInfo.met_peil?'Maxpeil (m NAP)':'Peilgebieden per stuw')+'</b>'+peilInfo.legend.map(x=>'<div class="k"><s style="background:'+x.colour+';opacity:.7;border-radius:2px"></s>'+esc(x.label)+'</div>').join('')+'<small>'+(peilInfo.met_peil?'Maximaal streefpeil van het waterschap, geen gemeten waterstand. Klik op een gebied voor het peil.':'Zonder streefpeil.')+'</small></div>':'')+
   '<div class="k"><i style="background:#8fc31f;opacity:.55;height:4px;border-radius:2px"></i>Klompenpad</div><div class="k"><i style="background:#e08a2c;opacity:.45;height:3px;border-radius:2px"></i>streekpad / LAW-route</div>'+
   '<div class="k"><i style="background:repeating-linear-gradient(90deg,#7a4a1b 0 5px,transparent 5px 8px)"></i>onverhard pad</div><div class="k"><i style="background:#a9a29a"></i>weg</div><div class="k"><i style="background:#f4a261"></i>hoofdweg</div><div class="k"><i style="background:repeating-linear-gradient(90deg,#333 0 6px,transparent 6px 10px)"></i>spoor</div><div class="k"><s style="background:#00b4d8;border-radius:2px;transform:rotate(45deg)"></s>water en mensen</div><div class="k"><s style="background:#ff006e;border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)"></s>te controleren</div>'+
   Object.entries(CC).map(([k,[c,l]])=>'<div class="k"><s style="background:'+c+'"></s>'+l+'</div>').join('')+
