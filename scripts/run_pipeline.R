@@ -9,6 +9,8 @@
 #   Rscript scripts/run_pipeline.R 13         # maps to print, only when asked (needs step 11)
 #   Rscript scripts/run_pipeline.R 14         # water level areas with target levels (web map
 #                                             # layer, off by default), only when asked
+#   Rscript scripts/run_pipeline.R 15         # AHN elevation map in AHN colours (web map
+#                                             # layer, off by default), only when asked
 #
 # Downloads (steps 01, 02b and 03c) are skipped when their files in data/raw/
 # exist; delete them to fetch fresh data. A full run with downloads takes
@@ -55,9 +57,10 @@ steps <- list(
   "11" = \(cfg) run_script(cfg, "11_rem_eemsysteem.R"),
   "12" = \(cfg) run_script(cfg, "12_waterkwaliteit_wkp.R"),
   "13" = step_print,
-  "14" = \(cfg) run_script(cfg, "14_peilgebieden.R")
+  "14" = \(cfg) run_script(cfg, "14_peilgebieden.R"),
+  "15" = \(cfg) run_script(cfg, "15_ahn_webkaart.R")
 )
-default_steps <- setdiff(names(steps), c("10", "11", "12", "13", "14"))
+default_steps <- setdiff(names(steps), c("10", "11", "12", "13", "14", "15"))
 
 wanted <- commandArgs(trailingOnly = TRUE)
 if (length(wanted) == 0) wanted <- default_steps
