@@ -10,7 +10,7 @@ areas <- function() {
   sf::st_sf(
     code = c("GPG_2", "GPG_1", "GPG_3", "GPG_4"),
     naam = c("Stuw B", "Stuw A", NA, "klein"),
-    kunstwerk = c("KST-2", "KST-1", NA, NA),
+    kunstwerk = c("KST-2", "KST-1", "2078", NA),
     max_peil = c(4.1, 999, NA, 1),
     min_peil = c(3.8, 2.3, NA, 1),
     geometry = sf::st_sfc(
@@ -42,6 +42,7 @@ test_that("peil_prepare adds levels and colours, drops slivers and sorts by code
   expect_equal(x$code, c("GPG_1", "GPG_2", "GPG_3"))
   expect_equal(x$zomerpeil, c(2.3, 4.1, NA))
   expect_equal(x$winterpeil, c(2.3, 3.8, NA))
+  expect_equal(x$kunstwerk, c("KST-1", "KST-2", NA))
   expect_equal(x$kleur, c(peil_classes$colour[3], peil_classes$colour[4], "#9e9e9e"))
 })
 

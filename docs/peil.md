@@ -4,7 +4,7 @@ Optionele laag op de webkaart, standaard uit: de peilgebieden van Waterschap
 Vallei en Veluwe in en rond het stroomgebied van de Eem, gekleurd naar het
 zomerpeil (m NAP). Klik op een gebied voor het zomer- en winterpeil.
 
-Draaien: `Rscript scripts/14_peilgebieden.R arcgis` (met streefpeilen) of
+Draaien: `Rscript scripts/14_peilgebieden.R arcgis` (met streefpeilen; zo is `web/peil.json` op 18-12-2026 gemaakt: 1.113 peilvakken, 1.026 met peil, zomerpeil -1,76 tot 25,50 m NAP) of
 `Rscript scripts/14_peilgebieden.R pdok` (alleen de gebieden). Het script
 schrijft `web/peil.json`; stap 08 neemt dat bestand mee in de losse HTML.
 

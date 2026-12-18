@@ -219,6 +219,8 @@ peil_prepare <- function(x, within = NULL, tol = 15, min_area = 2500) {
   x$zomerpeil <- round(s$zomerpeil, 2)
   x$winterpeil <- round(s$winterpeil, 2)
   x$vast <- s$vast
+  # the register sometimes holds an internal number instead of the structure's code
+  x$kunstwerk[grepl("^[0-9]+$", x$kunstwerk)] <- NA
   x$klasse <- peil_class(x$zomerpeil)
   x$kleur <- ifelse(is.na(x$klasse), "#9e9e9e", peil_classes$colour[x$klasse])
   sf::st_geometry(x) <- sf::st_simplify(sf::st_geometry(x), preserveTopology = TRUE, dTolerance = tol)
