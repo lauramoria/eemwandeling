@@ -5,7 +5,8 @@
 #
 # Inputs : web/index.html, web/data.json, web/top10.json,
 #          web/lib/leaflet.{js,css}, web/lib/fonts/*.woff2,
-#          web/rem_kaart.webp + web/rem_kaart.json (step 11)
+#          web/rem_kaart.webp + web/rem_kaart.json (step 11),
+#          web/peil.json (step 14, optional)
 # Output : output/Eemwandeling_kaart.html
 #
 # Uses only base R and {jsonlite}/{base64enc}, so the GitHub Action needs no
@@ -59,6 +60,9 @@ standalone_html <- function(web) {
   rem <- jsonlite::fromJSON(file.path(web, "rem_kaart.json"), simplifyVector = FALSE)
   rem$url <- data_uri(file.path(web, "rem_kaart.webp"), "image/webp")
   parts["rem"] <- jsonlite::toJSON(rem, auto_unbox = TRUE, digits = NA)
+  # optional layer: water level areas with target levels (step 14)
+  peil <- file.path(web, "peil.json")
+  if (file.exists(peil)) parts["peil"] <- read_text(peil)
   for (f in sort(list.files(file.path(web, "lib", "fonts"), pattern = "\\.woff2$", full.names = TRUE))) {
     html <- gsub(
       paste0("url(lib/fonts/", basename(f), ")"),
