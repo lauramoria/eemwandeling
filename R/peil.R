@@ -11,10 +11,12 @@
 #'   level decree, one per weir, without level values.
 #' * The ArcGIS layer "Peilvakken" of Waterschap Vallei en Veluwe (from its
 #'   asset register DAMO): the same kind of areas with a maximum and a minimum
-#'   level (`WS_MAX_PEIL`, `WS_MIN_PEIL`). The layer states no licence, only
-#'   "Waterschap Vallei en Veluwe". Reading the maximum as the summer level
-#'   and the minimum as the winter level is an assumption (Deltares' nlmod
-#'   reads them the same way) that should be checked with the water board.
+#'   target level (`WS_MIN_PEIL`, `WS_MAX_PEIL`), a lower and upper limit
+#'   (`WS_ONDERGRENSPEIL`, `WS_BOVENGRENSPEIL`) and the basis of the level
+#'   (`WS_TYPEPEILVAK`: peilenplan or peilbesluit). The layer has no summer or
+#'   winter level and does not say whether a level is flexible or natural;
+#'   the maps therefore show the range as it is. The layer states no licence,
+#'   only "Waterschap Vallei en Veluwe".
 #'
 #' @name peil
 NULL
@@ -37,6 +39,10 @@ peil_arcgis_fields <- c(
   "CODE", "NAAM", "WS_REGELKUNSTWERK", "WS_MAX_PEIL", "WS_MIN_PEIL",
   "WS_ONDERGRENSPEIL", "WS_BOVENGRENSPEIL", "WS_TYPEPEILVAK"
 )
+
+#' Coded values of `WS_TYPEPEILVAK` (domain PUB_WS_type_Peilvak)
+#' @export
+peil_types <- c("1" = "peilenplan", "2" = "peilbesluit")
 
 #' Colour classes of the target level (m NAP)
 #'
@@ -66,24 +72,24 @@ peil_clean <- function(x, range = c(-5, 60)) {
   x
 }
 
-#' Summer and winter level of each area
+#' Target level range of each area
 #'
-#' Uses the maximum level as summer level and the minimum level as winter
-#' level (see [peil]). When only one of the two is known, both get that value
-#' and `vast` is `TRUE` (a fixed level all year).
+#' Cleans the minimum and maximum target level. When only one of the two is
+#' known, both get that value. `vast` is `TRUE` when minimum and maximum are
+#' equal (one target level, no range).
 #'
-#' @param max_peil,min_peil Numeric levels in m NAP (raw values).
-#' @return A data frame with `zomerpeil`, `winterpeil` and `vast`.
-peil_seasons <- function(max_peil, min_peil) {
-  zomer <- peil_clean(max_peil)
-  winter <- peil_clean(min_peil)
-  zomer <- ifelse(is.na(zomer), winter, zomer)
-  winter <- ifelse(is.na(winter), zomer, winter)
-  data.frame(
-    zomerpeil = zomer,
-    winterpeil = winter,
-    vast = !is.na(zomer) & abs(zomer - winter) < 1e-6
-  )
+#' @param min_peil,max_peil Numeric levels in m NAP (raw values).
+#' @return A data frame with `peil_min`, `peil_max` and `vast`.
+peil_range <- function(min_peil, max_peil) {
+  lo <- peil_clean(min_peil)
+  hi <- peil_clean(max_peil)
+  lo <- ifelse(is.na(lo), hi, lo)
+  hi <- ifelse(is.na(hi), lo, hi)
+  swap <- !is.na(lo) & lo > hi
+  tmp <- lo[swap]
+  lo[swap] <- hi[swap]
+  hi[swap] <- tmp
+  data.frame(peil_min = lo, peil_max = hi, vast = !is.na(lo) & abs(hi - lo) < 1e-6)
 }
 
 #' Colour class of a level
@@ -135,7 +141,8 @@ peil_read_ogc <- function(url, user_agent = "eemwandeling-kaart/1.0") {
 #' @param bbox Numeric `c(lon_min, lat_min, lon_max, lat_max)`.
 #' @param water_board Name of the water manager to keep.
 #' @param user_agent User agent.
-#' @return sf (RD New) with `code`, `naam` and empty level columns.
+#' @return sf (RD New) with `code`, `naam` and empty level columns, as
+#'   [peil_fetch_arcgis()].
 peil_fetch_pdok <- function(bbox, water_board = "Waterschap Vallei en Veluwe",
                             user_agent = "eemwandeling-kaart/1.0") {
   url <- paste0(peil_pdok_url, "?f=json&limit=1000&bbox=", paste(bbox, collapse = ","))
@@ -147,6 +154,9 @@ peil_fetch_pdok <- function(bbox, water_board = "Waterschap Vallei en Veluwe",
     kunstwerk = NA_character_,
     max_peil = NA_real_,
     min_peil = NA_real_,
+    ondergrens = NA_real_,
+    bovengrens = NA_real_,
+    type = NA_integer_,
     geometry = sf::st_transform(sf::st_geometry(x), 28992)
   )
 }
@@ -156,7 +166,8 @@ peil_fetch_pdok <- function(bbox, water_board = "Waterschap Vallei en Veluwe",
 #' @param bbox Numeric `c(lon_min, lat_min, lon_max, lat_max)`.
 #' @param user_agent User agent.
 #' @param page_size Records per request (the service allows 2000).
-#' @return sf (RD New) with `code`, `naam`, `kunstwerk`, `max_peil`, `min_peil`.
+#' @return sf (RD New) with `code`, `naam`, `kunstwerk`, `max_peil`, `min_peil`,
+#'   `ondergrens`, `bovengrens` and `type`.
 peil_fetch_arcgis <- function(bbox, user_agent = "eemwandeling-kaart/1.0", page_size = 1000) {
   pages <- list()
   offset <- 0
@@ -192,13 +203,17 @@ peil_fetch_arcgis <- function(bbox, user_agent = "eemwandeling-kaart/1.0", page_
     kunstwerk = dplyr::na_if(trimws(x$WS_REGELKUNSTWERK), ""),
     max_peil = as.numeric(x$WS_MAX_PEIL),
     min_peil = as.numeric(x$WS_MIN_PEIL),
+    ondergrens = as.numeric(x$WS_ONDERGRENSPEIL),
+    bovengrens = as.numeric(x$WS_BOVENGRENSPEIL),
+    type = as.integer(x$WS_TYPEPEILVAK),
     geometry = sf::st_transform(sf::st_geometry(x), 28992)
   )
 }
 
 #' Prepare the areas for the web map
 #'
-#' Adds summer and winter level and colour class, keeps the areas that touch
+#' Adds the target level range, limits, basis and colour class (by the
+#' maximum target level), keeps the areas that touch
 #' `within` (e.g. the catchment of the Eem system), simplifies the outlines
 #' and drops slivers.
 #'
@@ -206,8 +221,9 @@ peil_fetch_arcgis <- function(bbox, user_agent = "eemwandeling-kaart/1.0", page_
 #' @param within Optional sf/sfc (RD New); areas that do not intersect it are dropped.
 #' @param tol Simplification tolerance (m).
 #' @param min_area Smallest area kept (m2).
-#' @return sf (RD New) with `code`, `naam`, `kunstwerk`, `zomerpeil`,
-#'   `winterpeil`, `vast`, `klasse` and `kleur`.
+#' @return sf (RD New) with `code`, `naam`, `kunstwerk`, `peil_min`,
+#'   `peil_max`, `vast`, `ondergrens`, `bovengrens`, `grondslag`, `klasse`
+#'   and `kleur`.
 peil_prepare <- function(x, within = NULL, tol = 15, min_area = 2500) {
   x <- sf::st_make_valid(x)
   if (!is.null(within)) {
@@ -215,17 +231,23 @@ peil_prepare <- function(x, within = NULL, tol = 15, min_area = 2500) {
     x <- x[hit, ]
   }
   x <- x[as.numeric(sf::st_area(x)) >= min_area, ]
-  s <- peil_seasons(x$max_peil, x$min_peil)
-  x$zomerpeil <- round(s$zomerpeil, 2)
-  x$winterpeil <- round(s$winterpeil, 2)
-  x$vast <- s$vast
+  r <- peil_range(x$min_peil, x$max_peil)
+  x$peil_min <- round(r$peil_min, 2)
+  x$peil_max <- round(r$peil_max, 2)
+  x$vast <- r$vast
+  x$ondergrens <- round(peil_clean(x$ondergrens), 2)
+  x$bovengrens <- round(peil_clean(x$bovengrens), 2)
+  x$grondslag <- unname(peil_types[as.character(x$type)])
   # the register sometimes holds an internal number instead of the structure's code
   x$kunstwerk[grepl("^[0-9]+$", x$kunstwerk)] <- NA
-  x$klasse <- peil_class(x$zomerpeil)
+  x$klasse <- peil_class(x$peil_max)
   x$kleur <- ifelse(is.na(x$klasse), "#9e9e9e", peil_classes$colour[x$klasse])
   sf::st_geometry(x) <- sf::st_simplify(sf::st_geometry(x), preserveTopology = TRUE, dTolerance = tol)
   x <- x[!sf::st_is_empty(x), ]
-  x[order(x$code), c("code", "naam", "kunstwerk", "zomerpeil", "winterpeil", "vast", "klasse", "kleur")]
+  x[order(x$code), c(
+    "code", "naam", "kunstwerk", "peil_min", "peil_max", "vast", "ondergrens", "bovengrens",
+    "grondslag", "klasse", "kleur"
+  )]
 }
 
 #' Legend of the level layer
@@ -264,7 +286,7 @@ peil_write_web <- function(x, path, source, digits = 5) {
   })
   out <- list(
     bron = source,
-    met_peil = any(!is.na(x$zomerpeil)),
+    met_peil = any(!is.na(x$peil_max)),
     legend = peil_legend(x),
     data = list(type = "FeatureCollection", features = feats)
   )

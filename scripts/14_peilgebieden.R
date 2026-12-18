@@ -3,7 +3,8 @@
 #
 # Source, set with `source_choice` below:
 #   "arcgis" - ArcGIS layer "Peilvakken" of Waterschap Vallei en Veluwe:
-#              areas plus maximum/minimum level (read as summer/winter level).
+#              areas plus minimum/maximum target level, lower/upper limit and
+#              basis (peilenplan or peilbesluit). No summer/winter level.
 #   "pdok"   - PDOK Waterschappen Waterbeheergebieden IMWA, peilbesluitgebied:
 #              the same areas, without levels (CC BY-SA 4.0).
 # See R/peil.R and docs/peil.md for licences and assumptions.
@@ -26,8 +27,8 @@ if (source_choice == "arcgis") {
   raw <- peil_fetch_arcgis(search_bbox)
   bron <- paste0(
     "Peilvakken, Waterschap Vallei en Veluwe (beheerregister/DAMO, laatst bewerkt april 2025; ",
-    "geen licentie vermeld), opgehaald ", today, ". Zomerpeil = maximumpeil, winterpeil = ",
-    "minimumpeil (aanname). Streefpeilen, geen gemeten waterstanden; grenzen indicatief."
+    "geen licentie vermeld), opgehaald ", today, ". De laag geeft een minimum- en maximumstreefpeil, ",
+    "geen zomer- of winterpeil. Streefpeilen, geen gemeten waterstanden; grenzen indicatief."
   )
 } else if (source_choice == "pdok") {
   raw <- peil_fetch_pdok(search_bbox)
@@ -42,9 +43,9 @@ message("Areas read: ", nrow(raw))
 
 areas <- peil_prepare(raw)
 message(sprintf(
-  "Areas kept: %d, with level: %d, summer level %.2f to %.2f m NAP",
-  nrow(areas), sum(!is.na(areas$zomerpeil)),
-  suppressWarnings(min(areas$zomerpeil, na.rm = TRUE)), suppressWarnings(max(areas$zomerpeil, na.rm = TRUE))
+  "Areas kept: %d, with level: %d, maximum target level %.2f to %.2f m NAP",
+  nrow(areas), sum(!is.na(areas$peil_max)),
+  suppressWarnings(min(areas$peil_max, na.rm = TRUE)), suppressWarnings(max(areas$peil_max, na.rm = TRUE))
 ))
 
 sf::st_write(areas, file.path(out_dir, "peilgebieden.gpkg"), "peilgebieden", delete_dsn = TRUE, quiet = TRUE)
