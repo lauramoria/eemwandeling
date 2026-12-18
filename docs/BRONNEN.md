@@ -23,6 +23,8 @@ De scripts in `scripts/` en `tests/`, de opbouw van de kaart en de berekeningen 
 | OpenStreetMap-paden | OpenStreetMap-bijdragers | padennetwerk voor de routeberekening | ODbL | Overpass API, met de hand | 02b, 03 |
 | OpenStreetMap-wandelroutes | OpenStreetMap-bijdragers | Klompenpaden, streekpaden, LAW-routes | ODbL | Overpass API, met de hand | 02b, 03 |
 | BRT Achtergrondkaart | Kadaster via PDOK | achtergrond in QGIS/QField en bij inzoomen op de webkaart | CC BY 4.0 | WMTS | 06, 08 |
+| Peilbesluitgebieden (IMWA) | Waterschap Vallei en Veluwe via Het Waterschapshuis en PDOK | peilgebieden per stuw, zonder streefpeil (optionele laag) | CC BY-SA 4.0 (volgens de PDOK OGC API, 18-12-2026) | OGC API Features | 14 |
+| Peilvakken | Waterschap Vallei en Veluwe (ArcGIS, beheerregister/DAMO) | peilvakken met maximum- en minimumpeil (optionele laag, als dit gebruikt mag worden) | geen licentie vermeld | ArcGIS REST | 14 |
 
 De licenties van TOP10NL en BGT zijn op 17 december 2026 gecontroleerd in de PDOK OGC API. Die van AHN en de Achtergrondkaart zijn nog niet opnieuw gecontroleerd.
 

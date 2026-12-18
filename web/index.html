@@ -68,7 +68,7 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 .legend .k s{flex:none;display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid #222}
 .ramp{height:10px;border-radius:3px}
 .rampr{position:relative;height:13px;font-size:10px;margin-bottom:3px}.rampr span{position:absolute;transform:translateX(-50%)}
-#remleg{margin-bottom:8px}#remleg small{display:block;color:#555;line-height:1.25}
+#remleg,#peilleg{margin-bottom:8px}#peilleg small{display:block;color:#555;line-height:1.25;margin-top:4px}.psrc{white-space:normal;font-size:11px;color:#555;line-height:1.3;margin-top:6px}#remleg small{display:block;color:#555;line-height:1.25}
 .leaflet-control-layers-toggle{background-image:none!important;width:auto!important;height:auto!important;padding:6px 10px;font:600 13px Inter,sans-serif;color:#1b2329;text-decoration:none}
 .leaflet-control-layers-toggle::after{content:"Lagen"}
 </style>
@@ -153,7 +153,7 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 <strong style="color:var(--ink)">Bronnen en kanttekeningen</strong>
 <ul>
 <li>Letters waternamen: Alegreya Sans (SIL Open Font License).</li>
-<li>Paden en wandelroutes (Klompenpaden, streekpaden en LAW-routes, zoals ze in OpenStreetMap als wandelroute zijn ingetekend; de actuele route staat bij de beheerder, bijv. de Klompenpaden-app): OpenStreetMap (© OpenStreetMap-bijdragers, ODbL). Controle van de paden: BGT via PDOK (CC0 1.0). Water, wegen, namen en zuiveringen: TOP10NL via PDOK (Kadaster, CC BY 4.0). Letters: Cormorant Garamond (SIL Open Font License). Hoogte ten opzichte van het water (REM): eigen berekening met AHN4 via PDOK (CC0), waterpeil benaderd uit de laagste oever. Bronnen per stop staan in de stopkaartjes en in stopplaatsen.csv.</li>
+<li>Paden en wandelroutes (Klompenpaden, streekpaden en LAW-routes, zoals ze in OpenStreetMap als wandelroute zijn ingetekend; de actuele route staat bij de beheerder, bijv. de Klompenpaden-app): OpenStreetMap (© OpenStreetMap-bijdragers, ODbL). Controle van de paden: BGT via PDOK (CC0 1.0). Water, wegen, namen en zuiveringen: TOP10NL via PDOK (Kadaster, CC BY 4.0). Letters: Cormorant Garamond (SIL Open Font License). Hoogte ten opzichte van het water (REM): eigen berekening met AHN4 via PDOK (CC0), waterpeil benaderd uit de laagste oever. Peilgebieden en streefpeilen (optionele laag): Waterschap Vallei en Veluwe, zie de bronregel in de laag; streefpeilen zijn geen gemeten waterstanden. Bronnen per stop staan in de stopkaartjes en in stopplaatsen.csv.</li>
 <li>De routes zijn berekend over het padennetwerk van OpenStreetMap, met voorkeur voor paden dicht bij het water en voor gemarkeerde wandelroutes zoals Klompenpaden, en daarna getoetst aan de BGT. Toegankelijkheid en begaanbaarheid moeten in het veld worden gecontroleerd. Posities met 'bij benadering' zijn niet ter plekke gecontroleerd.</li>
 <li>Voor onderweg met aantekeningen: open Eemwandeling.qgz in QField. Alles is te reproduceren met de scripts in de map Eemwandeling_kaart (Python en QGIS).</li>
 </ul>
@@ -189,6 +189,20 @@ async function boot(){
  let brtOk=false;const topo=()=>brtOk&&map.hasLayer(brt)&&map.getZoom()>=13.5;brt.on('tileload',()=>{if(!brtOk){brtOk=true;zr();zn()}});
  const remInfo=E?E.rem:await fetch('rem_kaart.json').then(r=>r.ok?r.json():null).catch(()=>null);
  const remL=remInfo?L.imageOverlay(E?remInfo.url:'rem_kaart.webp',remInfo.bounds,{interactive:false,pane:'hoogte'}).addTo(map):null;
+ // water level areas with their target levels (step 14), off by default
+ const peilInfo=E?(E.peil||null):await fetch('peil.json').then(r=>r.ok?r.json():null).catch(()=>null);
+ map.createPane('peil').style.zIndex=360;
+ const pm=v=>v==null?'onbekend':nl(v).replace('-','\u2212')+' m NAP';
+ const peilPop=p=>'<div class="pp"><div class="pc">Peilgebied'+(p.code?' · '+esc(p.code):'')+'</div><b>'+esc(p.naam||p.kunstwerk||'Peilgebied')+'</b>'+
+  (p.kunstwerk&&p.kunstwerk!==p.naam?'<p>Geregeld door '+esc(p.kunstwerk)+'</p>':'')+
+  (peilInfo.met_peil?(p.vast?'<p>Streefpeil: '+pm(p.zomerpeil)+' (hele jaar)</p>':'<p>Zomerpeil: '+pm(p.zomerpeil)+'<br>Winterpeil: '+pm(p.winterpeil)+'</p>'):'<p>Streefpeil staat niet in deze bron.</p>')+
+  '<div class="psrc">'+esc(peilInfo.bron)+'</div></div>';
+ const peilL=peilInfo?L.geoJSON(peilInfo.data,{pane:'peil',interactive:false,style:f=>({color:'#37474f',weight:.6,opacity:.7,fillColor:f.properties.kleur,fillOpacity:.45})}):null;
+ // the areas lie under the routes and stops, so a click is matched to an area by point-in-polygon
+ const inRing=(x,y,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
+ const inMulti=(x,y,mp)=>mp.some(poly=>inRing(x,y,poly[0])&&!poly.slice(1).some(h=>inRing(x,y,h)));
+ if(peilL)map.on('click',e=>{if(!map.hasLayer(peilL))return;const x=e.latlng.lng,y=e.latlng.lat;
+  const f=peilInfo.data.features.find(f=>inMulti(x,y,f.geometry.coordinates));if(f)L.popup({maxWidth:300}).setLatLng(e.latlng).setContent(peilPop(f.properties)).openOn(map)});
  const water=L.geoJSON(D.water,{style:{color:'#8db8dc',weight:1},interactive:false}).addTo(map);
  const wegen=L.geoJSON(null,{style:f=>({color:'#a9a29a',weight:f.properties.typeweg==='straat'?.6:f.properties.typeweg==='lokale weg'?1:1.6,opacity:.9}),interactive:false});
  const PS={'onverhard pad':{color:'#7a4a1b',weight:1.6,opacity:.85,dashArray:'4 3'}};
@@ -254,16 +268,18 @@ async function boot(){
      (p.let_op?`<div class="lo">Let op: ${esc(p.let_op)}</div>`:'')+srcBlock(p)+meeLink(f)+`</div>`},{maxWidth:320,minWidth:240,autoPanPadding:[20,20]});
   m.on('add',()=>{const e=m.getElement();if(e)e.style.background=c});
   stopMarkers[p.id]=m;st.addLayer(m)}
- L.control.layers(null,{'Te controleren':window._chk,'Route volgens BGT':window._bgtL,'Bronnen per stop':bronL,'Klompenpaden en streekpaden':wroutes,'Water en mensen':wm,'Hoofdwegen':hoofd,'Spoor':spoor,...(remL?{'Hoogte t.o.v. het water (REM)':remL}:{}),'Beken Eem-systeem':kern,'Namen beken':labels,'Landschapsnamen':land,'Straten en gebouwen (bij inzoomen)':brt,'Wegen (bij inzoomen)':wegenG,'Onverharde paden (bij inzoomen)':padenG,'Kortere start en dagen':window._kortL,'Kilometers':window._kmL,'Overig water':water,'Rwzi':rw,'Stopplaatsen':st},{collapsed:true}).addTo(map);
+ L.control.layers(null,{'Te controleren':window._chk,'Route volgens BGT':window._bgtL,'Bronnen per stop':bronL,'Klompenpaden en streekpaden':wroutes,'Water en mensen':wm,'Hoofdwegen':hoofd,'Spoor':spoor,...(remL?{'Hoogte t.o.v. het water (REM)':remL}:{}),...(peilL?{'Peilgebieden (streefpeil)':peilL}:{}),'Beken Eem-systeem':kern,'Namen beken':labels,'Landschapsnamen':land,'Straten en gebouwen (bij inzoomen)':brt,'Wegen (bij inzoomen)':wegenG,'Onverharde paden (bij inzoomen)':padenG,'Kortere start en dagen':window._kortL,'Kilometers':window._kmL,'Overig water':water,'Rwzi':rw,'Stopplaatsen':st},{collapsed:true}).addTo(map);
  L.control.scale({imperial:false,position:'bottomright'}).addTo(map);
  locate();
  const lg=L.control({position:innerWidth<700?'topright':'bottomleft'});
  lg.onAdd=()=>{const d=L.DomUtil.create('div','legend');d.innerHTML='<details'+(innerWidth<700?'':' open')+'><summary>Legenda</summary>'+(remInfo?'<div id="remleg"><b>Hoogte t.o.v. het water (m)</b><div class="ramp" style="background:'+remInfo.legend.gradient+'"></div><div class="rampr">'+remInfo.legend.ticks.map(t=>'<span style="left:'+t.pct+'%">'+esc(t.label).replace('-','\u2212')+'</span>').join('')+'</div><small>Bruin: lager dan het water in de Eem en de beken. Wit: even hoog. Blauw: hoger. Waterpeil benaderd uit de oever (AHN4); ver van de Eem en de beken globaal.</small></div>':'')+
+  (peilInfo?'<div id="peilleg" style="display:none"><b>'+(peilInfo.met_peil?'Zomerpeil (m NAP)':'Peilgebieden per stuw')+'</b>'+peilInfo.legend.map(x=>'<div class="k"><s style="background:'+x.colour+';opacity:.7;border-radius:2px"></s>'+esc(x.label)+'</div>').join('')+'<small>'+(peilInfo.met_peil?'Streefpeil van het waterschap, geen gemeten waterstand. Klik op een gebied voor zomer- en winterpeil.':'Zonder streefpeil.')+'</small></div>':'')+
   '<div class="k"><i style="background:#8fc31f;opacity:.55;height:4px;border-radius:2px"></i>Klompenpad</div><div class="k"><i style="background:#e08a2c;opacity:.45;height:3px;border-radius:2px"></i>streekpad / LAW-route</div>'+
   '<div class="k"><i style="background:repeating-linear-gradient(90deg,#7a4a1b 0 5px,transparent 5px 8px)"></i>onverhard pad</div><div class="k"><i style="background:#a9a29a"></i>weg</div><div class="k"><i style="background:#f4a261"></i>hoofdweg</div><div class="k"><i style="background:repeating-linear-gradient(90deg,#333 0 6px,transparent 6px 10px)"></i>spoor</div><div class="k"><s style="background:#00b4d8;border-radius:2px;transform:rotate(45deg)"></s>water en mensen</div><div class="k"><s style="background:#ff006e;border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)"></s>te controleren</div>'+
   Object.entries(CC).map(([k,[c,l]])=>'<div class="k"><s style="background:'+c+'"></s>'+l+'</div>').join('')+
   '</details>';L.DomEvent.disableClickPropagation(d);return d};
  lg.addTo(map);
+ if(peilL){const pl=document.getElementById('peilleg');map.on('overlayadd overlayremove',e=>{if(e.layer===peilL&&pl)pl.style.display=e.type==='overlayadd'?'':'none'})}
  if(remL){const rl=document.getElementById('remleg');map.on('overlayadd overlayremove',e=>{if(e.layer===remL&&rl)rl.style.display=e.type==='overlayadd'?'':'none'})}
  const pick=document.getElementById('pick');
  pick.innerHTML=Object.keys(RN).map(r=>`<button type="button" id="r-${r}" style="--c:${RC[r]}" aria-pressed="false"><i></i>${esc(RN[r])} <span style="font-weight:400">· ${esc(RS[r])}</span></button>`).join('');
