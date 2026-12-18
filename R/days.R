@@ -97,7 +97,7 @@ read_starts <- function(cfg) {
 #'
 #' @param ids Stop ids separated by `;`, as in the column `stops`.
 #' @param stops Data frame with `id` and `naam`.
-#' @return Text such as `"Groot Stoutenburg en Bloeidaal"`, or `""`.
+#' @return Text such as `"Groot Stoutenburg, Bloeidaal"`, or `""`.
 day_stops_text <- function(ids, stops) {
   map_chr(ids, \(x) {
     if (is.na(x) || !nzchar(x)) {
@@ -106,6 +106,7 @@ day_stops_text <- function(ids, stops) {
     id <- strsplit(x, ";", fixed = TRUE)[[1]]
     nm <- stops$naam[match(id, stops$id)]
     nm <- ifelse(is.na(nm), id, nm)
-    if (length(nm) == 1) nm else paste(paste(nm[-length(nm)], collapse = ", "), "en", nm[length(nm)])
+    # names can hold "en" themselves, so a comma between them
+    paste(nm, collapse = ", ")
   })
 }

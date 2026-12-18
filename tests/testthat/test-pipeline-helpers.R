@@ -260,5 +260,5 @@ test_that("the stops of a day are named", {
   skip_if_not_installed("sfnetworks")
   source(file.path(eem_root, "R", "days.R"), local = TRUE)
   s <- tibble(id = c("V03", "V05", "E04"), naam = c("Groot Stoutenburg", "Bloeidaal", "Ocrieteiland"))
-  expect_equal(day_stops_text(c("V03;V05", "E04", NA, "V03;V05;E04"), s), c("Groot Stoutenburg en Bloeidaal", "Ocrieteiland", "", "Groot Stoutenburg, Bloeidaal en Ocrieteiland"))
+  expect_equal(day_stops_text(c("V03;V05", "E04", NA, "V03;V05;E04"), s), c("Groot Stoutenburg, Bloeidaal", "Ocrieteiland", "", "Groot Stoutenburg, Bloeidaal, Ocrieteiland"))
 })

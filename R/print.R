@@ -707,7 +707,7 @@ walking_day_lines <- function(w) {
     return(character())
   }
   if (!isTRUE(w$three_days)) {
-    return(sprintf("In drie dagen vanaf %s: %s", d$naam[1], days_text(d)))
+    return(sprintf("Ook in drie dagen, vanaf %s: %s km (%s km)", d$naam[1], dutch(max(d$km_tot) - min(d$km_van), 1), paste(dutch(d$km, 1), collapse = " + ")))
   }
   stops <- day_stops_text(d$stops %||% rep(NA_character_, nrow(d)), st_drop_geometry(w$stops))
   sprintf(

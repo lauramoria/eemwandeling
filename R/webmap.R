@@ -375,14 +375,14 @@ step_webmap <- function(cfg = eem_config()) {
 web_days <- function(cfg, stops_route, routes) {
   d <- read_days(cfg, stops_route, routes)
   lonlat <- \(x, y) st_coordinates(st_transform(st_as_sf(tibble(x = x, y = y), coords = c("x", "y"), crs = st_crs(routes)), 4326))
-  van <- lonlat(d$van_x, d$van_y)
-  tot <- lonlat(d$tot_x, d$tot_y)
+  van_ll <- lonlat(d$van_x, d$van_y)
+  tot_ll <- lonlat(d$tot_x, d$tot_y)
   d |>
     mutate(
       stops = coalesce(stops, ""),
       stops_namen = day_stops_text(stops, distinct(st_drop_geometry(stops_route), id, naam)),
-      van_lon = round(van[, 1], 5), van_lat = round(van[, 2], 5),
-      tot_lon = round(tot[, 1], 5), tot_lat = round(tot[, 2], 5)
+      van_lon = round(van_ll[, 1], 5), van_lat = round(van_ll[, 2], 5),
+      tot_lon = round(tot_ll[, 1], 5), tot_lat = round(tot_ll[, 2], 5)
     ) |>
     select(route, profiel, naam, dag, van, tot, van_naam, tot_naam, km_van, km_tot, km, stops, stops_namen, van_lon, van_lat, tot_lon, tot_lat)
 }
