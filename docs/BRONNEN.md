@@ -18,11 +18,11 @@ De scripts in `scripts/` en `tests/`, de opbouw van de kaart en de berekeningen 
 | Bron | Leverancier | Wat gebruikt | Licentie | Hoe opgehaald | Script |
 | --- | --- | --- | --- | --- | --- |
 | BRT TOP10NL | Kadaster via PDOK | waterlopen, wegen en paden, zuiveringsinstallaties, hoofdwegen, spoor, namen | CC BY 4.0 | OGC API Features | 01, 02 |
-| AHN (dtm_05m) | Rijkswaterstaat en Het Waterschapshuis via PDOK | hoogtekaart en lengteprofielen, op 25 m | CC0 | WCS | 01, 04 |
+| AHN4 (dtm_05m, ingewonnen 2020–2022) | Rijkswaterstaat en Het Waterschapshuis via PDOK | hoogtekaart en lengteprofielen, op 25 m; hoogtekaart in AHN-kleuren op de webkaart | CC0 | WCS | 01, 04, 15 |
 | BGT wegdeel | bronhouders via PDOK | toets van de route elke 10 m: soort pad en verharding | CC0 1.0 | OGC API, automatisch in stap 03c (met downloaddatum) | 03c |
 | OpenStreetMap-paden | OpenStreetMap-bijdragers | padennetwerk voor de routeberekening | ODbL | Overpass API, met de hand | 02b, 03 |
 | OpenStreetMap-wandelroutes | OpenStreetMap-bijdragers | Klompenpaden, streekpaden, LAW-routes | ODbL | Overpass API, met de hand | 02b, 03 |
-| BRT Achtergrondkaart | Kadaster via PDOK | achtergrond in QGIS/QField en bij inzoomen op de webkaart | CC BY 4.0 | WMTS | 06, 08 |
+| BRT Achtergrondkaart (standaard) | Kadaster via PDOK | achtergrond van de webkaart en in QGIS/QField | CC BY 4.0 | WMTS | 06, 08 |
 | Peilbesluitgebieden (IMWA) | Waterschap Vallei en Veluwe via Het Waterschapshuis en PDOK | peilgebieden per stuw, zonder streefpeil (optionele laag) | CC BY-SA 4.0 (volgens de PDOK OGC API, 18-12-2026) | OGC API Features | 14 |
 | Peilvakken | Waterschap Vallei en Veluwe (ArcGIS, beheerregister/DAMO) | peilvakken met minimum- en maximumstreefpeil, onder- en bovengrens (optionele laag; geen zomer-/winterpeil) | geen licentie vermeld | ArcGIS REST | 14 |
 

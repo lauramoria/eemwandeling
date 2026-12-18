@@ -6,7 +6,8 @@
 # Inputs : web/index.html, web/data.json, web/top10.json,
 #          web/lib/leaflet.{js,css}, web/lib/fonts/*.woff2,
 #          web/rem_kaart.webp + web/rem_kaart.json (step 11),
-#          web/peil.json (step 14, optional)
+#          web/peil.json (step 14, optional),
+#          web/ahn_kaart.webp + web/ahn_kaart.json (step 15, optional)
 # Output : output/Eemwandeling_kaart.html
 #
 # Uses only base R and {jsonlite}/{base64enc}, so the GitHub Action needs no
@@ -56,13 +57,20 @@ standalone_html <- function(web) {
     data = read_text(file.path(web, "data.json")),
     top10 = read_text(file.path(web, "top10.json"))
   )
-  # elevation relative to the water, the background of the map (step 11)
+  # elevation relative to the water, optional layer (step 11)
   rem <- jsonlite::fromJSON(file.path(web, "rem_kaart.json"), simplifyVector = FALSE)
   rem$url <- data_uri(file.path(web, "rem_kaart.webp"), "image/webp")
   parts["rem"] <- jsonlite::toJSON(rem, auto_unbox = TRUE, digits = NA)
   # optional layer: water level areas with target levels (step 14)
   peil <- file.path(web, "peil.json")
   if (file.exists(peil)) parts["peil"] <- read_text(peil)
+  # optional layer: AHN elevation map in AHN colours (step 15)
+  ahn <- file.path(web, "ahn_kaart.json")
+  if (file.exists(ahn)) {
+    ahn_info <- jsonlite::fromJSON(ahn, simplifyVector = FALSE)
+    ahn_info$url <- data_uri(file.path(web, "ahn_kaart.webp"), "image/webp")
+    parts["ahn"] <- jsonlite::toJSON(ahn_info, auto_unbox = TRUE, digits = NA)
+  }
   for (f in sort(list.files(file.path(web, "lib", "fonts"), pattern = "\\.woff2$", full.names = TRUE))) {
     html <- gsub(
       paste0("url(lib/fonts/", basename(f), ")"),
