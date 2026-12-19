@@ -36,6 +36,22 @@ wkp_series_parameters <- data.frame(
   stringsAsFactors = FALSE
 )
 
+#' Highest value that is still plausible, per parameter
+#'
+#' A few single measurements are so far out that they squeeze the rest of a
+#' chart flat. These are left out of the time series; the limits are chosen
+#' per parameter from what is physically possible (oxygen cannot stay far
+#' above saturation) or from what the water board’s own range allows.
+#' Everything that is not listed is kept as it is.
+#'
+#' @export
+wkp_series_max <- c(NH4 = 50, O2 = 25, O2S = 250, pH = 11)
+
+#' Lowest value that is still plausible, per parameter
+#'
+#' @export
+wkp_series_min <- c(pH = 3)
+
 #' Factor to convert a length unit to centimetres
 #'
 #' @param unit Aquo `EenheidCode`.
@@ -90,6 +106,9 @@ wkp_series_select <- function(meetwaarden) {
     stringsAsFactors = FALSE
   )
   out <- out[!is.na(out$waarde) & !is.na(out$datum), , drop = FALSE]
+  hi <- wkp_series_max[out$key]
+  lo <- wkp_series_min[out$key]
+  out <- out[(is.na(hi) | out$waarde <= hi) & (is.na(lo) | out$waarde >= lo), , drop = FALSE]
   dplyr::distinct(out, .data$meetobject, .data$datum, .data$key,
                   .data$hoedanigheid, .data$waarde, .keep_all = TRUE)
 }
