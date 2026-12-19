@@ -56,13 +56,15 @@ Stap 16 (`scripts/16_waterkwaliteit_tijdreeksen.R`, functies in `R/wkp_series.R`
 |---|---|---|
 | doorzicht | ZICHT | cm (RWS levert dm; omgerekend) |
 | waterdiepte | DIEPTE | cm (bron: dm). In de bron staat alleen "Diepte"; vermoedelijk de waterdiepte bij de monstername, niet bevestigd |
-| fosfor totaal | CONCTTE / Ptot / P | mg P/l |
-| stikstof totaal | CONCTTE / Ntot / N | mg N/l |
+| fosfor totaal en orthofosfaat (één grafiek) | CONCTTE / Ptot / P en PO4 / P of Pnf | mg P/l |
+| stikstof totaal, nitraat en ammonium (één grafiek, de vormen van N) | CONCTTE / Ntot / N, NO3 / N of Nnf, NH4 / N of Nnf | mg N/l |
+| zuurstof en zuurstofverzadiging | CONCTTE / O2, VERZDGGD / O2 | mg/l en % |
+| temperatuur, pH | T, pH | °C, – |
+| zwevende stof | CONCTTE / OS | mg/l |
 | N/P-verhouding | Ntot / Ptot per monster | gewicht/gewicht; monsters met een waarde onder de meetgrens tellen niet mee |
 | ijzer, calcium | CONCTTE / Fe, Ca / NVT of nf | mg/l |
 | sulfaat, chloride | CONCTTE / SO4, Cl / NVT (of nf) | mg/l |
 | geleidbaarheid (EGV) | GELDHD / NVT, 20oC, 25oC of INSU | mS/m |
-| ammonium | CONCTTE / NH4 / N of Nnf | mg N/l |
 | chlorofyl-a | CONCTTE / CHLFa / NVT | µg/l |
 | kroosbedekking | BEDKG / KROOS | % van het wateroppervlak |
 

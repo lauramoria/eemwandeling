@@ -334,12 +334,18 @@ function wkpControl(info){
   return g+'</svg>'};
  const last=r=>{const i=r.v.length-1;return 'laatste '+new Date(r.d[i]).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'})+': '+((r.o||[]).includes(i)?'&lt; ':'')+fmt(r.v[i])};
  const row=(title,unit,body,foot)=>'<div class="wr"><div class="wt"><b>'+title+'</b> <span>'+unit+'</span></div>'+body+'<div class="wf">'+foot+'</div></div>';
- const pop=p=>{const r=p.r,out=[],miss=[];
-  const zd=['ZICHT','DIEPTE'].filter(k=>r[k]);
-  if(zd.length)out.push(row(zd.map(k=>'<i style="color:'+(k==='ZICHT'?'#1f6fb4':'#9a8a6a')+'">●</i> '+P[k].label).join(' en '),'cm',chart(zd.map(k=>({r:r[k],c:k==='ZICHT'?'#1f6fb4':'#9a8a6a'})),'cm'),zd.map(k=>P[k].label+' '+r[k].v.length+'×, '+last(r[k])).join('<br>')));
-  for(const k of Object.keys(P)){if(k==='ZICHT'||k==='DIEPTE'){if(!r[k])miss.push(P[k].label);continue}
-   if(!r[k]){miss.push(P[k].label);continue}
-   out.push(row(esc(P[k].label)+(r[k].vorm?' <span>('+esc(r[k].vorm)+')</span>':''),esc(P[k].eenheid),chart([{r:r[k],c:'#2a7f62'}],P[k].eenheid),r[k].v.length+(r[k].v.length===1?' meting, ':' metingen, ')+last(r[k])))}
+ // charts that share one panel: the parts of P and N, depth with transparency
+ const GROUPS=[['ZICHT','DIEPTE'],['Ptot','PO4'],['Ntot','NO3','NH4']],COL={ZICHT:'#1f6fb4',DIEPTE:'#9a8a6a',Ptot:'#2a7f62',PO4:'#c97b1e',Ntot:'#2a7f62',NO3:'#1f6fb4',NH4:'#c0392b'};
+ const cnt=n=>n+(n===1?' meting':' metingen');
+ const pop=p=>{const r=p.r,out=[],miss=[],done=new Set();
+  for(const k of Object.keys(P)){if(done.has(k))continue;
+   const g=GROUPS.find(g=>g.includes(k))||[k];g.forEach(x=>done.add(x));
+   for(const x of g)if(!r[x])miss.push(P[x].label);
+   const h=g.filter(x=>r[x]);if(!h.length)continue;
+   const vorm=x=>r[x].vorm?' <span>('+esc(r[x].vorm)+')</span>':'';
+   if(h.length===1&&g.length===1){const x=h[0];out.push(row(esc(P[x].label)+vorm(x),esc(P[x].eenheid),chart([{r:r[x],c:'#2a7f62'}],P[x].eenheid),cnt(r[x].v.length)+', '+last(r[x])));continue}
+   out.push(row(h.map(x=>'<i style="color:'+COL[x]+'">●</i> '+esc(P[x].label)+vorm(x)).join(', '),esc(P[h[0]].eenheid),chart(h.map(x=>({r:r[x],c:COL[x]})),P[h[0]].eenheid),
+    h.map(x=>esc(P[x].label)+': '+cnt(r[x].v.length)+', '+last(r[x])).join('<br>')))}
   return '<div class="wp"><div class="pc">Meetpunt '+esc(p.id)+'</div><b>'+esc(p.naam||p.id)+'</b>'+out.join('')+
    (miss.length?'<p class="wm"><b>Niet gemeten op dit punt ('+esc(info.periode)+'):</b> '+esc(miss.join(', '))+'.</p>':'')+
    '<div class="psrc">Bron: '+esc(p.bron)+', '+esc(info.periode)+' (metingen op dit punt: '+esc(p.periode)+'). Open rondje: onder de meetgrens, getekend op de meetgrens.</div></div>'};
@@ -350,7 +356,7 @@ function wkpControl(info){
  c.onAdd=()=>{const d=L.DomUtil.create('div','mwp');
   d.innerHTML='<details'+(innerWidth<700?'':' open')+'><summary>Waterkwaliteit</summary><div class="row"><label><input type="checkbox" data-l="wkp">Metingen door de jaren</label><button type="button" class="ib" aria-expanded="false" aria-controls="inf-wkp" title="Wat is dit?">i</button></div>'+
    '<div class="inf" id="inf-wkp" style="max-height:45vh;overflow:auto" hidden><p>Op deze '+n+' punten neemt het waterschap watermonsters; in het Eemmeer doet Rijkswaterstaat dat (grotere stip). Tik op een punt voor kleine grafiekjes van '+esc(info.periode)+'. Elke stip is één meting.</p>'+
-   '<p><b>Doorzicht</b>: hoe diep je in het water kunt kijken, naast de <b>waterdiepte</b> bij het meetpunt. <b>Fosfor</b> en <b>stikstof</b> zijn voedingsstoffen voor planten en algen; de <b>N/P-verhouding</b> laat zien welke van de twee relatief schaars is. <b>Ijzer</b>, <b>sulfaat</b>, <b>chloride</b> en <b>calcium</b> zeggen iets over waar het water vandaan komt (grondwater, regen, zout) en over de bodem. <b>Geleidbaarheid</b> (EGV) is een maat voor alle opgeloste zouten samen. <b>Ammonium</b> is een vorm van stikstof uit mest, afvalwater of afbraak. <b>Chlorofyl-a</b> is het groen van zwevende algen. <b>Kroos</b> is het deel van het wateroppervlak dat met kroos bedekt is.</p>'+
+   '<p><b>Doorzicht</b>: hoe diep je in het water kunt kijken, naast de <b>waterdiepte</b> bij het meetpunt. <b>Fosfor</b> en <b>stikstof</b> zijn voedingsstoffen voor planten en algen. In de grafiek van fosfor staat ook <b>orthofosfaat</b>, het deel dat planten en algen direct kunnen opnemen; in die van stikstof ook <b>nitraat</b> en <b>ammonium</b>, zodat te zien is uit welke vormen de stikstof bestaat. De <b>N/P-verhouding</b> laat zien welke van de twee relatief schaars is. <b>Ijzer</b>, <b>sulfaat</b>, <b>chloride</b> en <b>calcium</b> zeggen iets over waar het water vandaan komt (grondwater, regen, zout) en over de bodem. <b>Geleidbaarheid</b> (EGV) is een maat voor alle opgeloste zouten samen. <b>Ammonium</b> komt onder meer uit mest, afvalwater en afbraak van plantenresten. <b>Zuurstof</b> hebben vissen en waterdiertjes nodig; de <b>verzadiging</b> zegt hoeveel er is ten opzichte van wat het water bij die temperatuur kan bevatten. Ook <b>temperatuur</b>, <b>zuurgraad (pH)</b> en <b>zwevende stof</b> (deeltjes die het water troebel maken) staan erbij. <b>Chlorofyl-a</b> is het groen van zwevende algen. <b>Kroos</b> is het deel van het wateroppervlak dat met kroos bedekt is.</p>'+
    '<p>Niet elk punt heeft alles: wat ontbreekt staat onder de grafiekjes. Chlorofyl-a en kroos zijn op minder punten gemeten; kroos alleen bij een plantenopname in de zomer. De waterdiepte staat in de bron als "diepte" zonder verdere uitleg.</p>'+
    '<p class="q">Metingen zijn momentopnamen, meestal één per maand of minder, en geen officieel oordeel over de waterkwaliteit. Wat een piek of daling betekent, is een vraag voor het waterschap.</p>'+
    '<p class="bron">Bron: '+esc(info.bron)+' <a href="https://github.com/lauramoria/eemwandeling/blob/main/docs/waterkwaliteit.md" target="_blank" rel="noopener">Werkwijze</a>.</p></div></details>';

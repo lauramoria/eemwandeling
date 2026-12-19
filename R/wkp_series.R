@@ -17,19 +17,22 @@ NULL
 #' shown on the map. Depth and transparency are both shown in cm.
 #' @export
 wkp_series_parameters <- data.frame(
-  key = c("ZICHT", "DIEPTE", "Ptot", "Ntot", "NP", "Fe", "SO4", "Cl", "Ca",
-          "EGV", "NH4", "CHLFa", "KROOS"),
-  grootheid = c("ZICHT", "DIEPTE", "CONCTTE", "CONCTTE", NA, "CONCTTE", "CONCTTE",
-                "CONCTTE", "CONCTTE", "GELDHD", "CONCTTE", "CONCTTE", "BEDKG"),
-  parameter = c(NA, NA, "Ptot", "Ntot", NA, "Fe", "SO4", "Cl", "Ca", NA, "NH4",
-                "CHLFa", "KROOS"),
-  vormen = c("NVT", "NVT", "P", "N", NA, "NVT|nf", "NVT|nf", "NVT", "NVT|nf",
-             "NVT|20oC|25oC|INSU", "N|Nnf", "NVT", "NVT"),
-  label = c("doorzicht", "waterdiepte", "fosfor totaal", "stikstof totaal",
-            "N/P-verhouding", "ijzer", "sulfaat", "chloride", "calcium",
-            "geleidbaarheid (EGV)", "ammonium", "chlorofyl-a", "kroosbedekking"),
-  eenheid = c("cm", "cm", "mg P/l", "mg N/l", "gewicht N / gewicht P", "mg/l",
-              "mg/l", "mg/l", "mg/l", "mS/m", "mg N/l", "\u00b5g/l", "% van het wateroppervlak"),
+  key = c("ZICHT", "DIEPTE", "Ptot", "PO4", "Ntot", "NO3", "NH4", "NP", "O2", "O2S",
+          "T", "pH", "OS", "Fe", "SO4", "Cl", "Ca", "EGV", "CHLFa", "KROOS"),
+  grootheid = c("ZICHT", "DIEPTE", "CONCTTE", "CONCTTE", "CONCTTE", "CONCTTE", "CONCTTE", NA,
+                "CONCTTE", "VERZDGGD", "T", "pH", "CONCTTE", "CONCTTE", "CONCTTE", "CONCTTE",
+                "CONCTTE", "GELDHD", "CONCTTE", "BEDKG"),
+  parameter = c(NA, NA, "Ptot", "PO4", "Ntot", "NO3", "NH4", NA, "O2", "O2", NA, NA, "OS",
+                "Fe", "SO4", "Cl", "Ca", NA, "CHLFa", "KROOS"),
+  vormen = c("NVT", "NVT", "P", "P|Pnf", "N", "N|Nnf", "N|Nnf", NA, "NVT", "NVT", "NVT",
+             "NVT", "NVT", "NVT|nf", "NVT|nf", "NVT", "NVT|nf", "NVT|20oC|25oC|INSU", "NVT", "NVT"),
+  label = c("doorzicht", "waterdiepte", "fosfor totaal", "orthofosfaat", "stikstof totaal",
+            "nitraat", "ammonium", "N/P-verhouding", "zuurstof", "zuurstofverzadiging",
+            "temperatuur", "zuurgraad (pH)", "zwevende stof", "ijzer", "sulfaat", "chloride",
+            "calcium", "geleidbaarheid (EGV)", "chlorofyl-a", "kroosbedekking"),
+  eenheid = c("cm", "cm", "mg P/l", "mg P/l", "mg N/l", "mg N/l", "mg N/l",
+              "gewicht N / gewicht P", "mg/l", "%", "\u00b0C", "-", "mg/l", "mg/l", "mg/l",
+              "mg/l", "mg/l", "mS/m", "\u00b5g/l", "% van het wateroppervlak"),
   stringsAsFactors = FALSE
 )
 
@@ -202,7 +205,7 @@ wkp_series_inventory <- function(values, points) {
 #' @export
 wkp_series_json <- function(points, values, meta) {
   par <- wkp_series_parameters
-  form_label <- c(nf = "opgelost", Nnf = "opgelost",
+  form_label <- c(nf = "opgelost", Nnf = "opgelost", Pnf = "opgelost",
                   INSU = "in het veld gemeten", `20oC` = "bij 20 \u00b0C",
                   `25oC` = "bij 25 \u00b0C")
   feats <- lapply(seq_len(nrow(points)), function(i) {
