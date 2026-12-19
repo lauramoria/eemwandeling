@@ -47,3 +47,31 @@ Deze samenvatting is geen officiële KRW-beoordeling: een zomergemiddelde van é
 - Bij E03 (Grote Melm) is het hoofdmeetpunt de Praamgracht in Baarn, niet de Eem; in de Eem bij Grote Melm zijn in 2019–2025 geen N/P-metingen gevonden.
 - Het Eemmeer zelf valt onder Rijkswaterstaat en zit niet in deze download.
 - Moorsterbeek (NL43_289853), 28-09-2021: N-totaal 69,8 mg/l, tegen 1,3–4,4 mg/l in de andere maanden. Dit trekt het zomergemiddelde van 2021 op naar 13,5 mg/l. Vraag aan het waterschap of deze waarde klopt.
+
+## Tijdreeksen per meetpunt op de webkaart (stap 16)
+
+Stap 16 (`scripts/16_waterkwaliteit_tijdreeksen.R`, functies in `R/wkp_series.R`) maakt de optionele kaartlaag *Waterkwaliteit – Metingen door de jaren* (standaard uit). Per meetpunt staat in de popup een klein grafiekje per parameter, met één gemeenschappelijke tijdas (2019–2025), het aantal metingen en de laatste meting.
+
+| Reeks | Aquo-code (grootheid / parameter / hoedanigheid) | Eenheid op de kaart |
+|---|---|---|
+| doorzicht | ZICHT | cm (RWS levert dm; omgerekend) |
+| waterdiepte | DIEPTE | cm (bron: dm). In de bron staat alleen "Diepte"; vermoedelijk de waterdiepte bij de monstername, niet bevestigd |
+| fosfor totaal en orthofosfaat (één grafiek) | CONCTTE / Ptot / P en PO4 / P of Pnf | mg P/l |
+| stikstof totaal, nitraat en ammonium (één grafiek, de vormen van N) | CONCTTE / Ntot / N, NO3 / N of Nnf, NH4 / N of Nnf | mg N/l |
+| zuurstof en zuurstofverzadiging | CONCTTE / O2, VERZDGGD / O2 | mg/l en % |
+| temperatuur, pH | T, pH | °C, – |
+| zwevende stof | CONCTTE / OS | mg/l |
+| N/P-verhouding | Ntot / Ptot per monster | gewicht/gewicht; monsters met een waarde onder de meetgrens tellen niet mee |
+| ijzer, calcium | CONCTTE / Fe, Ca / NVT of nf | mg/l |
+| sulfaat, chloride | CONCTTE / SO4, Cl / NVT (of nf) | mg/l |
+| geleidbaarheid (EGV) | GELDHD / NVT, 20oC, 25oC of INSU | mS/m |
+| chlorofyl-a | CONCTTE / CHLFa / NVT | µg/l |
+| kroosbedekking | BEDKG / KROOS | % van het wateroppervlak |
+
+- **Bron en periode**: WKP-meetgegevens oppervlaktewater 2019–2025 van Waterschap Vallei en Veluwe en Rijkswaterstaat (het Eemmeer, meetpunt NL80_EEMMDK23), opgehaald 19-12-2026. Meetjaar 2026 staat nog niet in het WKP.
+- **Meetpunten**: punten van het waterschap binnen 2 km van een stop (zoals stap 12) en van Rijkswaterstaat binnen 3 km, met minstens 4 meetdatums. De dubbele "…KRW"-punten (zelfde plek, voor de KRW-toetsing) zijn weggelaten. Resultaat december 2026: 88 punten.
+- **Eén vorm per reeks**: komt een stof in meer vormen voor (bijv. opgelost en totaal ijzer, EGV in het veld of bij 20/25 °C), dan blijft per punt de vorm met de meeste metingen; de vorm staat bij de grafiek.
+- **Onder de meetgrens**: getekend op de gerapporteerde meetgrens, als open rondje.
+- **Wat ontbreekt** staat per punt onder de grafiekjes ("Niet gemeten op dit punt"), in plaats van het weg te laten. Overzicht per punt: `output/waterkwaliteit/wkp_reeksen_beschikbaar.csv`.
+- **Beschikbaarheid (december 2026, 88 punten)**: P, N, N/P en ammonium op alle punten; doorzicht, chloride, sulfaat en EGV op 88; waterdiepte op 87; ijzer en calcium op 55; kroosbedekking op 38 (1 tot 6 opnames, bij de plantenopname in de zomer); chlorofyl-a op 26, waarvan 22 met 6 metingen; het Eemmeer heeft er 13. In de Eem zelf meet het waterschap geen chlorofyl-a; wel in onder meer de Haarsewetering bij Eembrugge.
+- Geen normen of klassen in deze laag: het zijn momentopnamen, geen KRW-oordeel. Zie de KRW-toetsing hierboven.
