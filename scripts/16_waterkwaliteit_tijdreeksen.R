@@ -58,7 +58,9 @@ ww$points$beheerder <- "Waterschap Vallei en Veluwe"
 rws$points$beheerder <- "Rijkswaterstaat"
 
 points <- rbind(ww$points, rws$points)
-values <- rbind(ww$values, rws$values) |> wkp_series_one_form()
+values <- rbind(ww$values, rws$values) |> wkp_series_one_form() |> wkp_series_cut_top()
+grens <- attr(values, "grens")
+for (k in names(grens)) message("Bovenste percentiel ", k, " weggelaten boven ", signif(grens[[k]], 3))
 values <- rbind(values, wkp_np_ratio(values))
 
 # keep points with enough sample dates for at least one line

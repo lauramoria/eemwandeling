@@ -52,6 +52,37 @@ wkp_series_max <- c(NH4 = 50, O2 = 25, O2S = 250, pH = 11)
 #' @export
 wkp_series_min <- c(pH = 3)
 
+#' Parameters whose highest percentile is left out
+#'
+#' For sulphate there is no single value that is impossible, but a handful of
+#' very high measurements flatten the chart of every other point. The top
+#' percentile of all measurements together is left out instead.
+#'
+#' @export
+wkp_series_top_out <- c(SO4 = 0.99)
+
+#' Leave out the highest values of a parameter
+#'
+#' @param values Data frame from [wkp_series_select()], of all points
+#'   together.
+#' @param top Named vector: parameter key to the quantile above which values
+#'   are dropped (defaults to [wkp_series_top_out]).
+#' @return `values` without those measurements, with the cut-off per
+#'   parameter in attribute `"grens"`.
+#' @export
+wkp_series_cut_top <- function(values, top = wkp_series_top_out) {
+  grens <- numeric(0)
+  for (k in names(top)) {
+    v <- values$waarde[values$key == k]
+    if (length(v) < 100) next
+    g <- unname(stats::quantile(v, top[[k]], na.rm = TRUE))
+    grens[k] <- g
+    values <- values[values$key != k | values$waarde <= g, , drop = FALSE]
+  }
+  attr(values, "grens") <- grens
+  values
+}
+
 #' Factor to convert a length unit to centimetres
 #'
 #' @param unit Aquo `EenheidCode`.
