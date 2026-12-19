@@ -319,28 +319,32 @@ function wkpControl(info){
  const fmt=v=>v.toLocaleString('nl-NL',{maximumSignificantDigits:3});
  const t=s=>Date.parse(s);
  const y0=+info.periode.slice(0,4),y1=+info.periode.slice(-4),T0=Date.UTC(y0,0,1),T1=Date.UTC(y1+1,0,1);
- const W=250,H=46,X=s=>4+(t(s)-T0)/(T1-T0)*(W-8);
- const grid=()=>{let g='';for(let y=y0+1;y<=y1;y++){const x=4+(Date.UTC(y,0,1)-T0)/(T1-T0)*(W-8);g+='<line x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="2" y2="'+(H-2)+'" stroke="#e3e0d8"/>'}return g};
+ // chart area: values on the left axis, years below
+ const W=270,H=78,ML=34,MR=4,MT=6,MB=14,XU=u=>ML+(u-T0)/(T1-T0)*(W-ML-MR),X=s=>XU(t(s));
+ const nice=m=>{const e=Math.pow(10,Math.floor(Math.log10(m/3))),f=m/3/e;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e};
+ const svgT=(x,y,txt,a)=>'<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" text-anchor="'+a+'" font-size="9" fill="#555">'+txt+'</text>';
  // one or two series (depth and transparency share a chart, both in cm)
- const chart=(ss)=>{const all=ss.flatMap(s=>s.r.v),mx=Math.max(...all)||1,Y=v=>H-4-(v/mx)*(H-10);
-  let g='<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" role="img" aria-label="grafiek">'+grid()+'<line x1="4" x2="'+(W-4)+'" y1="'+(H-4)+'" y2="'+(H-4)+'" stroke="#bbb"/>';
+ const chart=(ss,unit)=>{const all=ss.flatMap(s=>s.r.v),m=Math.max(...all)||1,st=nice(m),top=Math.ceil(m/st-1e-9)*st,Y=v=>H-MB-(v/top)*(H-MB-MT);
+  let g='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="grafiek in '+esc(unit)+'">';
+  for(let n=0;n*st<=top*(1+1e-9);n++){const v=n*st,y=Y(v);g+='<line x1="'+ML+'" x2="'+(W-MR)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="'+(n===0?'#999':'#ece9e1')+'"/>'+svgT(ML-3,y+3,fmt(+v.toPrecision(6)),'end')}
+  for(let y=y0;y<=y1;y++){const x=XU(Date.UTC(y,0,1));if(y>y0)g+='<line x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="'+MT+'" y2="'+(H-MB+3)+'" stroke="#d8d4ca"/>';g+=svgT(XU(Date.UTC(y,6,1)),H-3,String(y),'middle')}
   for(const s of ss){const r=s.r,o=new Set(r.o||[]);
    if(r.v.length>1)g+='<polyline fill="none" stroke="'+s.c+'" stroke-width="1" stroke-opacity=".55" points="'+r.d.map((d,i)=>X(d).toFixed(1)+','+Y(r.v[i]).toFixed(1)).join(' ')+'"/>';
-   g+=r.d.map((d,i)=>'<circle cx="'+X(d).toFixed(1)+'" cy="'+Y(r.v[i]).toFixed(1)+'" r="2" fill="'+(o.has(i)?'#fff':s.c)+'" stroke="'+s.c+'"/>').join('')}
-  return g+'<text x="'+(W-4)+'" y="9" text-anchor="end" font-size="9" fill="#444" stroke="#fff" stroke-width="3" paint-order="stroke">max '+fmt(mx)+'</text></svg>'};
+   g+=r.d.map((d,i)=>'<circle cx="'+X(d).toFixed(1)+'" cy="'+Y(r.v[i]).toFixed(1)+'" r="2" fill="'+(o.has(i)?'#fff':s.c)+'" stroke="'+s.c+'"><title>'+new Date(d).toLocaleDateString('nl-NL')+': '+(o.has(i)?'&lt; ':'')+fmt(r.v[i])+' '+esc(unit)+'</title></circle>').join('')}
+  return g+'</svg>'};
  const last=r=>{const i=r.v.length-1;return 'laatste '+new Date(r.d[i]).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'})+': '+((r.o||[]).includes(i)?'&lt; ':'')+fmt(r.v[i])};
  const row=(title,unit,body,foot)=>'<div class="wr"><div class="wt"><b>'+title+'</b> <span>'+unit+'</span></div>'+body+'<div class="wf">'+foot+'</div></div>';
  const pop=p=>{const r=p.r,out=[],miss=[];
   const zd=['ZICHT','DIEPTE'].filter(k=>r[k]);
-  if(zd.length)out.push(row(zd.map(k=>'<i style="color:'+(k==='ZICHT'?'#1f6fb4':'#9a8a6a')+'">●</i> '+P[k].label).join(' en '),'cm',chart(zd.map(k=>({r:r[k],c:k==='ZICHT'?'#1f6fb4':'#9a8a6a'}))),zd.map(k=>P[k].label+' '+r[k].v.length+'×, '+last(r[k])).join('<br>')));
+  if(zd.length)out.push(row(zd.map(k=>'<i style="color:'+(k==='ZICHT'?'#1f6fb4':'#9a8a6a')+'">●</i> '+P[k].label).join(' en '),'cm',chart(zd.map(k=>({r:r[k],c:k==='ZICHT'?'#1f6fb4':'#9a8a6a'})),'cm'),zd.map(k=>P[k].label+' '+r[k].v.length+'×, '+last(r[k])).join('<br>')));
   for(const k of Object.keys(P)){if(k==='ZICHT'||k==='DIEPTE'){if(!r[k])miss.push(P[k].label);continue}
    if(!r[k]){miss.push(P[k].label);continue}
-   out.push(row(esc(P[k].label)+(r[k].vorm?' <span>('+esc(r[k].vorm)+')</span>':''),esc(P[k].eenheid),chart([{r:r[k],c:'#2a7f62'}]),r[k].v.length+(r[k].v.length===1?' meting, ':' metingen, ')+last(r[k])))}
-  return '<div class="wp"><div class="pc">Meetpunt '+esc(p.id)+'</div><b>'+esc(p.naam||p.id)+'</b><div class="wax">'+Array.from({length:y1-y0+1},(_,i)=>'<span style="left:'+((4+(Date.UTC(y0+i,6,1)-T0)/(T1-T0)*(W-8))/W*100).toFixed(1)+'%">\u2019'+String(y0+i).slice(2)+'</span>').join('')+'</div>'+out.join('')+
+   out.push(row(esc(P[k].label)+(r[k].vorm?' <span>('+esc(r[k].vorm)+')</span>':''),esc(P[k].eenheid),chart([{r:r[k],c:'#2a7f62'}],P[k].eenheid),r[k].v.length+(r[k].v.length===1?' meting, ':' metingen, ')+last(r[k])))}
+  return '<div class="wp"><div class="pc">Meetpunt '+esc(p.id)+'</div><b>'+esc(p.naam||p.id)+'</b>'+out.join('')+
    (miss.length?'<p class="wm"><b>Niet gemeten op dit punt ('+esc(info.periode)+'):</b> '+esc(miss.join(', '))+'.</p>':'')+
    '<div class="psrc">Bron: '+esc(p.bron)+', '+esc(info.periode)+' (metingen op dit punt: '+esc(p.periode)+'). Open rondje: onder de meetgrens, getekend op de meetgrens.</div></div>'};
  const layer=L.layerGroup(info.punten.map(p=>L.circleMarker([p.lat,p.lon],{pane:'wkp',radius:p.beheerder==='Rijkswaterstaat'?7:5.5,color:'#fff',weight:1.5,fillColor:'#264653',fillOpacity:.95})
-  .bindPopup(()=>pop(p),{maxWidth:300,minWidth:280,maxHeight:Math.min(460,innerHeight-120),className:'wkpp'}).bindTooltip(esc(p.naam||p.id),{direction:'top'})));
+  .bindPopup(()=>pop(p),{maxWidth:320,minWidth:290,maxHeight:Math.min(460,innerHeight-120),className:'wkpp'}).bindTooltip(esc(p.naam||p.id),{direction:'top'})));
  const n=info.punten.length;
  const c=L.control({position:'topright'});
  c.onAdd=()=>{const d=L.DomUtil.create('div','mwp');
