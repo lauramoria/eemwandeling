@@ -340,19 +340,20 @@ function wkpControl(info,flora){
  const KL={'gewenst':'#1b7a3a','minder gewenst':'#9cc97a','ongewenst':'#e08a2c','niet op de soortenlijst':'#9a9a9a'};
  const VN={emers:'Emerse planten en oeverplanten',ondergedoken:'Ondergedoken waterplanten',drijvend:'Drijvende planten en kroos'};
  const floraBlock=id=>{const f=flora&&flora.punten[id];if(!f)return '<p class="wmis"><b>Waterplanten:</b> geen vegetatieopname op dit punt ('+esc(info.periode)+').</p>';
-  const ks=flora.klassen,J=f.jaren,n=J.length,FW=270,FH=64,ML=26,MR=26,MT=6,MB=14,bw=Math.min(34,(FW-ML-MR)/n*.6),xs=i=>ML+(i+.5)*(FW-ML-MR)/n;
+  const ks=flora.klassen,J=f.jaren,n=J.length,FW=270,FH=78,ML=26,MR=26,MT=6,MB=22,bw=Math.min(34,(FW-ML-MR)/n*.6),xs=i=>ML+(i+.5)*(FW-ML-MR)/n;
   let h='<div class="wr"><div class="wt"><b>Waterplanten</b> <span>aantal soorten per kwaliteitsklasse, KRW-watertype '+esc(f.type)+'</span></div>';
   for(const v of Object.keys(VN)){const tot=J.map(j=>ks.reduce((a,k)=>a+j.vormen[v].soorten[k].length,0)),mx=Math.max(4,...tot),st=nice(mx),top=Math.ceil(mx/st)*st,Y=c=>FH-MB-c/top*(FH-MB-MT),YB=b=>FH-MB-b/100*(FH-MB-MT);
    let g='<svg viewBox="0 0 '+FW+' '+FH+'" width="100%" role="img" aria-label="'+esc(VN[v])+'">';
    for(let c=0;c<=top+1e-9;c+=st)g+='<line x1="'+ML+'" x2="'+(FW-MR)+'" y1="'+Y(c).toFixed(1)+'" y2="'+Y(c).toFixed(1)+'" stroke="'+(c===0?'#999':'#ece9e1')+'"/>'+svgT(ML-3,Y(c)+3,fmt(c),'end');
    for(const b of [0,50,100])g+=svgT(FW-MR+3,YB(b)+3,b+'%','start');
    J.forEach((j,i)=>{const x=xs(i),o=j.vormen[v];
+    const ns=ks.reduce((a,k)=>a+o.soorten[k].length,0);g+='<text x="'+x.toFixed(1)+'" y="'+(FH-2)+'" text-anchor="middle" font-size="8" fill="#3b7f99">'+(o.bedekking==null?'bedekking n.g.':'bedekking '+fmt(o.bedekking)+'%')+'</text>';if(!ns)g+=svgT(x,Y(0)-3,'0 soorten','middle');
     if(o.bedekking!=null)g+='<rect x="'+(x-bw*.8).toFixed(1)+'" width="'+(bw*1.6).toFixed(1)+'" y="'+YB(o.bedekking).toFixed(1)+'" height="'+(FH-MB-YB(o.bedekking)).toFixed(1)+'" fill="#bfe3ef" opacity=".7"><title>bedekking '+fmt(o.bedekking)+'%</title></rect>';
     let c0=0;for(const k of ks){const m=o.soorten[k].length;if(!m)continue;
      g+='<rect x="'+(x-bw/2).toFixed(1)+'" width="'+bw.toFixed(1)+'" y="'+Y(c0+m).toFixed(1)+'" height="'+(Y(c0)-Y(c0+m)).toFixed(1)+'" fill="'+KL[k]+'"><title>'+esc(k)+': '+esc(o.soorten[k].join(', '))+'</title></rect>';c0+=m}
-    g+=svgT(x,FH-3,String(j.jaar),'middle')});
+    g+=svgT(x,FH-12,String(j.jaar),'middle')});
    h+='<div class="wf" style="margin-top:3px"><b>'+VN[v]+'</b></div>'+g+'</svg>'}
-  h+='<div class="fl">'+ks.map(k=>'<span><s style="background:'+KL[k]+'"></s>'+esc(k)+'</span>').join('')+'<span><s style="background:#bfe3ef"></s>bedekking (rechts)</span></div>';
+  h+='<div class="fl">'+ks.map(k=>'<span><s style="background:'+KL[k]+'"></s>'+esc(k)+'</span>').join('')+'<span><s style="background:#bfe3ef"></s>bedekking (rechts; n.g. = niet gemeten)</span></div>';
   h+='<details class="fs"><summary>Soorten per jaar</summary>'+J.map(j=>'<p><b>'+j.jaar+'</b></p>'+Object.keys(VN).map(v=>{const o=j.vormen[v];const t=ks.filter(k=>o.soorten[k].length).map(k=>'<i style="color:'+KL[k]+'">●</i> '+esc(k)+': '+esc(o.soorten[k].join(', '))).join('<br>');return t?'<div><u>'+VN[v]+'</u><br>'+t+'</div>':''}).join('')).join('')+'</details>';
   return h+'<div class="wf">Kwaliteitsklasse uit de score van de soort bij de gevonden bedekking (2 of hoger: gewenst; 0 of 1: minder gewenst; negatief: ongewenst, vaak woekerend bij hoge bedekking). Soorten zonder groeivorm in de EBEO-lijst (o.a. grassen, bramen) staan er niet in. Bron: '+esc(flora.bron)+'</div></div>'};
  // per year: bar at the median, line from lowest to highest value (for cover estimates such as duckweed)
