@@ -328,7 +328,7 @@ step_webmap <- function(cfg = eem_config()) {
     routes = geojson_list(routes, 4, c("route", "profiel", "naam", "km")),
     stops = geojson_list(stops, 1, c("id", "naam", "categorie", "verhaal", "goed", "speelt", "let_op", "routes", "positie", "bron")),
     stopkm = records(st_drop_geometry(stops_route)[c("id", "route", "profiel", "km_langs_route", "afstand_tot_route_m")]),
-    dagen = records(read_days(cfg, stops_route)[c("route", "profiel", "naam", "dag", "van", "tot", "van_naam", "tot_naam", "km_van", "km_tot", "km")]),
+    dagen = records(web_days(cfg, stops_route, routes)),
     rwzi = geojson_list(rd("rwzi"), 1, c("naam", "eem_systeem", "toelichting")),
     kern_l = geojson_list(kern, 6, "naam"),
     kern_v = geojson_list(rd("eem_systeem_vlak"), 6, "naam"),
@@ -364,4 +364,25 @@ step_webmap <- function(cfg = eem_config()) {
   size <- \(f) round(file.size(file.path(cfg$web, f)) / 1e6, 2)
   message(sprintf("web/data.json %s MB; top10 %s MB", size("data.json"), size("top10.json")))
   invisible(d)
+}
+
+#' Three-day routes for the web map
+#'
+#' @param cfg Settings from [eem_config()].
+#' @param stops_route,routes Layers `stopplaatsen_per_route` and `routes` (RD).
+#' @return Data frame for `dagen` in data.json, with the WGS84 position of the
+#'   start and end of each day and the names of its stops (`stops_namen`).
+web_days <- function(cfg, stops_route, routes) {
+  d <- read_days(cfg, stops_route, routes)
+  lonlat <- \(x, y) st_coordinates(st_transform(st_as_sf(tibble(x = x, y = y), coords = c("x", "y"), crs = st_crs(routes)), 4326))
+  van_ll <- lonlat(d$van_x, d$van_y)
+  tot_ll <- lonlat(d$tot_x, d$tot_y)
+  d |>
+    mutate(
+      stops = coalesce(stops, ""),
+      stops_namen = day_stops_text(stops, distinct(st_drop_geometry(stops_route), id, naam)),
+      van_lon = round(van_ll[, 1], 5), van_lat = round(van_ll[, 2], 5),
+      tot_lon = round(tot_ll[, 1], 5), tot_lat = round(tot_ll[, 2], 5)
+    ) |>
+    select(route, profiel, naam, dag, van, tot, van_naam, tot_naam, km_van, km_tot, km, stops, stops_namen, van_lon, van_lat, tot_lon, tot_lat)
 }

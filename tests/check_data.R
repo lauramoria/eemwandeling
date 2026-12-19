@@ -152,9 +152,25 @@ if (has_columns(water, "water_en_mensen.csv",
 dagen <- read_table("dagindeling.csv")
 if (has_columns(dagen, "dagindeling.csv", c("route", "naam", "dag", "van", "tot"))) {
   stop_ids <- read_table("stopplaatsen.csv")$id
+  start_ids <- character()
+  if (file.exists(file.path("data", "startpunten.csv"))) {
+    starts <- read_table("startpunten.csv")
+    if (has_columns(starts, "startpunten.csv", c("id", "route", "naam", "x_rd", "y_rd"))) {
+      start_ids <- starts$id
+      check(!duplicated(starts$id) & !starts$id %in% stop_ids,
+            "startpunten.csv: id not unique or also a stop id", starts$id)
+      check(starts$route %in% route_codes, "startpunten.csv: unknown route", starts$route)
+      check(in_bbox(as.numeric(starts$x_rd), as.numeric(starts$y_rd), bbox_rd),
+            "startpunten.csv: RD coordinates missing or outside the map area", starts$id)
+    }
+  }
   check(dagen$route %in% route_codes, "dagindeling.csv: unknown route", dagen$route)
-  check(dagen$van %in% stop_ids & dagen$tot %in% stop_ids,
+  check(dagen$van %in% c(stop_ids, start_ids) & dagen$tot %in% stop_ids,
         "dagindeling.csv: unknown stop", paste(dagen$van, dagen$tot))
+  if ("stops" %in% names(dagen)) {
+    day_stops <- unlist(strsplit(dagen$stops[filled(dagen$stops)], ";", fixed = TRUE))
+    check(day_stops %in% stop_ids, "dagindeling.csv: unknown stop in column stops", day_stops)
+  }
 }
 
 landschap <- read_table("landschapsnamen.csv")

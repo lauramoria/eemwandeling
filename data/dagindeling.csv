@@ -1,7 +1,10 @@
-route,naam,dag,van,tot
-V,Samenkomst Kleine en Grote Valkse Beek,1,V02,V03
-V,Samenkomst Kleine en Grote Valkse Beek,2,V03,E03
-V,Samenkomst Kleine en Grote Valkse Beek,3,E03,E06
-H,Rode Brug,1,H02,E01
-H,Rode Brug,2,E01,E03
-H,Rode Brug,3,E03,E06
+route,naam,dag,van,tot,stops
+V,Achterveld,1,VS1,V06,V03;V05
+V,Achterveld,2,V06,E03,E01;E02
+V,Achterveld,3,E03,E06,E04;E05
+L,Bruinenburgersluis,1,L05,L07,L06;L09
+L,Bruinenburgersluis,2,L07,E03,E01;E02
+L,Bruinenburgersluis,3,E03,E06,E04;E05
+H,Veenendaal,1,H01,H03,H02;H03
+H,Veenendaal,2,H03,E03,E01;E02
+H,Veenendaal,3,E03,E06,E04;E05

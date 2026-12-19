@@ -1,12 +1,15 @@
 # Step 13: maps to print -> output/print/
 #   Eemwandeling_wandelkaart_<route>.pdf  A4 walking map: overview and sheets at 1:25.000
+#   Eemwandeling_wandelkaart_<route>_drie_dagen.pdf
+#                                         the same for the three-day route (data/dagindeling.csv)
 #   Eemwandeling_A0_<background>.pdf      A0 poster of the whole area
 #                                         (schrijfkaart: grey topographic map, to write on)
 #   Eemwandeling_achtergronden.png        the same cut-out on every background, to choose from
 #
 # The sheets and the map to write on use the BRT background map (PDOK, needs internet the first time).
-# The poster and the overview show no roads and paths, only relief, water,
-# place names, routes and stops; the map to write on has the grey BRT map below.
+# The poster shows no roads and paths, only relief, water, place names, routes
+# and stops; the map to write on has the grey BRT map below, the overview of the
+# walking maps the plain BRT map in colour, as on the web map.
 
 print_route_cols <- c(L = "#d62839", V = "#7b2cbf", H = "#0a9396")
 print_stop_cols <- c(
@@ -39,6 +42,11 @@ print_themes <- function() {
     schrijfkaart = list(
       ink = "#3a3a3a", halo = "#ffffff", water = "#8fc1e3", panel = "#ffffff", water_text = "#2f78ad", brt = 9,
       title = "Schrijfkaart: topografische kaart in grijs"
+    ),
+    # the plain BRT map in colour, as below the web map
+    kaart = list(
+      ink = "#1b2329", halo = "#ffffff", water = "#a9d3f2", panel = "#ffffff", water_text = "#2f78ad", brt = 8,
+      brt_layer = "standaard", title = "Topografische kaart (BRT)"
     )
   )
 }
@@ -314,10 +322,11 @@ print_layers <- function(cfg, profile = "onverhard") {
     list(naam = b[[1]], xy = st_coordinates(line)[, 1:2])
   })
   rank <- c(woonkern = 1, deelkern = 2, buurtschap = 3)
+  routes <- read_layer(rg, "routes")
   list(
-    routes = read_layer(rg, "routes") |> filter(profiel == profile),
+    routes = routes |> filter(profiel == profile),
     stops = read_layer(rg, "stopplaatsen_per_route") |> filter(profiel == profile),
-    days = read_days(cfg, read_layer(rg, "stopplaatsen_per_route")) |> filter(profiel == profile),
+    days = read_days(cfg, read_layer(rg, "stopplaatsen_per_route"), routes) |> filter(profiel == profile),
     land = read_csv(file.path(cfg$data, "landschapsnamen.csv"), show_col_types = FALSE) |>
       st_as_sf(coords = c("lon", "lat"), crs = 4326) |>
       st_transform(cfg$crs),
@@ -458,15 +467,15 @@ draw_relief_map <- function(lay, bg, th, bb, family, k = 1, codes = c("L", "H", 
   draw_stops(sxy, stops$id, stops$categorie, r, 15 * k)
 }
 
-#' Length of a shorter route and of its days, as text
+#' Length of a three-day route and of its days, as text
 #'
 #' @param d Rows of one route from [read_days()].
-#' @return Text such as `"51,0 km in drie dagen: 17,7 + 19,6 + 13,7 km"`.
+#' @return Text such as `"37,7 km in drie dagen: 10,1 + 13,9 + 13,7 km"`.
 days_text <- function(d) {
   sprintf("%s km in drie dagen: %s km", dutch(max(d$km_tot) - min(d$km_van), 1), paste(dutch(d$km, 1), collapse = " + "))
 }
 
-#' Labels on the map at the shorter starts
+#' Labels on the map at the starts of the three-day routes
 #'
 #' @param lay Layers from [print_layers()].
 #' @param codes Route codes to label.
@@ -476,8 +485,8 @@ draw_short_starts <- function(lay, codes, k = 1) {
   mm <- diff(graphics::grconvertX(c(0, 1 / 25.4), "inches", "user")) * k
   for (code in intersect(codes, lay$days$route)) {
     d <- lay$days[lay$days$route == code, ]
-    xy <- st_coordinates(lay$stops[lay$stops$id == d$van[1] & lay$stops$route == code, ])[1, 1:2]
-    lab <- sprintf("Kortere start: %s km", dutch(max(d$km_tot) - min(d$km_van), 1))
+    xy <- c(d$van_x[1], d$van_y[1])
+    lab <- sprintf("Drie dagen: %s km", dutch(max(d$km_tot) - min(d$km_van), 1))
     w <- graphics::strwidth(lab, cex = pt_cex(19 * k), font = 2) / 2 + 3 * mm
     y <- xy[2] - 15 * mm
     graphics::segments(xy[1], xy[2] - 5.6 * mm, xy[1], y, col = print_route_cols[[code]], lwd = 6 * k)
@@ -562,13 +571,13 @@ print_poster <- function(cfg, lay, dtm, rem, background = "rem", dpi = 200, pdf 
     km <- lay$routes$km[lay$routes$route == code]
     graphics::text(px(51), y, sprintf("%s (%s km)", label[[i]], dutch(km, 1)), adj = 0, cex = pt_cex(24), col = th$ink)
   }
-  # shorter starts, next to the routes
-  graphics::text(px(290), py(75), "Korter, in drie dagen (voorstel)", adj = 0, font = 2, cex = pt_cex(18), col = th$ink)
-  for (code in unique(lay$days$route)) {
+  # three-day routes, next to the routes
+  graphics::text(px(290), py(73), "In drie dagen, ongeveer 40 km (voorstel)", adj = 0, font = 2, cex = pt_cex(18), col = th$ink)
+  for (i in seq_along(unique(lay$days$route))) {
+    code <- unique(lay$days$route)[i]
     d <- lay$days[lay$days$route == code, ]
-    y <- if (code == unique(lay$days$route)[1]) 87 else 100
-    short <- sprintf("%s: %s km (%s)", d$van[1], dutch(max(d$km_tot) - min(d$km_van), 1), paste(dutch(d$km, 1), collapse = " + "))
-    graphics::text(px(290), py(y), short, adj = 0, cex = pt_cex(20), col = th$ink)
+    short <- sprintf("Vanaf %s: %s km (%s)", d$naam[1], dutch(max(d$km_tot) - min(d$km_van), 1), paste(dutch(d$km, 1), collapse = " + "))
+    graphics::text(px(290), py(73 + i * 11), short, adj = 0, cex = pt_cex(18), col = th$ink)
   }
   # the stops in two columns
   s <- lay$stops |>
@@ -628,29 +637,103 @@ print_comparison <- function(cfg, lay, dtm, rem, backgrounds = c("ahn", "rem", "
 
 #' Walking map on A4: an overview and sheets at 1:25.000
 #'
-#' @param cfg,lay,dtm,rem,background See [print_poster()].
+#' @param cfg,lay,dtm,rem,background See [print_poster()]; `"kaart"` puts the
+#'   plain BRT map below the overview, as on the web map.
 #' @param code Route code.
 #' @param dpi Resolution.
+#' @param three_days `TRUE` for only the three-day route of [read_days()]:
+#'   from its start to the Eemmeer, with km from that start and the days.
 #' @return Path of the PDF.
-print_walking_map <- function(cfg, lay, dtm, rem, code = "V", background = "ahn", dpi = 250) {
+print_walking_map <- function(cfg, lay, dtm, rem, code = "V", background = "kaart", dpi = 250, three_days = FALSE) {
   edge <- 8 # mm: most printers do not reach the edge of the paper
   foot <- 40 # mm below the map
   map_mm <- c(210 - 2 * edge, 297 - 2 * edge - foot)
   line <- st_geometry(lay$routes[lay$routes$route == code, ])
+  days <- lay$days |> filter(route == code)
+  stops <- lay$stops |> filter(route == code) |> arrange(km_langs_route)
+  profile <- read_csv(file.path(cfg$out, "Eemwandeling_lengteprofielen.csv"), show_col_types = FALSE) |>
+    filter(route == code, profiel == lay$routes$profiel[1])
+  name <- str_remove(lay$routes$naam[lay$routes$route == code], "^Route ")
+  file <- sprintf("Eemwandeling_wandelkaart_%s.pdf", cfg$gpx_names[[code]])
+  if (three_days) {
+    if (nrow(days) == 0) stop("No three-day route for route ", code, " in data/dagindeling.csv.")
+    k0 <- days$km_van[1]
+    line <- line_from(line, k0)
+    stops <- stops |>
+      filter(km_langs_route >= k0 - 0.05) |>
+      mutate(km_langs_route = pmax(round(km_langs_route - k0, 1), 0))
+    profile <- profile |>
+      filter(km >= k0) |>
+      mutate(km = km - k0)
+    days <- days |> mutate(km_van = km_van - k0, km_tot = km_tot - k0)
+    name <- sprintf("%s, in drie dagen vanaf %s", str_remove(name, " \\(start .*\\)$"), days$naam[1])
+    file <- sprintf("Eemwandeling_wandelkaart_%s_drie_dagen.pdf", cfg$gpx_names[[code]])
+  }
   w <- list(
-    font = print_font(cfg), page = c(210, 297), edge = edge, foot = foot, dpi = dpi, code = code,
+    cfg = cfg, font = print_font(cfg), page = c(210, 297), edge = edge, foot = foot, dpi = dpi, code = code,
     line = line, col = print_route_cols[[code]], km = km_points(line),
-    stops = lay$stops |> filter(route == code) |> arrange(km_langs_route),
-    days = lay$days |> filter(route == code),
-    profile = read_csv(file.path(cfg$out, "Eemwandeling_lengteprofielen.csv"), show_col_types = FALSE) |>
-      filter(route == code, profiel == lay$routes$profiel[1]),
+    stops = stops, days = days, three_days = three_days, profile = profile,
     sheets = route_sheets(line, map_mm[1] * 25, map_mm[2] * 25),
-    name = str_remove(lay$routes$naam[lay$routes$route == code], "^Route ")
+    name = name
   )
   pages <- file.path(tempdir(), sprintf("wandelkaart_%s_%02d.png", code, 0:nrow(w$sheets)))
   walking_overview(pages[1], w, lay, dtm, rem, background)
   for (i in seq_len(nrow(w$sheets))) walking_sheet(pages[i + 1], w, i, cfg)
-  pages_to_pdf(pages, file.path(cfg$out, "print", sprintf("Eemwandeling_wandelkaart_%s.pdf", cfg$gpx_names[[code]])), dpi)
+  pages_to_pdf(pages, file.path(cfg$out, "print", file), dpi)
+}
+
+#' The part of a route from a distance along it to its end
+#'
+#' @param line An sfc LINESTRING (RD).
+#' @param km Distance from the start of the line (km).
+#' @return An sfc LINESTRING that starts `km` along `line`.
+line_from <- function(line, km) {
+  xy <- st_coordinates(line)[, c("X", "Y"), drop = FALSE]
+  d <- c(0, cumsum(sqrt(rowSums(diff(xy)^2))))
+  at <- min(max(km * 1000, 0), max(d))
+  i <- min(findInterval(at, d), nrow(xy) - 1)
+  t <- if (d[i + 1] > d[i]) (at - d[i]) / (d[i + 1] - d[i]) else 0
+  p <- xy[i, ] + t * (xy[i + 1, ] - xy[i, ])
+  st_sfc(st_linestring(rbind(p, xy[(i + 1):nrow(xy), , drop = FALSE])), crs = st_crs(line))
+}
+
+#' Day lines for the top of the overview of a walking map
+#'
+#' @param w Settings made by [print_walking_map()].
+#' @return Character vector, one line of text each.
+walking_day_lines <- function(w) {
+  d <- w$days
+  if (nrow(d) == 0) {
+    return(character())
+  }
+  if (!isTRUE(w$three_days)) {
+    return(sprintf("Ook in drie dagen, vanaf %s: %s km (%s km)", d$naam[1], dutch(max(d$km_tot) - min(d$km_van), 1), paste(dutch(d$km, 1), collapse = " + ")))
+  }
+  stops <- day_stops_text(d$stops %||% rep(NA_character_, nrow(d)), st_drop_geometry(w$stops))
+  sprintf(
+    "Dag %d: %s tot %s, %s km%s", as.integer(d$dag), d$van_naam, d$tot_naam, dutch(d$km, 1),
+    ifelse(nzchar(stops), paste0(" (stops: ", stops, ")"), "")
+  )
+}
+
+#' Labels at the start and at the end of each day of a three-day route
+#'
+#' @param w Settings made by [print_walking_map()].
+#' @param u Metres per mm.
+#' @param pt Font size.
+#' @param keep Function that tells which of a matrix of points to draw.
+#' @return Nothing.
+draw_day_ends <- function(w, u, pt, keep = \(xy) seq_len(nrow(xy))) {
+  d <- w$days
+  if (!isTRUE(w$three_days) || nrow(d) == 0) {
+    return(invisible())
+  }
+  xy <- rbind(c(d$van_x[1], d$van_y[1]), cbind(d$tot_x, d$tot_y)[-nrow(d), , drop = FALSE])
+  lab <- c("start", sprintf("einde dag %d", as.integer(d$dag[-nrow(d)])))
+  for (j in keep(xy)) {
+    graphics::points(xy[j, 1], xy[j, 2], pch = 22, cex = pt / 6, bg = "white", col = w$col, lwd = 2)
+    halo_text(xy[j, 1], xy[j, 2] - 2.4 * pt / 6 * u, lab[j], pt, "#1b2329", "white", font = 2)
+  }
 }
 
 #' First page of the walking map: the route and where the sheets lie
@@ -661,6 +744,7 @@ print_walking_map <- function(cfg, lay, dtm, rem, code = "V", background = "ahn"
 #' @return Nothing.
 walking_overview <- function(file, w, lay, dtm, rem, background) {
   th <- print_themes()[[background]]
+  days <- walking_day_lines(w)
   sh <- w$sheets
   b <- c(min(sh$xmin), min(sh$ymin), max(sh$xmax), max(sh$ymax)) + c(-300, -300, 300, 300)
   width <- w$page[1] - 2 * w$edge
@@ -672,23 +756,38 @@ walking_overview <- function(file, w, lay, dtm, rem, background) {
   b <- c(mid - half, mid + half)
   page <- c(b[1] - w$edge * u, b[4] + (34 - w$page[2]) * u, b[3] + w$edge * u, b[4] + 34 * u)
   open_page(file, w$page, w$dpi, page)
-  bg <- print_background(background, dtm, rem, b, res = 25, water = th$water)
-  draw_relief_map(lay, bg, th, b, w$font, k = 0.3, codes = w$code, name_rank = 1)
+  bg <- if (is.null(th$brt)) {
+    print_background(background, dtm, rem, b, res = 25, water = th$water)
+  } else if (identical(th$brt_layer, "standaard")) {
+    brt_window(w$cfg, b, level = th$brt, layer = "standaard")
+  } else {
+    brt_grey(w$cfg, b, th$brt)
+  }
+  route_lay <- lay
+  route_lay$routes <- lay$routes[lay$routes$route == w$code, ]
+  st_geometry(route_lay$routes) <- w$line
+  draw_relief_map(route_lay, bg, th, b, w$font, k = 0.3, codes = w$code, name_rank = 1)
+  draw_day_ends(w, u, 8)
   mask_outside(page, b)
   graphics::rect(sh$xmin, sh$ymin, sh$xmax, sh$ymax, border = "#1b2329", lwd = 1.2)
   halo_text(sh$xmin + 4 * u, sh$ymin + 4 * u, sh$sheet, 13, "#1b2329", "white", font = 2)
   x <- b[1]
-  graphics::text(x, page[4] - 14 * u, "De Eemwandeling", adj = 0, family = w$font, cex = pt_cex(30), col = "#1b2329")
+  top <- if (length(days) > 1) 11 else 14
+  graphics::text(x, page[4] - top * u, "De Eemwandeling", adj = 0, family = w$font, cex = pt_cex(30), col = "#1b2329")
   total <- as.numeric(st_length(w$line)) / 1000
-  graphics::text(x, page[4] - 26 * u, sprintf("%s: wandelkaart, %s km, zo veel mogelijk onverhard", w$name, dutch(total, 1)), adj = 0, cex = pt_cex(11), col = "#1b2329")
-  if (nrow(w$days) > 0) {
-    short <- sprintf("Kortere start bij %s, %s: %s", w$days$van[1], w$days$naam[1], days_text(w$days))
-    graphics::text(x, page[4] - 31 * u, short, adj = 0, cex = pt_cex(8.5), col = "#1b2329")
+  sub <- if (length(days) > 1) 20.5 else 26
+  graphics::text(x, page[4] - sub * u, sprintf("%s: wandelkaart, %s km, zo veel mogelijk onverhard", w$name, dutch(total, 1)), adj = 0, cex = pt_cex(11), col = "#1b2329")
+  for (j in seq_along(days)) {
+    graphics::text(x, page[4] - (sub + 1 + 3.6 * j) * u, days[j], adj = 0, cex = pt_cex(8.5), col = "#1b2329")
   }
   y <- b[2] - 7 * u
   graphics::text(x, y, sprintf("De kaders zijn de kaartbladen 1 tot en met %d, schaal 1:25.000 bij printen op 100%%.", nrow(sh)), adj = 0, cex = pt_cex(9.5))
-  print_legend_bar(bg, x, x + 80 * u, y - 10 * u, y - 6 * u, 7.5, "#1b2329")
-  graphics::text(x + 84 * u, y - 8 * u, th$legend, adj = 0, cex = pt_cex(7.5))
+  if (!is.null(bg$cols)) {
+    print_legend_bar(bg, x, x + 80 * u, y - 10 * u, y - 6 * u, 7.5, "#1b2329")
+    graphics::text(x + 84 * u, y - 8 * u, th$legend, adj = 0, cex = pt_cex(7.5))
+  } else {
+    graphics::text(x, y - 8 * u, "Achtergrond: BRT-achtergrondkaart (Kadaster), dezelfde kaart als op de webkaart.", adj = 0, cex = pt_cex(7.5))
+  }
   stop_list(st_drop_geometry(w$stops), x, y - 22 * u, u, rows = ceiling(nrow(w$stops) / 2))
   # the height graph goes in the space that is left
   low <- page[2] + 26 * u
@@ -779,6 +878,7 @@ walking_sheet <- function(file, w, i, cfg) {
   sxy <- st_coordinates(w$stops)
   j <- on_sheet(sxy)
   draw_stops(sxy[j, , drop = FALSE], w$stops$id[j], w$stops$categorie[j], 3 * u, 6.8)
+  draw_day_ends(w, u, 7.5, on_sheet)
   ends <- st_coordinates(st_line_interpolate(rep(w$line, 2), c(q$km_from, q$km_to) * 1000))
   if (i > 1) halo_text(ends[1, 1], ends[1, 2] + 5 * u, paste("van blad", i - 1), 8, "#1b2329", "white", font = 2)
   if (i < n) halo_text(ends[2, 1], ends[2, 2] + 5 * u, paste("naar blad", i + 1), 8, "#1b2329", "white", font = 2)
@@ -803,11 +903,12 @@ walking_sheet <- function(file, w, i, cfg) {
 #' Step 13: maps to print
 #'
 #' @param cfg Settings from [eem_config()].
-#' @param what Any of `"vergelijking"`, `"wandelkaart"` and `"a0"`.
-#' @param codes Route codes for the walking map.
+#' @param what Any of `"vergelijking"`, `"wandelkaart"`, `"drie_dagen"`
+#'   (walking maps of the three-day routes) and `"a0"`.
+#' @param codes Route codes for the walking maps.
 #' @param background Backgrounds of the poster; one file for each.
 #' @return Paths of the files, invisibly.
-step_print <- function(cfg = eem_config(), what = c("vergelijking", "wandelkaart", "a0"), codes = c("V", "L", "H"), background = c("rem", "schrijfkaart")) {
+step_print <- function(cfg = eem_config(), what = c("vergelijking", "wandelkaart", "drie_dagen", "a0"), codes = c("V", "L", "H"), background = c("rem", "schrijfkaart")) {
   dtm_file <- file.path(cfg$raw, "ahn_5m", "ahn_dtm_5m_filled.tif")
   rem_file <- file.path(cfg$out, "rem", "eemsysteem_rem_5m.tif")
   if (!all(file.exists(dtm_file, rem_file))) {
@@ -820,6 +921,9 @@ step_print <- function(cfg = eem_config(), what = c("vergelijking", "wandelkaart
   out <- character()
   if ("vergelijking" %in% what) out <- c(out, print_comparison(cfg, lay, dtm, rem))
   if ("wandelkaart" %in% what) out <- c(out, map_chr(codes, \(k) print_walking_map(cfg, lay, dtm, rem, k)))
+  if ("drie_dagen" %in% what) {
+    out <- c(out, map_chr(intersect(codes, lay$days$route), \(k) print_walking_map(cfg, lay, dtm, rem, k, three_days = TRUE)))
+  }
   if ("a0" %in% what) out <- c(out, map_chr(background, \(b) print_poster(cfg, lay, dtm, rem, b)))
   message(paste("->", out, collapse = "\n"))
   invisible(out)
