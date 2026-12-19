@@ -350,9 +350,9 @@ function choose(r,fly){
 // shorter starts: labels on the map for the chosen route, and cards with the days
 function kort(){
  const all=(D.dagen||[]).filter(d=>d.profiel===selP),g=window._kortL;g.clearLayers();
- const at=(d,w)=>[d[w+'_lat'],d[w+'_lon']];
+ const at=(d,w)=>{if(d[w+'_lat']!=null)return [d[w+'_lat'],d[w+'_lon']];const f=D.stops.features.find(f=>f.properties.id===d[w]);return f?[f.geometry.coordinates[1],f.geometry.coordinates[0]]:null};
  const tot=l=>nl((l.at(-1).km_tot-l[0].km_van).toFixed(1));
- const tag=(ll,cls,html)=>g.addLayer(L.marker(ll,{interactive:false,keyboard:false,zIndexOffset:1100,icon:L.divIcon({className:'kort '+cls,html:'<span style="--c:'+RC[sel]+'">'+html+'</span>',iconSize:[0,0]})}));
+ const tag=(ll,cls,html)=>ll&&g.addLayer(L.marker(ll,{interactive:false,keyboard:false,zIndexOffset:1100,icon:L.divIcon({className:'kort '+cls,html:'<span style="--c:'+RC[sel]+'">'+html+'</span>',iconSize:[0,0]})}));
  const mine=all.filter(d=>d.route===sel);
  if(mine.length){tag(at(mine[0],'van'),'','Start drie dagen: '+tot(mine)+' km');for(const d of mine.slice(0,-1))tag(at(d,'tot'),'dag','einde dag '+d.dag)}
  document.getElementById('kort').innerHTML=[...new Set(all.map(d=>d.route))].map(r=>{const l=all.filter(d=>d.route===r);
