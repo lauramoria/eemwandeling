@@ -722,8 +722,10 @@ walking_day_lines <- function(w) {
 #' @param u Metres per mm.
 #' @param pt Font size.
 #' @param keep Function that tells which of a matrix of points to draw.
+#' @param bb Map window (RD); a label that would fall below it goes above
+#'   its point.
 #' @return Nothing.
-draw_day_ends <- function(w, u, pt, keep = \(xy) seq_len(nrow(xy))) {
+draw_day_ends <- function(w, u, pt, keep = \(xy) seq_len(nrow(xy)), bb = NULL) {
   d <- w$days
   if (!isTRUE(w$three_days) || nrow(d) == 0) {
     return(invisible())
@@ -732,7 +734,9 @@ draw_day_ends <- function(w, u, pt, keep = \(xy) seq_len(nrow(xy))) {
   lab <- c("start", sprintf("einde dag %d", as.integer(d$dag[-nrow(d)])))
   for (j in keep(xy)) {
     graphics::points(xy[j, 1], xy[j, 2], pch = 22, cex = pt / 6, bg = "white", col = w$col, lwd = 2)
-    halo_text(xy[j, 1], xy[j, 2] - 2.4 * pt / 6 * u, lab[j], pt, "#1b2329", "white", font = 2)
+    dy <- 2.4 * pt / 6 * u
+    if (!is.null(bb) && xy[j, 2] - 2 * dy < bb[2]) dy <- -dy
+    halo_text(xy[j, 1], xy[j, 2] - dy, lab[j], pt, "#1b2329", "white", font = 2)
   }
 }
 
@@ -766,8 +770,10 @@ walking_overview <- function(file, w, lay, dtm, rem, background) {
   route_lay <- lay
   route_lay$routes <- lay$routes[lay$routes$route == w$code, ]
   st_geometry(route_lay$routes) <- w$line
+  # only the stops on the part of the route on this map
+  route_lay$stops <- w$stops
   draw_relief_map(route_lay, bg, th, b, w$font, k = 0.3, codes = w$code, name_rank = 1)
-  draw_day_ends(w, u, 8)
+  draw_day_ends(w, u, 8, bb = b)
   mask_outside(page, b)
   graphics::rect(sh$xmin, sh$ymin, sh$xmax, sh$ymax, border = "#1b2329", lwd = 1.2)
   halo_text(sh$xmin + 4 * u, sh$ymin + 4 * u, sh$sheet, 13, "#1b2329", "white", font = 2)
@@ -776,9 +782,12 @@ walking_overview <- function(file, w, lay, dtm, rem, background) {
   graphics::text(x, page[4] - top * u, "De Eemwandeling", adj = 0, family = w$font, cex = pt_cex(30), col = "#1b2329")
   total <- as.numeric(st_length(w$line)) / 1000
   sub <- if (length(days) > 1) 20.5 else 26
-  graphics::text(x, page[4] - sub * u, sprintf("%s: wandelkaart, %s km, zo veel mogelijk onverhard", w$name, dutch(total, 1)), adj = 0, cex = pt_cex(11), col = "#1b2329")
+  # text that would run off the page is made smaller
+  fit <- \(txt, pt) pt_cex(pt) * min(1, (b[3] - x) / graphics::strwidth(txt, cex = pt_cex(pt)))
+  title <- sprintf("%s: wandelkaart, %s km, zo veel mogelijk onverhard", w$name, dutch(total, 1))
+  graphics::text(x, page[4] - sub * u, title, adj = 0, cex = fit(title, 11), col = "#1b2329")
   for (j in seq_along(days)) {
-    graphics::text(x, page[4] - (sub + 1 + 3.6 * j) * u, days[j], adj = 0, cex = pt_cex(8.5), col = "#1b2329")
+    graphics::text(x, page[4] - (sub + 1 + 3.6 * j) * u, days[j], adj = 0, cex = fit(days[j], 8.5), col = "#1b2329")
   }
   y <- b[2] - 7 * u
   graphics::text(x, y, sprintf("De kaders zijn de kaartbladen 1 tot en met %d, schaal 1:25.000 bij printen op 100%%.", nrow(sh)), adj = 0, cex = pt_cex(9.5))
@@ -878,7 +887,7 @@ walking_sheet <- function(file, w, i, cfg) {
   sxy <- st_coordinates(w$stops)
   j <- on_sheet(sxy)
   draw_stops(sxy[j, , drop = FALSE], w$stops$id[j], w$stops$categorie[j], 3 * u, 6.8)
-  draw_day_ends(w, u, 7.5, on_sheet)
+  draw_day_ends(w, u, 7.5, on_sheet, bb = b)
   ends <- st_coordinates(st_line_interpolate(rep(w$line, 2), c(q$km_from, q$km_to) * 1000))
   if (i > 1) halo_text(ends[1, 1], ends[1, 2] + 5 * u, paste("van blad", i - 1), 8, "#1b2329", "white", font = 2)
   if (i < n) halo_text(ends[2, 1], ends[2, 2] + 5 * u, paste("naar blad", i + 1), 8, "#1b2329", "white", font = 2)
