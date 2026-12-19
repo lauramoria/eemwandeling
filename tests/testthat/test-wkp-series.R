@@ -84,3 +84,20 @@ test_that("wkp_series_json gives one series per measured parameter", {
   txt <- jsonlite::toJSON(js, auto_unbox = TRUE)
   expect_match(txt, '"o":\\[0\\]')
 })
+
+test_that("values that are not plausible are left out", {
+  raw <- data.frame(
+    MeetobjectCode = rep("P1", 4),
+    Monsterophaaldatum = rep("2024-05-01", 4),
+    GrootheidCode = c("CONCTTE", "CONCTTE", "pH", "pH"),
+    ParameterCode = c("NH4", "NH4", NA, NA),
+    HoedanigheidCode = c("N", "N", "NVT", "NVT"),
+    EenheidCode = c("mg/l", "mg/l", "-", "-"),
+    Limietsymbool = NA, KwaliteitsoordeelCode = "00",
+    Numeriekewaarde = c("0.4", "128", "7.4", "2.1"),
+    Begindatum = rep("2024-05-01", 4),
+    stringsAsFactors = FALSE
+  )
+  out <- wkp_series_select(raw)
+  expect_equal(sort(out$waarde), c(0.4, 7.4))
+})
