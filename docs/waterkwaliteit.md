@@ -109,6 +109,8 @@ Kanttekeningen: dit is geen EKR-berekening, alleen een indeling van de gevonden 
 
 Stap 18 (`scripts/18_macrofauna_wkp.R`, functies in `R/wkp_macrofauna.R`) voegt aan de popup van de meetpunten met een macrofaunamonster (38 van de 88, 2019–2025, meestal één of twee jaren) per monsterjaar een balk per kenmerk toe: welk deel van de gevonden taxa bij welke voorkeur hoort.
 
+Onder elke legenda staat een uitklapje *Wat betekenen deze woorden?* met de EBEO-termen in gewone taal (bijvoorbeeld limnofiel = houdt van stilstaand water, polysaproob = zwaar belast en zuurstofarm). Dezelfde tekst staat als tooltip op de legenda-items.
+
 - **Bron**: macrofaunatellingen van Waterschap Vallei en Veluwe (WKP, meetgegevens); voorkeuren per taxon uit de EBEO-dataset in het WKP (*Milieu- en habitatvoorkeuren*, versie 2025).
 - **Kenmerken**: stroming (rheobiont, rheofiel, indifferent, limnofiel), saprobie (oligo-, β-meso-, α-meso-, polysaproob: van weinig naar veel afbreekbaar organisch materiaal en zuurstofverbruik), trofie (oligotroof tot eutroof), zuurgraad (zuur tot basisch) en substraat (stenen tot waterplanten).
 - **Macrofaunamonster**: een monster met minstens één taxon dat in de EBEO-dataset als macrofauna staat; taxa die EBEO als vis, diatomee, sieralg of plant kent, tellen niet mee.
