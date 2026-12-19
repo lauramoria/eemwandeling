@@ -79,9 +79,9 @@ taxa <- taxa |>
                    abundantie = max(.data$abundantie), .groups = "drop") |>
   dplyr::left_join(types, by = "meetobject") |>
   dplyr::left_join(growth, by = "taxon")
-# growth form of the genus for taxa only known at genus level
-genus_form <- growth$groeivorm[match(sub(" .*$", "", taxa$taxon), growth$taxon)]
-taxa$groeivorm[is.na(taxa$groeivorm)] <- genus_form[is.na(taxa$groeivorm)]
+# taxa only known at genus level (e.g. Callitriche): the growth form of the
+# genus itself, else the most common growth form of its species in EBEO
+taxa$groeivorm[is.na(taxa$groeivorm)] <- flora_genus_form(taxa$taxon[is.na(taxa$groeivorm)], growth)
 taxa <- taxa[!is.na(taxa$type), , drop = FALSE]
 
 taxa$categorie <- NA_integer_

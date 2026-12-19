@@ -54,3 +54,10 @@ test_that("flora_growth_form takes the largest share and groups the forms", {
   expect_equal(g$groeivorm[g$taxon == "Nuphar lutea"], "drijvend")
   expect_equal(g$groeivorm[g$taxon == "Lemna minor"], "drijvend")
 })
+
+test_that("flora_genus_form uses the most common form of the species of a genus", {
+  growth <- data.frame(taxon = c("Callitriche platycarpa", "Callitriche obtusangula", "Callitriche hamulata", "Alisma"),
+                       groeivorm = c("drijvend", "ondergedoken", "ondergedoken", "emers"), stringsAsFactors = FALSE)
+  expect_equal(flora_genus_form(c("Callitriche", "Alisma plantago-aquatica", "Urtica dioica"), growth),
+               c("ondergedoken", "emers", NA))
+})

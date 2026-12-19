@@ -90,6 +90,28 @@ flora_growth_form <- function(ebeo) {
              stringsAsFactors = FALSE)
 }
 
+#' Growth form of taxa that are missing from the EBEO list
+#'
+#' For a genus (or a species not in the list) the growth form of the genus
+#' itself is used when listed, otherwise the most common growth form among
+#' the species of that genus in the EBEO dataset.
+#'
+#' @param taxon Taxon names.
+#' @param growth Data frame from [flora_growth_form()].
+#' @return Character vector of growth forms (`NA` when the genus is unknown).
+#' @export
+flora_genus_form <- function(taxon, growth) {
+  genus <- sub(" .*$", "", taxon)
+  growth_genus <- sub(" .*$", "", growth$taxon)
+  vapply(genus, function(g) {
+    own <- growth$groeivorm[growth$taxon == g]
+    if (length(own)) return(own[1])
+    f <- growth$groeivorm[growth_genus == g]
+    if (!length(f)) return(NA_character_)
+    names(sort(table(f), decreasing = TRUE))[1]
+  }, character(1), USE.NAMES = FALSE)
+}
+
 #' Category of a species on the KRW species list of a water type
 #'
 #' R types have one list; for M types (ditches, canals, lakes) helophytes
