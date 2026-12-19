@@ -238,3 +238,32 @@ wkp_series_json <- function(points, values, meta) {
     punten = feats
   )
 }
+
+#' Measuring points of one water manager near the stops
+#'
+#' Reads the measuring object files of a WKP download, keeps the most recent
+#' description per point and the points within `dist` metres of a stop. A
+#' point whose code ends in `KRW` repeats a normal point at the same place
+#' for the assessment; the normal point is kept.
+#'
+#' @param files Files of the download (the measuring object files are picked
+#'   out).
+#' @param stops Data frame with `x_rd` and `y_rd` of the stops.
+#' @param dist Search radius in metres.
+#' @return Data frame: `meetobject`, `omschrijving`, `x`, `y`.
+#' @export
+wkp_points_near_stops <- function(files, stops, dist) {
+  objecten <- do.call(rbind, lapply(grep("Meetobjecten", files, value = TRUE), wkp_read_csv)) |>
+    dplyr::arrange(dplyr::desc(.data$Meetjaar)) |>
+    dplyr::distinct(.data$MeetobjectCode, .keep_all = TRUE) |>
+    dplyr::transmute(meetobject = .data$MeetobjectCode, omschrijving = .data$Omschrijving,
+                     x = as.numeric(.data$GeometriePuntX_RD), y = as.numeric(.data$GeometriePuntY_RD)) |>
+    dplyr::filter(!is.na(.data$x), .data$x > 0)
+  near <- vapply(seq_len(nrow(objecten)), function(i) {
+    min(sqrt((stops$x_rd - objecten$x[i])^2 + (stops$y_rd - objecten$y[i])^2), na.rm = TRUE) <= dist
+  }, logical(1))
+  objecten <- objecten[near, , drop = FALSE]
+  dup <- grepl("KRW$", objecten$meetobject) &
+    sub("KRW$", "", objecten$meetobject) %in% objecten$meetobject
+  objecten[!dup, , drop = FALSE]
+}

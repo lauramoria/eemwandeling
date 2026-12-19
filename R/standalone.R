@@ -8,7 +8,10 @@
 #          web/rem_kaart.webp + web/rem_kaart.json (step 11),
 #          web/peil.json (step 14, optional),
 #          web/ahn_kaart.webp + web/ahn_kaart.json (step 15, optional),
-#          web/wkp_reeksen.json (step 16, optional)
+#          web/wkp_reeksen.json (step 16, optional),
+#          web/wkp_waterplanten.json (step 17, optional),
+#          web/wkp_macrofauna.json (step 18, optional)
+#          web/wkp_mspaf.json (step 19, optional)
 # Output : output/Eemwandeling_kaart.html
 #
 # Uses only base R and {jsonlite}/{base64enc}, so the GitHub Action needs no
@@ -75,6 +78,15 @@ standalone_html <- function(web) {
   # optional layer: water quality time series per measuring point (step 16)
   wkp <- file.path(web, "wkp_reeksen.json")
   if (file.exists(wkp)) parts["wkp"] <- read_text(wkp)
+  # water plants per measuring point for the same layer (step 17)
+  flora <- file.path(web, "wkp_waterplanten.json")
+  if (file.exists(flora)) parts["flora"] <- read_text(flora)
+  # macrofauna per measuring point for the same layer (step 18)
+  macro <- file.path(web, "wkp_macrofauna.json")
+  if (file.exists(macro)) parts["macro"] <- read_text(macro)
+  # toxic pressure of substance mixtures (step 19)
+  mspaf <- file.path(web, "wkp_mspaf.json")
+  if (file.exists(mspaf)) parts["mspaf"] <- read_text(mspaf)
   for (f in sort(list.files(file.path(web, "lib", "fonts"), pattern = "\\.woff2$", full.names = TRUE))) {
     html <- gsub(
       paste0("url(lib/fonts/", basename(f), ")"),
