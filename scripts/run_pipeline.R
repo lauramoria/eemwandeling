@@ -13,7 +13,7 @@
 #                                             # layer, off by default), only when asked
 #   Rscript scripts/run_pipeline.R 16         # water quality time series per measuring point
 #                                             # (web map layer, off by default), only when asked
-#   Rscript scripts/run_pipeline.R 16 17      # ... with water plants per measuring point (step 17
+#   Rscript scripts/run_pipeline.R 16 17 18   # ... with water plants (17) and macrofauna (18) per point (both
 #                                             # needs web/wkp_reeksen.json of step 16)
 #
 # Downloads (steps 01, 02b and 03c) are skipped when their files in data/raw/
@@ -64,9 +64,10 @@ steps <- list(
   "14" = \(cfg) run_script(cfg, "14_peilgebieden.R"),
   "15" = \(cfg) run_script(cfg, "15_ahn_webkaart.R"),
   "16" = \(cfg) run_script(cfg, "16_waterkwaliteit_tijdreeksen.R"),
-  "17" = \(cfg) run_script(cfg, "17_waterplanten_wkp.R")
+  "17" = \(cfg) run_script(cfg, "17_waterplanten_wkp.R"),
+  "18" = \(cfg) run_script(cfg, "18_macrofauna_wkp.R")
 )
-default_steps <- setdiff(names(steps), c("10", "11", "12", "13", "14", "15", "16", "17"))
+default_steps <- setdiff(names(steps), c("10", "11", "12", "13", "14", "15", "16", "17", "18"))
 
 wanted <- commandArgs(trailingOnly = TRUE)
 if (length(wanted) == 0) wanted <- default_steps

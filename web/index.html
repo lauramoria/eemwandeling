@@ -302,7 +302,8 @@ async function boot(){
  mwpControl(ahnInfo,ahnL,remInfo,remL,peilInfo,peilL);
  // water quality time series per measuring point (step 16), off by default
  wkpControl(E?(E.wkp||null):await fetch('wkp_reeksen.json').then(r=>r.ok?r.json():null).catch(()=>null),
-  E?(E.flora||null):await fetch('wkp_waterplanten.json').then(r=>r.ok?r.json():null).catch(()=>null));
+  E?(E.flora||null):await fetch('wkp_waterplanten.json').then(r=>r.ok?r.json():null).catch(()=>null),
+  E?(E.macro||null):await fetch('wkp_macrofauna.json').then(r=>r.ok?r.json():null).catch(()=>null));
  const pick=document.getElementById('pick');
  pick.innerHTML=Object.keys(RN).map(r=>`<button type="button" id="r-${r}" style="--c:${RC[r]}" aria-pressed="false"><i></i>${esc(RN[r])} <span style="font-weight:400">· ${esc(RS[r])}</span></button>`).join('');
  pick.insertAdjacentHTML('beforeend','<span class="sep"></span>'+Object.entries(PN).map(([p,n])=>`<button type="button" class="pf" id="p-${p}" style="--c:#1b2329" aria-pressed="false">${p==='water'?'≈':'⋯'} ${esc(n)}</button>`).join(''));
@@ -313,7 +314,7 @@ async function boot(){
 }
 // "Waterkwaliteit door de jaren" (step 16): measuring points with small charts per parameter, off by default.
 // All charts share one time axis (the whole period), so the lines of one point can be compared.
-function wkpControl(info,flora){
+function wkpControl(info,flora,macro){
  if(!info||!info.punten||!info.punten.length)return;
  map.createPane('wkp').style.zIndex=450;
  const P=Object.fromEntries(info.parameters.map(p=>[p.key,p]));
@@ -368,6 +369,20 @@ function wkpControl(info,flora){
    if(a.length>1)g+='<line x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="'+Y(lo).toFixed(1)+'" y2="'+Y(hi).toFixed(1)+'" stroke="#1b2329"/><line x1="'+(x-4).toFixed(1)+'" x2="'+(x+4).toFixed(1)+'" y1="'+Y(lo).toFixed(1)+'" y2="'+Y(lo).toFixed(1)+'" stroke="#1b2329"/><line x1="'+(x-4).toFixed(1)+'" x2="'+(x+4).toFixed(1)+'" y1="'+Y(hi).toFixed(1)+'" y2="'+Y(hi).toFixed(1)+'" stroke="#1b2329"/>';
    g+=svgT(x,Y(hi)-3,(hi===0?'0 · ':'')+'n='+a.length,'middle')}
   return g+'</svg>'};
+ // macrofauna (step 18): per sample year the share of the taxa per EBEO category, one bar per year
+ const MFC={Stroming:['#1f4e9c','#4f8fd0','#c9c3b4','#8c6d3f'],Saprobie:['#1f4e9c','#7fb2e5','#e0a35b','#8c3b1f'],
+  Trofie:['#1f4e9c','#4f8fd0','#a8c8a0','#d8b25a','#8c6d3f'],Zuurgraad:['#b1475a','#e0a0a8','#c9c3b4','#4f8fd0'],
+  Substraat:['#6b6b6b','#a39b8b','#e3cf9a','#b08850','#6b4f2a','#8fae6b','#4f7a3a','#7a4a1b','#2a7f62']};
+ const MFL={Stroming:'stroming',Saprobie:'saprobie (organische belasting)',Trofie:'trofie (voedselrijkdom)',Zuurgraad:'zuurgraad',Substraat:'substraat (bodem waar ze leven)'};
+ const mfBlock=id=>{const J=macro&&macro.punten[id];if(!J)return '<p class="wmis"><b>Macrofauna:</b> geen monster op dit punt ('+esc(info.periode)+').</p>';
+  const BW=270,RH=12,ML=30;let h='<div class="wr"><div class="wt"><b>Macrofauna</b> <span>aandeel van de gevonden taxa per voorkeur (EBEO)</span></div>';
+  for(const k of macro.kenmerken){const cs=k.categorieen,col=MFC[k.naam],H2=J.length*(RH+3)+2;
+   let g='<svg viewBox="0 0 '+BW+' '+H2+'" width="100%" role="img" aria-label="'+esc(MFL[k.naam])+'">';
+   J.forEach((j,i)=>{const y=2+i*(RH+3),kk=j.kenmerken[k.naam];g+=svgT(ML-3,y+RH-3,String(j.jaar),'end');let x=ML;
+    if(!kk.n){g+=svgT(ML+2,y+RH-3,'geen taxa met indicatie','start');return}
+    kk.a.forEach((a,c)=>{const w=a*(BW-ML-4);if(w<=0)return;g+='<rect x="'+x.toFixed(1)+'" y="'+y+'" width="'+w.toFixed(1)+'" height="'+RH+'" fill="'+col[c]+'"><title>'+j.jaar+' · '+esc(cs[c])+': '+fmt(Math.round(a*100))+'% van '+kk.n+' taxa met indicatie (van '+j.n_taxa+')</title></rect>';x+=w})});
+   h+='<div class="wf" style="margin-top:3px"><b>'+esc(MFL[k.naam])+'</b></div>'+g+'</svg><div class="fl">'+cs.map((c,i)=>'<span><s style="background:'+col[i]+'"></s>'+esc(c)+'</span>').join('')+'</div>'}
+  return h+'<div class="wf">Elk taxon telt één keer per jaar; een taxon met een spreiding over klassen telt naar rato. Taxa zonder voorkeur in de EBEO-lijst (vaak families of geslachten) tellen niet mee: per jaar '+J.map(j=>j.jaar+': '+j.kenmerken.Saprobie.n+' van '+j.n_taxa).join(', ')+' taxa met een saprobie-indicatie. Bron: '+esc(macro.bron)+'</div></div>'};
  // charts that share one panel: the parts of P and N, depth with transparency
  const GROUPS=[['ZICHT','DIEPTE'],['Ptot','PO4'],['Ntot','NO3','NH4']],COL={ZICHT:'#1f6fb4',DIEPTE:'#9a8a6a',Ptot:'#2a7f62',PO4:'#c97b1e',Ntot:'#2a7f62',NO3:'#1f6fb4',NH4:'#c0392b'};
  const cnt=n=>n+(n===1?' meting':' metingen');
@@ -381,7 +396,7 @@ function wkpControl(info,flora){
    out.push(row(h.map(x=>'<i style="color:'+COL[x]+'">●</i> '+esc(P[x].label)+vorm(x)).join(', '),esc(P[h[0]].eenheid),chart(h.map(x=>({r:r[x],c:COL[x]})),P[h[0]].eenheid),
     h.map(x=>esc(P[x].label)+': '+cnt(r[x].v.length)+', '+last(r[x])).join('<br>')))}
   return '<div class="wp"><div class="pc">Meetpunt '+esc(p.id)+'</div><b>'+esc(p.naam||p.id)+'</b>'+out.join('')+
-   (miss.length?'<p class="wmis"><b>Niet gemeten op dit punt ('+esc(info.periode)+'):</b> '+esc(miss.join(', '))+'.</p>':'')+floraBlock(p.id)+
+   (miss.length?'<p class="wmis"><b>Niet gemeten op dit punt ('+esc(info.periode)+'):</b> '+esc(miss.join(', '))+'.</p>':'')+floraBlock(p.id)+mfBlock(p.id)+
    '<div class="psrc">Bron: '+esc(p.bron)+', '+esc(info.periode)+' (metingen op dit punt: '+esc(p.periode)+'). Open rondje: onder de meetgrens, getekend op de meetgrens.</div></div>'};
  const layer=L.layerGroup(info.punten.map(p=>L.circleMarker([p.lat,p.lon],{pane:'wkp',radius:p.beheerder==='Rijkswaterstaat'?7:5.5,color:'#fff',weight:1.5,fillColor:'#264653',fillOpacity:.95})
   .bindPopup(()=>pop(p),{maxWidth:320,minWidth:290,maxHeight:Math.min(460,innerHeight-120),className:'wkpp'}).bindTooltip(esc(p.naam||p.id),{direction:'top'})));
@@ -390,7 +405,7 @@ function wkpControl(info,flora){
  c.onAdd=()=>{const d=L.DomUtil.create('div','mwp');
   d.innerHTML='<details'+(innerWidth<700?'':' open')+'><summary>Waterkwaliteit</summary><div class="row"><label><input type="checkbox" data-l="wkp">Metingen door de jaren</label><button type="button" class="ib" aria-expanded="false" aria-controls="inf-wkp" title="Wat is dit?">i</button></div>'+
    '<div class="inf" id="inf-wkp" style="max-height:45vh;overflow:auto" hidden><p>Op deze '+n+' punten neemt het waterschap watermonsters; in het Eemmeer doet Rijkswaterstaat dat (grotere stip). Tik op een punt voor kleine grafiekjes van '+esc(info.periode)+'. Elke stip is één meting.</p>'+
-   '<p><b>Doorzicht</b>: hoe diep je in het water kunt kijken, naast de <b>waterdiepte</b> bij het meetpunt. <b>Fosfor</b> en <b>stikstof</b> zijn voedingsstoffen voor planten en algen. In de grafiek van fosfor staat ook <b>orthofosfaat</b>, het deel dat planten en algen direct kunnen opnemen; in die van stikstof ook <b>nitraat</b> en <b>ammonium</b>, zodat te zien is uit welke vormen de stikstof bestaat. De <b>N/P-verhouding</b> laat zien welke van de twee relatief schaars is. <b>Ijzer</b>, <b>sulfaat</b>, <b>chloride</b> en <b>calcium</b> zeggen iets over waar het water vandaan komt (grondwater, regen, zout) en over de bodem. <b>Geleidbaarheid</b> (EGV) is een maat voor alle opgeloste zouten samen. <b>Ammonium</b> komt onder meer uit mest, afvalwater en afbraak van plantenresten. <b>Zuurstof</b> hebben vissen en waterdiertjes nodig; de <b>verzadiging</b> zegt hoeveel er is ten opzichte van wat het water bij die temperatuur kan bevatten. Ook <b>temperatuur</b>, <b>zuurgraad (pH)</b> en <b>zwevende stof</b> (deeltjes die het water troebel maken) staan erbij. <b>Chlorofyl-a</b> is het groen van zwevende algen. <b>Kroos</b> is het deel van het wateroppervlak dat met kroos bedekt is.</p><p>Waar het waterschap de planten heeft opgenomen, staat onderaan ook <b>Waterplanten</b>: hoeveel soorten er groeiden, ingedeeld naar de soortenlijst die de Kaderrichtlijn Water voor dat soort water gebruikt (gewenst, minder gewenst, ongewenst).</p>'+
+   '<p><b>Doorzicht</b>: hoe diep je in het water kunt kijken, naast de <b>waterdiepte</b> bij het meetpunt. <b>Fosfor</b> en <b>stikstof</b> zijn voedingsstoffen voor planten en algen. In de grafiek van fosfor staat ook <b>orthofosfaat</b>, het deel dat planten en algen direct kunnen opnemen; in die van stikstof ook <b>nitraat</b> en <b>ammonium</b>, zodat te zien is uit welke vormen de stikstof bestaat. De <b>N/P-verhouding</b> laat zien welke van de twee relatief schaars is. <b>Ijzer</b>, <b>sulfaat</b>, <b>chloride</b> en <b>calcium</b> zeggen iets over waar het water vandaan komt (grondwater, regen, zout) en over de bodem. <b>Geleidbaarheid</b> (EGV) is een maat voor alle opgeloste zouten samen. <b>Ammonium</b> komt onder meer uit mest, afvalwater en afbraak van plantenresten. <b>Zuurstof</b> hebben vissen en waterdiertjes nodig; de <b>verzadiging</b> zegt hoeveel er is ten opzichte van wat het water bij die temperatuur kan bevatten. Ook <b>temperatuur</b>, <b>zuurgraad (pH)</b> en <b>zwevende stof</b> (deeltjes die het water troebel maken) staan erbij. <b>Chlorofyl-a</b> is het groen van zwevende algen. <b>Kroos</b> is het deel van het wateroppervlak dat met kroos bedekt is.</p><p>Waar het waterschap de planten heeft opgenomen, staat onderaan ook <b>Waterplanten</b>: hoeveel soorten er groeiden, ingedeeld naar de soortenlijst die de Kaderrichtlijn Water voor dat soort water gebruikt (gewenst, minder gewenst, ongewenst). Bij <b>Macrofauna</b> (waterdiertjes) staat welk deel van de gevonden soorten van stromend of stilstaand water houdt, van schoon of organisch belast water (saprobie), van voedselarm of voedselrijk water (trofie), van zuur of basisch water, en op welke bodem ze leven.</p>'+
    '<p>Niet elk punt heeft alles: wat ontbreekt staat onder de grafiekjes. Chlorofyl-a en kroos zijn op minder punten gemeten; kroos alleen bij een plantenopname in de zomer. De waterdiepte staat in de bron als "diepte" zonder verdere uitleg.</p>'+
    '<p class="q">Metingen zijn momentopnamen, meestal één per maand of minder, en geen officieel oordeel over de waterkwaliteit. Wat een piek of daling betekent, is een vraag voor het waterschap.</p>'+
    '<p class="bron">Bron: '+esc(info.bron)+' <a href="https://github.com/lauramoria/eemwandeling/blob/main/docs/waterkwaliteit.md" target="_blank" rel="noopener">Werkwijze</a>.</p></div></details>';

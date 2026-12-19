@@ -96,3 +96,13 @@ Werkwijze:
 6. **Bedekking** per groeivorm: emers = EMSPTN, ondergedoken = som submerse planten en draadalgen (sSUBMSPTDAGN), drijvend = drijfbladplanten + kroos + flab (opgeteld, maximaal 100 %); per parameter de hoogste waarde over de zones.
 
 Kanttekeningen: dit is geen EKR-berekening, alleen een indeling van de gevonden soorten. Per punt zijn er 1 tot 3 opnamejaren. Veel oeversoorten staan niet op de lijsten voor beken (R-typen) en vallen daardoor in *niet op de soortenlijst*.
+
+## Macrofauna per meetpunt (stap 18)
+
+Stap 18 (`scripts/18_macrofauna_wkp.R`, functies in `R/wkp_macrofauna.R`) voegt aan de popup van de meetpunten met een macrofaunamonster (38 van de 88, 2019–2025, meestal één of twee jaren) per monsterjaar een balk per kenmerk toe: welk deel van de gevonden taxa bij welke voorkeur hoort.
+
+- **Bron**: macrofaunatellingen van Waterschap Vallei en Veluwe (WKP, meetgegevens); voorkeuren per taxon uit de EBEO-dataset in het WKP (*Milieu- en habitatvoorkeuren*, versie 2025).
+- **Kenmerken**: stroming (rheobiont, rheofiel, indifferent, limnofiel), saprobie (oligo-, β-meso-, α-meso-, polysaproob: van weinig naar veel afbreekbaar organisch materiaal en zuurstofverbruik), trofie (oligotroof tot eutroof), zuurgraad (zuur tot basisch) en substraat (stenen tot waterplanten).
+- **Macrofaunamonster**: een monster met minstens één taxon dat in de EBEO-dataset als macrofauna staat; taxa die EBEO als vis, diatomee, sieralg of plant kent, tellen niet mee.
+- **Berekening**: elk taxon telt één keer per jaar (aanwezigheid, niet de aantallen). Bij een spreiding over klassen (EBEO *Verdeling (10)*: tien punten over de klassen) telt het taxon naar rato; bij meer aangekruiste substraten evenredig verdeeld. Het aandeel is genomen over de taxa met een indicatie; taxa zonder voorkeur in de EBEO-lijst (vaak families of geslachten, zoals Tubificidae of Pisidium) tellen niet mee. Per punt en jaar heeft 32–87 % (mediaan 65 %) van de taxa een indicatie; het aantal staat in de popup.
+- Geen KRW-beoordeling (EKR); alleen een beschrijving van de soortensamenstelling. Een weging naar aantallen of abundantieklassen kan andere aandelen geven.
