@@ -7,7 +7,8 @@
 #          web/lib/leaflet.{js,css}, web/lib/fonts/*.woff2,
 #          web/rem_kaart.webp + web/rem_kaart.json (step 11),
 #          web/peil.json (step 14, optional),
-#          web/ahn_kaart.webp + web/ahn_kaart.json (step 15, optional)
+#          web/ahn_kaart.webp + web/ahn_kaart.json (step 15, optional),
+#          web/wkp_reeksen.json (step 16, optional)
 # Output : output/Eemwandeling_kaart.html
 #
 # Uses only base R and {jsonlite}/{base64enc}, so the GitHub Action needs no
@@ -71,6 +72,9 @@ standalone_html <- function(web) {
     ahn_info$url <- data_uri(file.path(web, "ahn_kaart.webp"), "image/webp")
     parts["ahn"] <- jsonlite::toJSON(ahn_info, auto_unbox = TRUE, digits = NA)
   }
+  # optional layer: water quality time series per measuring point (step 16)
+  wkp <- file.path(web, "wkp_reeksen.json")
+  if (file.exists(wkp)) parts["wkp"] <- read_text(wkp)
   for (f in sort(list.files(file.path(web, "lib", "fonts"), pattern = "\\.woff2$", full.names = TRUE))) {
     html <- gsub(
       paste0("url(lib/fonts/", basename(f), ")"),
