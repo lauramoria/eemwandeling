@@ -499,7 +499,9 @@ function kort(){
  const tag=(ll,cls,html)=>ll&&g.addLayer(L.marker(ll,{interactive:false,keyboard:false,zIndexOffset:1100,icon:L.divIcon({className:'kort '+cls,html:'<span style="--c:'+RC[sel]+'">'+html+'</span>',iconSize:[0,0]})}));
  const mine=all.filter(d=>d.route===sel);
  if(mine.length){tag(at(mine[0],'van'),'','Start drie dagen: '+tot(mine)+' km');for(const d of mine.slice(0,-1))tag(at(d,'tot'),'dag','einde dag '+d.dag)}
- document.getElementById('kort').innerHTML=[...new Set(all.map(d=>d.route))].map(r=>{const l=all.filter(d=>d.route===r);
+ // same order as the route cards above, so each three-day card sits below its route
+ const order=[...new Set(D.vergelijking.filter(x=>x.deel!=='Eem'&&x.profiel===selP).map(x=>x.route))];
+ document.getElementById('kort').innerHTML=order.filter(r=>all.some(d=>d.route===r)).map(r=>{const l=all.filter(d=>d.route===r);
   return `<div class="card" style="--c:${RC[r]}"><h3>Vanaf ${esc(l[0].naam)} <span style="font-weight:400;color:var(--mute)">· route ${esc(RN[r])}</span></h3><div class="big">${tot(l)} km tot het Eemmeer</div><table class="days">${l.map(d=>`<tr><td><b>Dag ${d.dag}</b></td><td>${esc(d.van_naam)} tot ${esc(d.tot_naam)}${d.stops_namen?`<br><span style="color:var(--mute)">stops: ${esc(d.stops_namen)}</span>`:''}</td><td>${nl(d.km)} km</td></tr>`).join('')}</table></div>`}).join('');
 }
 // km marks along the chosen route: every 5 km, and every km when zoomed in
@@ -558,9 +560,9 @@ function cmp(){
   const kmrow=x=>{const parts=[['voetpad',x.km_voetpad,'#1b7a3a'],['fietspad',x.km_fietspad,'#c0392b'],['onverhard',x.km_onverhard,'#7a4a1b'],['weg',x.km_weg,'#a9a29a']];
    return `<div class="stack">${parts.map(([l,v,c])=>`<i style="flex:${v};background:${c}" title="${l}"></i>`).join('')}</div><div class="stackl">${parts.map(([l,v,c])=>`<span><s style="background:${c}"></s>${l} ${nl(v)} km</span>`).join('')}</div>`};
   const bar=(l,val)=>`<div class="bar">${l}<span><b style="width:${val}%"></b></span>${val}%</div>`;
-  return `<div class="card" style="--c:${RC[r]}"><h3>${esc(RN[r])} <span style="font-weight:400;color:var(--mute)">· ${esc(RS[r])}</span></h3><div class="big">${nl(x.km)} km tot Amersfoort</div>
+  return `<div class="card" style="--c:${RC[r]}"><h3>${esc(RN[r])} <span style="font-weight:400;color:var(--mute)">· ${esc(RS[r])}</span></h3><div class="big">${nl(x.km)} km tot Amersfoort<br>${nl(tot)} km tot het Eemmeer</div>
   ${kmrow(x)}${bar('binnen 150 m van water',x.pct_binnen_150m_water)}
-  <p>Start op ${nl(p[0][1].toFixed(1))} m NAP. Totaal tot het Eemmeer ${nl(tot)} km (Eem-deel ${nl(eem.km)} km).</p>${desc(r)}</div>`}).join('');
+  <p>Start op ${nl(p[0][1].toFixed(1))} m NAP. Het stuk langs de Eem, van Amersfoort tot het Eemmeer, is ${nl(eem.km)} km.</p>${desc(r)}</div>`}).join('');
 }
 function prof(){
  const svg=document.getElementById('prof');
