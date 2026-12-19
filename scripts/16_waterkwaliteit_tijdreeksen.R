@@ -46,20 +46,7 @@ series_for <- function(area, dir, dist) {
     message("WKP meetgegevens ", area, " ", y)
     wkp_download(wkp_subjects[["meetgegevens_ow"]], y, area, dir)
   }))
-  objecten <- do.call(rbind, lapply(grep("Meetobjecten", files, value = TRUE), wkp_read_csv)) |>
-    dplyr::arrange(dplyr::desc(.data$Meetjaar)) |>
-    dplyr::distinct(.data$MeetobjectCode, .keep_all = TRUE) |>
-    dplyr::transmute(meetobject = .data$MeetobjectCode, omschrijving = .data$Omschrijving,
-                     x = as.numeric(.data$GeometriePuntX_RD), y = as.numeric(.data$GeometriePuntY_RD)) |>
-    dplyr::filter(!is.na(.data$x), .data$x > 0)
-  near <- vapply(seq_len(nrow(objecten)), function(i) {
-    min(sqrt((stops$x_rd - objecten$x[i])^2 + (stops$y_rd - objecten$y[i])^2), na.rm = TRUE) <= dist
-  }, logical(1))
-  objecten <- objecten[near, , drop = FALSE]
-  # "<code>KRW" points repeat a normal point at the same place for the KRW
-  # assessment; keep the normal point only
-  dup <- grepl("KRW$", objecten$meetobject) & sub("KRW$", "", objecten$meetobject) %in% objecten$meetobject
-  objecten <- objecten[!dup, , drop = FALSE]
+  objecten <- wkp_points_near_stops(files, stops, dist)
   values <- do.call(rbind, lapply(grep("Meetwaarden", files, value = TRUE), wkp_series_read,
                                   points = objecten$meetobject))
   list(points = objecten, values = values)

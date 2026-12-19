@@ -11,6 +11,7 @@
 #          web/wkp_reeksen.json (step 16, optional),
 #          web/wkp_waterplanten.json (step 17, optional),
 #          web/wkp_macrofauna.json (step 18, optional)
+#          web/wkp_mspaf.json (step 19, optional)
 # Output : output/Eemwandeling_kaart.html
 #
 # Uses only base R and {jsonlite}/{base64enc}, so the GitHub Action needs no
@@ -83,6 +84,9 @@ standalone_html <- function(web) {
   # macrofauna per measuring point for the same layer (step 18)
   macro <- file.path(web, "wkp_macrofauna.json")
   if (file.exists(macro)) parts["macro"] <- read_text(macro)
+  # toxic pressure of substance mixtures (step 19)
+  mspaf <- file.path(web, "wkp_mspaf.json")
+  if (file.exists(mspaf)) parts["mspaf"] <- read_text(mspaf)
   for (f in sort(list.files(file.path(web, "lib", "fonts"), pattern = "\\.woff2$", full.names = TRUE))) {
     html <- gsub(
       paste0("url(lib/fonts/", basename(f), ")"),
