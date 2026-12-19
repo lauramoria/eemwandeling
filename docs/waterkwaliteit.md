@@ -54,11 +54,11 @@ Stap 16 (`scripts/16_waterkwaliteit_tijdreeksen.R`, functies in `R/wkp_series.R`
 
 Weergave sinds december 2026:
 
-- **Doorzicht en waterdiepte** staan samen in één figuur als doos per jaar (kwartielen, mediaan en de laagste tot de hoogste meting), met streeplijnen bij de mediane waterdiepte en de P70-waterdiepte van dat punt. Dit volgt de opzet van de eigen extinctie- en doorzichtfiguren, waarin de normlijnen uit de waterdiepte van het gebied komen. Slibdikte staat niet in de open WKP-gegevens en ontbreekt daarom.
+- **Doorzicht en waterdiepte** staan samen in één figuur als doos per jaar (kwartielen, mediaan en de laagste tot de hoogste meting), met streeplijnen bij de mediane waterdiepte en de P70-waterdiepte van dat punt. Dit volgt de opzet van de eigen extinctie- en doorzichtfiguren, waarin de normlijnen uit de waterdiepte van het gebied komen. Slibdikte staat niet in de open WKP-gegevens en ontbreekt daarom; de kaart noemt dat het onderweg zelf te meten is.
 - **Tijdas per meetpunt**: alleen de perioden waarin gemeten is. Een gat van meer dan drie maanden wordt ingekort en met een onderbreking (//) gemarkeerd; de lijn is daar ook onderbroken. Jaarlabels staan alleen bij jaren met metingen. Daardoor is de as niet meer gelijk tussen punten.
 - **Assen die niet op nul beginnen**: pH en temperatuur krijgen een as rond de gemeten reeks, zodat de variatie zichtbaar is.
 - **Meetpuntsymbolen**: vierkant = macrofauna geteld, driehoek = planten opgenomen, ruit = alleen kroosbedekking geschat, cirkel = alleen watermonsters. Rijkswaterstaat-punten zijn groter.
-- **Niet-plausibele waarden** blijven buiten de reeksen (`wkp_series_max` en `wkp_series_min` in `R/wkp_series.R`): ammonium boven 50 mg N/l (2 metingen), zuurstof boven 25 mg/l, zuurstofverzadiging boven 250% en pH buiten 3–11. Sulfaat is niet begrensd; de hoogste meting is 490 mg/l.
+- **Niet-plausibele waarden** blijven buiten de reeksen (`wkp_series_max` en `wkp_series_min` in `R/wkp_series.R`): ammonium boven 50 mg N/l (2 metingen), zuurstof boven 25 mg/l, zuurstofverzadiging boven 250% en pH buiten 3–11. Van **sulfaat** blijft het bovenste percentiel van alle metingen samen weg (`wkp_series_cut_top`): bij de run van december 2026 lag die grens op 192 mg/l en vielen 27 van de 2.667 metingen af. De grens wordt per run opnieuw berekend en in de log gemeld.
 
 | Reeks | Aquo-code (grootheid / parameter / hoedanigheid) | Eenheid op de kaart |
 |---|---|---|

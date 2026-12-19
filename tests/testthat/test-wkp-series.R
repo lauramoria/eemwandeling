@@ -101,3 +101,16 @@ test_that("values that are not plausible are left out", {
   out <- wkp_series_select(raw)
   expect_equal(sort(out$waarde), c(0.4, 7.4))
 })
+
+test_that("the top percentile of sulphate is left out", {
+  v <- data.frame(meetobject = "P1", datum = Sys.Date(), key = "SO4",
+                  hoedanigheid = "NVT", eenheid = "mg/l", limiet = "",
+                  waarde = c(1:100, 5000), waarde_calc = c(1:100, 5000),
+                  stringsAsFactors = FALSE)
+  out <- wkp_series_cut_top(v, c(SO4 = 0.99))
+  expect_false(5000 %in% out$waarde)
+  expect_equal(nrow(out), 100)
+  expect_true(attr(out, "grens")[["SO4"]] < 5000)
+  # a parameter that is not listed keeps everything
+  expect_equal(nrow(wkp_series_cut_top(v, c(Cl = 0.99))), nrow(v))
+})
