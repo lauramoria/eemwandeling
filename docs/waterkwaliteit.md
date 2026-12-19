@@ -75,3 +75,24 @@ Stap 16 (`scripts/16_waterkwaliteit_tijdreeksen.R`, functies in `R/wkp_series.R`
 - **Wat ontbreekt** staat per punt onder de grafiekjes ("Niet gemeten op dit punt"), in plaats van het weg te laten. Overzicht per punt: `output/waterkwaliteit/wkp_reeksen_beschikbaar.csv`.
 - **Beschikbaarheid (december 2026, 88 punten)**: P, N, N/P en ammonium op alle punten; doorzicht, chloride, sulfaat en EGV op 88; waterdiepte op 87; ijzer en calcium op 55; kroosbedekking op 38 (1 tot 6 opnames, bij de plantenopname in de zomer); chlorofyl-a op 26, waarvan 22 met 6 metingen; het Eemmeer heeft er 13. In de Eem zelf meet het waterschap geen chlorofyl-a; wel in onder meer de Haarsewetering bij Eembrugge.
 - Geen normen of klassen in deze laag: het zijn momentopnamen, geen KRW-oordeel. Zie de KRW-toetsing hierboven.
+
+## Waterplanten per meetpunt (stap 17)
+
+Stap 17 (`scripts/17_waterplanten_wkp.R`, functies in `R/wkp_flora.R`) voegt aan de popup van de meetpunten met een vegetatieopname een staafgrafiek toe: per opnamejaar het aantal soorten per kwaliteitsklasse, apart voor emerse planten en oeverplanten, ondergedoken waterplanten en drijvende planten en kroos, met de totale bedekking van die groeivorm erachter (rechteras).
+
+| Onderdeel | Bron | Versie |
+|---|---|---|
+| Vegetatieopnamen (bedekking per soort, Tansley of %) en totale bedekking per groeivorm | WKP, meetgegevens Waterschap Vallei en Veluwe | 2019–2025 (opnamen in 2019, 2020, 2022, 2023 en 2025) |
+| Soortenlijst met categorie 1–5 per KRW-watertype, score per abundantieklasse, omrekening bedekking naar abundantieklasse | WKP, onderwerp *KRW-maatlatten 2018 – Overige waterflora*, deelmaatlat soortensamenstelling | versie 2026 |
+| Groeivorm per soort | WKP, onderwerp *Milieu- en habitatvoorkeuren* (EBEO-dataset) | versie 2025 |
+
+Werkwijze:
+
+1. **Abundantieklasse** per soort en opname uit de bedekking (% : <5 / 5–50 / ≥50; Tansley: 1–3 / 4–7 / 8–9, volgens de conversietabel van de maatlat). Komt een soort in meer zones voor (oever, emerse zone, submerse zone), dan telt de hoogste klasse.
+2. **Watertype**: het KRW-watertype van het meetpunt in het WKP (in december 2026: M1a, M3, R4a, R5, R6, R7). R-typen hebben één soortenlijst; voor M-typen telt voor emerse planten de helofytenlijst en voor de andere de hydrofytenlijst.
+3. **Categorie en score**: de categorie van de soort op de lijst van het watertype; staat de soort er zelf niet op maar het geslacht wel, dan de categorie van het geslacht. De score volgt uit de categorie en de abundantieklasse (tabel *score per abundantieklasse* van de maatlatgroep).
+4. **Klasse**: score 2 of hoger *gewenst*, 0 of 1 *minder gewenst*, negatief *ongewenst* (vaak woekerende soorten bij hoge bedekking), geen score *niet op de soortenlijst*. Deze grenzen zijn een keuze voor de kaart, geen onderdeel van de maatlat.
+5. **Groeivorm** uit de EBEO-dataset: de groeivorm met het grootste aandeel; emers en oever samen, drijfblad, kroos en flab samen. Soorten zonder groeivorm in de EBEO-dataset (vooral grassen, bramen en andere landplanten) worden niet getoond; ze staan wel in `output/waterkwaliteit/wkp_waterplanten_soorten.csv`.
+6. **Bedekking** per groeivorm: emers = EMSPTN, ondergedoken = som submerse planten en draadalgen (sSUBMSPTDAGN), drijvend = drijfbladplanten + kroos + flab (opgeteld, maximaal 100 %); per parameter de hoogste waarde over de zones.
+
+Kanttekeningen: dit is geen EKR-berekening, alleen een indeling van de gevonden soorten. Per punt zijn er 1 tot 3 opnamejaren. Veel oeversoorten staan niet op de lijsten voor beken (R-typen) en vallen daardoor in *niet op de soortenlijst*.
