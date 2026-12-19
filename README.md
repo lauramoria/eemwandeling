@@ -72,6 +72,7 @@ Rscript scripts/run_pipeline.R 03 03c 07   # alleen deze stappen
 | 16 | `scripts/16_waterkwaliteit_tijdreeksen.R` | tijdreeksen per meetpunt bij de stops (doorzicht, waterdiepte, P, N, N/P, ijzer, sulfaat, chloride, calcium, EGV, ammonium, chlorofyl-a, kroos) uit het Waterkwaliteitsportaal, waterschap en Rijkswaterstaat (Eemmeer), als optionele laag van de webkaart -> `web/wkp_reeksen.json` (eerste keer ca. 10 min downloaden) |
 | 17 | `scripts/17_waterplanten_wkp.R` | waterplanten per meetpunt van stap 16: aantal soorten per kwaliteitsklasse van de KRW-soortenlijst van het watertype (emers, ondergedoken, drijvend) en de bedekking, in dezelfde kaartlaag -> `web/wkp_waterplanten.json` |
 | 18 | `scripts/18_macrofauna_wkp.R` | macrofauna per meetpunt van stap 16: aandeel van de taxa per voorkeur voor stroming, saprobie, trofie, zuurgraad en substraat (EBEO-dataset), in dezelfde kaartlaag -> `web/wkp_macrofauna.json` |
+| 19 | `scripts/19_toxische_druk_mspaf.R` | toxische druk van stofmengsels (msPAF) per meetpunt en jaar volgens het chemiespoor van de sleutelfactor Toxiciteit, in vijf verontreinigingsklassen -> `web/wkp_mspaf.json` |
 
 Stap 10 en 11 draaien alleen als je ze noemt (`run_pipeline.R 10 11`), want ze halen AHN op 0,5 m op en duren elk
 ongeveer 10 minuten. Stap 12 draait ook alleen als je hem noemt (`run_pipeline.R 12`); hij staat los van de kaart. Stap 13 (printkaarten) draait ook alleen als je hem noemt.
