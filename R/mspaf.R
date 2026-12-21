@@ -68,8 +68,8 @@ mspaf_quality_ok <- function(code) {
 #' @param path Excel file with the supplementary SSD data (sheet
 #'   `"AcuteEC50&ChronicNOEC SSD data"`).
 #' @return Data frame with one row per substance: `cas`, `stof`, `moa` (mode
-#'   of action), and per endpoint the SSD midpoint `mu`, slope `sigma` and
-#'   whether the SSD is good enough (`ok`).
+#'   of action), and per endpoint the SSD midpoint `mu`, slope `sigma`, the
+#'   quality score as given (`q`) and whether the SSD is good enough (`ok`).
 #' @export
 mspaf_ssd <- function(path) {
   x <- readxl::read_excel(path, sheet = "AcuteEC50&ChronicNOEC SSD data",
@@ -81,9 +81,11 @@ mspaf_ssd <- function(path) {
     moa = as.character(x[["PrimaryMoA"]]),
     mu_ec50 = num("10LogSSDMedianConcentration(ug/L)-MuAcute EC50"),
     sigma_ec50 = num("10LogSSDSlope(ug/L)-SigmaAcute EC50"),
+    q_ec50 = as.character(x[["QualityScore-Acute EC50"]]),
     ok_ec50 = mspaf_quality_ok(x[["QualityScore-Acute EC50"]]),
     mu_noec = num("10LogSSDMedianConcentration(ug/L)-MuChronic NOEC"),
     sigma_noec = num("10LogSSDSlope(ug/L)-SigmaChronic NOEC"),
+    q_noec = as.character(x[["QualityScore-Chronic NOEC"]]),
     ok_noec = mspaf_quality_ok(x[["QualityScore-Chronic NOEC"]]),
     stringsAsFactors = FALSE
   )
@@ -285,3 +287,46 @@ mspaf_classes <- data.frame(
   kleur = c("#1f6fb4", "#2e9b4f", "#f2c200", "#ef8a1f", "#d7352a"),
   stringsAsFactors = FALSE
 )
+
+#' Overview of the SSDs behind the calculation
+#'
+#' One row per substance that was measured, with the SSD parameters used, the
+#' quality score of that SSD and whether the substance counts towards the
+#' mixture toxic pressure. A substance counts when its SSD passes
+#' [mspaf_quality_ok()] for at least one endpoint; measurements below the
+#' detection limit are left out of the calculation, so the counts of
+#' measurements above the limit tell how much a substance could contribute.
+#'
+#' @param values Data frame from [mspaf_read()] or [mspaf_one_form()].
+#' @param ssd Data frame from [mspaf_ssd()].
+#' @param groups Optional data frame with `cas` and `groep` (substance group).
+#' @return Data frame, one row per CAS number, sorted by group and name.
+#' @export
+mspaf_ssd_table <- function(values, ssd, groups = NULL) {
+  first_name <- function(x) names(sort(table(x), decreasing = TRUE))[1]
+  out <- values |>
+    dplyr::group_by(.data$cas) |>
+    dplyr::summarise(
+      stofnaam = first_name(.data$stofnaam),
+      n_metingen = dplyr::n(),
+      n_boven_meetgrens = sum(.data$limiet != "<"),
+      n_punten = dplyr::n_distinct(.data$meetobject),
+      .groups = "drop")
+  s <- ssd[!duplicated(ssd$cas), , drop = FALSE]
+  out <- dplyr::left_join(out, s[, c("cas", "stof", "moa", "mu_noec", "sigma_noec",
+                                     "q_noec", "ok_noec", "mu_ec50", "sigma_ec50",
+                                     "q_ec50", "ok_ec50")], by = "cas")
+  out$ok_noec[is.na(out$ok_noec)] <- FALSE
+  out$ok_ec50[is.na(out$ok_ec50)] <- FALSE
+  out$ssd_bekend <- !is.na(out$stof)
+  out$meegeteld <- out$ok_noec | out$ok_ec50
+  out$natuurlijk <- out$cas %in% mspaf_natural
+  out$groep <- if (is.null(groups)) NA_character_ else
+    groups$groep[match(out$cas, groups$cas)]
+  names(out)[names(out) == "stof"] <- "ssd_stofnaam"
+  out <- out[, c("cas", "stofnaam", "groep", "natuurlijk", "n_metingen",
+                 "n_boven_meetgrens", "n_punten", "ssd_bekend", "meegeteld",
+                 "ssd_stofnaam", "moa", "mu_noec", "sigma_noec", "q_noec",
+                 "ok_noec", "mu_ec50", "sigma_ec50", "q_ec50", "ok_ec50")]
+  out[order(!out$meegeteld, out$groep, out$stofnaam), , drop = FALSE]
+}

@@ -98,3 +98,38 @@ test_that("a substance is used once per sample, filtered first", {
   expect_equal(out$waarde, 20)
   expect_equal(out$hoedanigheid, "nf")
 })
+
+test_that("mspaf_ssd_table lists every measured substance with its SSD", {
+  values <- data.frame(
+    meetobject = c("A", "A", "B", "B"),
+    datum = as.Date("2024-05-01"),
+    cas = c("1", "1", "2", "3"),
+    stofnaam = c("stof een", "stof een", "stof twee", "stof drie"),
+    limiet = c("", "<", "", ""),
+    waarde = c(1, 0.1, 2, 3),
+    stringsAsFactors = FALSE)
+  ssd <- data.frame(
+    cas = c("1", "2"), stof = c("one", "two"), moa = c("narcosis", "AChE"),
+    mu_noec = c(1, 2), sigma_noec = c(.7, .7), q_noec = c("1111", "3111"),
+    ok_noec = c(TRUE, FALSE),
+    mu_ec50 = c(2, 3), sigma_ec50 = c(.7, .7), q_ec50 = c("1211", "3111"),
+    ok_ec50 = c(TRUE, FALSE), stringsAsFactors = FALSE)
+  groepen <- data.frame(cas = c("1", "2"), groep = c("PAK", "geneesmiddel"),
+                        stringsAsFactors = FALSE)
+  out <- mspaf_ssd_table(values, ssd, groepen)
+  expect_equal(nrow(out), 3)
+  expect_equal(sum(out$meegeteld), 1)
+  r1 <- out[out$cas == "1", ]
+  expect_equal(r1$n_metingen, 2)
+  expect_equal(r1$n_boven_meetgrens, 1)
+  expect_equal(r1$groep, "PAK")
+  expect_equal(r1$q_noec, "1111")
+  # a substance without an SSD is listed, but does not count
+  r3 <- out[out$cas == "3", ]
+  expect_false(r3$ssd_bekend)
+  expect_false(r3$meegeteld)
+  # a substance with a weak SSD is listed as known but not counted
+  r2 <- out[out$cas == "2", ]
+  expect_true(r2$ssd_bekend)
+  expect_false(r2$meegeteld)
+})
