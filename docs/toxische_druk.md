@@ -97,6 +97,9 @@ een melding.
 | `web/wkp_mspaf.json` | kaartlaag: per meetpunt en jaar de klasse, msPAF per eindpunt en stofgroep, en de stoffen met de grootste bijdrage |
 | `output/waterkwaliteit/mspaf_per_monster.csv` | per monster: msPAF, klasse, aantal gemeten stoffen en aantal onder de meetgrens |
 | `output/waterkwaliteit/mspaf_stoffen.csv` | per meetpunt en stof: hoogste PAF, chronisch en acuut |
+| `output/waterkwaliteit/ssd_gebruikt.csv` | per gemeten stof: stofgroep, aantal metingen (en hoeveel boven de meetgrens), de SSD-parameters mu en sigma voor beide eindpunten, de kwaliteitscode, en of de stof meetelt |
+
+In de laatste tabel staat ook wat er *niet* meetelt. Van de 270 stoffen die in 2019-2025 bij de stops zijn aangetoond, tellen er 170 mee: 38 hebben geen SSD in Posthuma et al. (2019) en bij 62 haalt de SSD de kwaliteitstoets niet. Bij de stoffen zonder SSD zitten de PFAS; hun bijdrage aan de toxische druk is dus niet berekend. Deze tabel bevat SSD-parameters uit een CC BY-NC 4.0-bestand en staat daarom alleen in `output/` (niet in de repository en niet op de kaart).
 
 Draaien: `Rscript scripts/19_toxische_druk_mspaf.R` (of
 `Rscript scripts/run_pipeline.R 19`), daarna stap 08 voor de losse HTML-kaart.
