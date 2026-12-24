@@ -83,7 +83,7 @@ header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
 <div class="top">
 <header>
 <h1>Eemwandeling: <b>drie routeopties van beek naar Eemmeer</b></h1>
-<p>Kies een route. Op de kaart staan stopplaatsen over beekherstel, geschiedenis, verhalen en waterdiertjes. Tik op een stop voor het verhaal. Onder <b>Maaiveldhoogte en waterpeilen</b> op de kaart staan drie extra kaarten: hoe hoog het land ligt, hoe hoog het ligt ten opzichte van het water in de beken, en de waterpeilen van het waterschap. Onder <b>Waterkwaliteit</b> staan meetpunten met kleine grafiekjes van de metingen door de jaren. Tik op <b>i</b> voor uitleg. Andere kaartlagen zijn aan en uit te zetten met de knop 'Lagen' rechtsboven op de kaart.</p>
+<p>Kies een route. Op de kaart staan stopplaatsen over beekherstel, geschiedenis, verhalen en waterdiertjes. Tik op een stop voor het verhaal. Je ziet alleen de stops van de gekozen route; die van de andere routes zet je aan met de knop <b>Toon ook stops van andere routes</b>. Onder <b>Maaiveldhoogte en waterpeilen</b> op de kaart staan drie extra kaarten: hoe hoog het land ligt, hoe hoog het ligt ten opzichte van het water in de beken, en de waterpeilen van het waterschap. Onder <b>Waterkwaliteit</b> staan meetpunten met kleine grafiekjes van de metingen door de jaren. Tik op <b>i</b> voor uitleg. Andere kaartlagen zijn aan en uit te zetten met de knop 'Lagen' rechtsboven op de kaart.</p>
 <p class="idee">Eerste idee: alle routes en stops zijn een voorstel, met beperkte input vanuit het kernteam Eemwandeling en nog zonder verhalen van bewoners, wijkkranten, de historische kring en mensen van het waterschap. Ik heb geen stops bezocht. De routes zijn berekend en nog niet verkend: toegankelijkheid, afsluitingen en oversteken moeten in het veld gecontroleerd worden. Klompenpaden komen uit OpenStreetMap; de officiële route kan afwijken of tijdelijk verlegd zijn (broedseizoen). <b>Let op:</b> langs de Eem lopen alle routes hetzelfde; het pontje Eemdijk–Eemnes vaart niet op zondag; dan kun je daar niet naar de oostoever (stop E05).</p>
 <p class="dr">Zelf je beek of rivier onderzoeken: <a href="https://drinkablerivers.org/take-action-personally/#scout-your-river" target="_blank" rel="noopener">Scout your River</a> en de <a href="https://drinkablerivers.org/action-guide/" target="_blank" rel="noopener">action guide</a> van Drinkable Rivers. Meten en melden: het <a href="https://survey123.arcgis.com/share/a280a97d3e8f4a16bde0c007812dbba3" target="_blank" rel="noopener">citizen-scienceformulier</a> (bij de stops 'De beek zelf' en 'Waterdiertjes zoeken' ook als link "Meet hier mee", met de locatie al ingevuld). Waterdiertjes zoeken en doorgeven kan ook via <a href="https://www.waterdiertjes.nl" target="_blank" rel="noopener">waterdiertjes.nl</a>.</p>
 <div class="pick" id="pick" role="group" aria-label="Kies een route"></div>
@@ -181,7 +181,7 @@ const SURVEY='https://survey123.arcgis.com/share/a280a97d3e8f4a16bde0c007812dbba
 // the measuring form only at the stops about the brook itself and water life
 const meeLink=f=>!['beek','waterdiertjes'].includes(f.properties.categorie)?'':`<a class="mee" href="${SURVEY}?center=${f.geometry.coordinates[1].toFixed(5)},${f.geometry.coordinates[0].toFixed(5)}" target="_blank" rel="noopener">Meet hier mee (citizen science)</a>`;
 const srcBlock=p=>{const bs=String(p.bron||'').split(';').map(x=>x.trim()).filter(Boolean);return '<dl class="src"><dt>Locatie bepaald:</dt><dd>'+esc(cap(p.positie))+'</dd>'+(bs.length?'<dt>Bron:</dt><dd>'+bs.map(x=>'<div>'+esc(cap(x))+'</div>').join('')+'</dd>':'')+'</dl>'};
-let D,map,sel='V',selP='onverhard',routeLayers={},stopMarkers={};
+let D,map,sel='V',selP='onverhard',routeLayers={},stopMarkers={},showStops=()=>{};
 const PN={water:'dicht bij het water',onverhard:'zo veel mogelijk onverhard'};
 const BC={'voetpad':'#1b7a3a','onverhard pad':'#7a4a1b','fietspad':'#c0392b','onverharde weg':'#b08850','weg':'#6b6b6b','geen BGT-weg':'#d4a017'};
 async function boot(){
@@ -267,7 +267,7 @@ async function boot(){
  window._bgtL=L.layerGroup();window._kmL=L.layerGroup().addTo(map);map.on('zoomend',kms);
  const BR=D.bronnen||[];
  const brHtml=b=>'<b>'+(b.url?'<a href="'+esc(b.url)+'" target="_blank" rel="noopener">'+esc(b.titel)+'</a>':esc(b.titel))+'</b><br><small>'+esc(b.uitgever)+(b.jaar?', '+esc(b.jaar):'')+(b.periode?' · cijfers '+esc(b.periode):'')+'</small>'+(b.wat_gebruikt?'<br><i>Gebruikt:</i> '+esc(b.wat_gebruikt):'')+(b.bewerking?'<br><i>Bewerking:</i> '+esc(b.bewerking):'');
- const bronL=L.layerGroup(D.stops.features.filter(f=>BR.some(b=>(b.stops||'').split(';').includes(f.properties.id))).map(f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:L.divIcon({className:'bn',html:'B',iconSize:[18,18],iconAnchor:[-8,22]}),title:'Bronnen bij '+f.properties.id}).bindPopup('<b>Bronnen bij '+esc(f.properties.id)+' '+esc(f.properties.naam)+'</b><hr>'+BR.filter(b=>(b.stops||'').split(';').includes(f.properties.id)).map(brHtml).join('<hr>'),{maxWidth:360})));
+ const bronL=L.layerGroup(),bronM=Object.fromEntries(D.stops.features.filter(f=>BR.some(b=>(b.stops||'').split(';').includes(f.properties.id))).map(f=>[f.properties.id,L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:L.divIcon({className:'bn',html:'B',iconSize:[18,18],iconAnchor:[-8,22]}),title:'Bronnen bij '+f.properties.id}).bindPopup('<b>Bronnen bij '+esc(f.properties.id)+' '+esc(f.properties.naam)+'</b><hr>'+BR.filter(b=>(b.stops||'').split(';').includes(f.properties.id)).map(brHtml).join('<hr>'),{maxWidth:360})]));
  const TH=['water in de stad','waterkwaliteit','nutriënten en natuur','natuur','beekherstel','geschiedenis','route en recreatie','kaartdata','overig'];
  const thIdx=o=>{const i=TH.indexOf(o);return i<0?99:i};
  const SN=Object.fromEntries(D.stops.features.map(f=>[f.properties.id,f.properties.naam]));
@@ -280,16 +280,26 @@ async function boot(){
  document.querySelector('#bsrc .bfl').addEventListener('click',e=>{const x=e.target.closest('button');if(x)drawBr(x.dataset.t)});
  drawBr('alle');
  const rw=L.geoJSON(D.rwzi,{pointToLayer:(f,ll)=>L.marker(ll,{icon:L.divIcon({className:'rw'+(f.properties.eem_systeem?'':' out'),iconSize:[13,13]}),title:f.properties.naam}).bindPopup('<b>'+esc(f.properties.naam)+'</b><br>'+esc(f.properties.toelichting))}).addTo(map);
- const st=L.layerGroup().addTo(map);
+ // stops of the chosen route; the stops of the other routes are a separate layer, off by default
+ const st=L.layerGroup().addTo(map),stOther=L.layerGroup();
  for(const f of D.stops.features){const p=f.properties,c=(CC[p.categorie]||['#ccc'])[0];
   const m=L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{icon:L.divIcon({className:'st',html:esc(p.id),iconSize:[30,30]}),title:p.naam,zIndexOffset:1000})
    .bindPopup(()=>{const k=D.stopkm.find(x=>x.id===p.id&&x.route===sel&&x.profiel===selP);
-    return `<div class="pp"><div class="pc" style="color:${c}">${esc((CC[p.categorie]||['',''])[1])}${k?' · km '+nl(k.km_langs_route):''}</div><b>${esc(p.id+' '+p.naam)}</b><p>${esc(p.verhaal)}</p>`+
+    return `<div class="pp"><div class="pc" style="color:${c}">${esc((CC[p.categorie]||['',''])[1])}${k?' · km '+nl(k.km_langs_route):' · route '+esc(String(p.routes||'').split(', ').map(r=>RN[r]||r).join(', '))}</div><b>${esc(p.id+' '+p.naam)}</b><p>${esc(p.verhaal)}</p>`+
      (p.goed?`<div class="inv"><span>Wat helpt het water hier:</span> ${esc(p.goed)}</div>`:'')+(p.speelt?`<div class="inv sp"><span>Wat speelt hier:</span> ${esc(p.speelt)}</div>`:'')+
      (p.let_op?`<div class="lo">Let op: ${esc(p.let_op)}</div>`:'')+srcBlock(p)+meeLink(f)+`</div>`},{maxWidth:320,minWidth:240,autoPanPadding:[20,20]});
   m.on('add',()=>{const e=m.getElement();if(e)e.style.background=c});
-  stopMarkers[p.id]=m;st.addLayer(m)}
- L.control.layers(null,{'Te controleren':window._chk,'Route volgens BGT':window._bgtL,'Bronnen per stop':bronL,'Klompenpaden en streekpaden':wroutes,'Water en mensen':wm,'Hoofdwegen':hoofdG,'Spoor':spoorG,'Beken Eem-systeem':kern,'Namen beken':labels,'Landschapsnamen':land,'Achtergrondkaart (water, plaatsen, wegen)':brt,'Wegen (bij inzoomen)':wegenG,'Onverharde paden (bij inzoomen)':padenG,'Kortere start en dagen':window._kortL,'Kilometers':window._kmL,'Overig water':waterG,'Rwzi':rw,'Stopplaatsen':st},{collapsed:true}).addTo(map);
+  stopMarkers[p.id]=m}
+ // the groups are refilled only when the route changes: during layerremove Leaflet still counts stOther as on the map
+ const syncOther=()=>{const other=map.hasLayer(stOther);bronL.clearLayers();
+  for(const id in bronM)if(other||st.hasLayer(stopMarkers[id]))bronL.addLayer(bronM[id]);
+  const b=document.getElementById('stops-other');if(b)b.setAttribute('aria-pressed',String(other))};
+ showStops=()=>{const mine=new Set(D.stopkm.filter(x=>x.route===sel&&x.profiel===selP).map(x=>x.id));
+  st.clearLayers();stOther.clearLayers();
+  for(const id in stopMarkers){const own=mine.has(id);(own?st:stOther).addLayer(stopMarkers[id].setOpacity(own?1:.7))}
+  syncOther()};
+ map.on('layeradd layerremove',e=>{if(e.layer===stOther)syncOther()});
+ L.control.layers(null,{'Te controleren':window._chk,'Route volgens BGT':window._bgtL,'Bronnen per stop':bronL,'Klompenpaden en streekpaden':wroutes,'Water en mensen':wm,'Hoofdwegen':hoofdG,'Spoor':spoorG,'Beken Eem-systeem':kern,'Namen beken':labels,'Landschapsnamen':land,'Achtergrondkaart (water, plaatsen, wegen)':brt,'Wegen (bij inzoomen)':wegenG,'Onverharde paden (bij inzoomen)':padenG,'Kortere start en dagen':window._kortL,'Kilometers':window._kmL,'Overig water':waterG,'Rwzi':rw,'Stopplaatsen':st,'Stops van andere routes':stOther},{collapsed:true}).addTo(map);
  L.control.scale({imperial:false,position:'bottomright'}).addTo(map);
  locate();
  const lg=L.control({position:innerWidth<700?'topright':'bottomleft'});
@@ -307,8 +317,8 @@ async function boot(){
   E?(E.mspaf||null):await fetch('wkp_mspaf.json').then(r=>r.ok?r.json():null).catch(()=>null));
  const pick=document.getElementById('pick');
  pick.innerHTML=Object.keys(RN).map(r=>`<button type="button" id="r-${r}" style="--c:${RC[r]}" aria-pressed="false"><i></i>${esc(RN[r])} <span style="font-weight:400">· ${esc(RS[r])}</span></button>`).join('');
- pick.insertAdjacentHTML('beforeend','<span class="sep"></span>'+Object.entries(PN).map(([p,n])=>`<button type="button" class="pf" id="p-${p}" style="--c:#1b2329" aria-pressed="false">${p==='water'?'≈':'⋯'} ${esc(n)}</button>`).join(''));
- pick.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id.startsWith('p-')){selP=b.id.slice(2);choose(sel,false);cmp()}else choose(b.id.slice(2),true)});
+ pick.insertAdjacentHTML('beforeend','<span class="sep"></span>'+Object.entries(PN).map(([p,n])=>`<button type="button" class="pf" id="p-${p}" style="--c:#1b2329" aria-pressed="false">${p==='water'?'≈':'⋯'} ${esc(n)}</button>`).join('')+'<span class="sep"></span><button type="button" class="pf" id="stops-other" aria-pressed="false">Toon ook stops van andere routes</button>');
+ pick.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='stops-other'){if(map.hasLayer(stOther))map.removeLayer(stOther);else map.addLayer(stOther);return}if(b.id.startsWith('p-')){selP=b.id.slice(2);choose(sel,false);cmp()}else choose(b.id.slice(2),true)});
  let start=sel;try{const h=location.hash.slice(1);if(RN[h])start=h}catch(e){}
  choose(start,false);cmp();
  addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(RN[h]&&h!==sel)choose(h,true)});
@@ -603,7 +613,7 @@ function choose(r,fly){
  const g=L.geoJSON(D.routes.features.find(f=>f.properties.route===r&&f.properties.profiel===selP));
  if(fly)map.flyToBounds(g.getBounds().pad(.06),{duration:.6});else map.fitBounds(g.getBounds().pad(.06));
  try{history.replaceState(null,'','#'+r)}catch(e){}
- stops();prof();checks();kms();kort();
+ showStops();stops();prof();checks();kms();kort();
  window._bgtL.clearLayers();window._bgtL.addLayer(L.geoJSON({type:'FeatureCollection',features:(D.route_bgt||{features:[]}).features.filter(f=>f.properties.route===r&&f.properties.profiel===selP)},{style:f=>({color:BC[f.properties.soort]||'#999',weight:3,opacity:1}),onEachFeature:(f,l)=>l.bindTooltip('BGT: '+esc(f.properties.soort)+' · km '+nl(f.properties.km_van)+'–'+nl(f.properties.km_tot),{sticky:true})}));
 }
 // shorter starts: labels on the map for the chosen route, and cards with the days
