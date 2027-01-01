@@ -17,6 +17,7 @@
 #   web/wkp_mspaf.json                        layer data (embedded by step 08)
 #   output/waterkwaliteit/mspaf_per_monster.csv   per sample: msPAF and class
 #   output/waterkwaliteit/mspaf_stoffen.csv       per substance: contribution
+#   output/waterkwaliteit/ssd_gebruikt.csv        per substance: SSD used
 #
 # Run from the repository root: Rscript scripts/19_toxische_druk_mspaf.R
 # (or Rscript scripts/run_pipeline.R 19). Needs R packages: httr2, dplyr, sf,
@@ -126,6 +127,22 @@ stoffen <- bijdrage |>
                    natuurlijk = .data$cas[1] %in% mspaf_natural,
                    .groups = "drop")
 write.csv(stoffen, file.path(out_dir, "mspaf_stoffen.csv"), row.names = FALSE)
+
+# overview of the SSDs used: one row per measured substance, with the SSD
+# parameters, the quality score and whether the substance counts
+ssd_tabel <- mspaf_ssd_table(values, ssd, groepen)
+ssd_tabel$paf_noec_max <- NA_real_
+ssd_tabel$paf_ec50_max <- NA_real_
+top <- bijdrage |>
+  dplyr::group_by(.data$cas) |>
+  dplyr::summarise(noec = max_na(.data$paf_noec), ec50 = max_na(.data$paf_ec50),
+                   .groups = "drop")
+i <- match(ssd_tabel$cas, top$cas)
+ssd_tabel$paf_noec_max <- top$noec[i]
+ssd_tabel$paf_ec50_max <- top$ec50[i]
+write.csv(ssd_tabel, file.path(out_dir, "ssd_gebruikt.csv"), row.names = FALSE)
+message("SSD-tabel: ", nrow(ssd_tabel), " gemeten stoffen, ",
+        sum(ssd_tabel$meegeteld), " met een bruikbare SSD")
 
 # per point and year: the worst sample of that year (measures are prioritised
 # from the highest toxic pressure, SFTox rule of thumb 1)
