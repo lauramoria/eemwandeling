@@ -73,6 +73,7 @@ Rscript scripts/run_pipeline.R 03 03c 07   # alleen deze stappen
 | 17 | `scripts/17_waterplanten_wkp.R` | waterplanten per meetpunt van stap 16: aantal soorten per kwaliteitsklasse van de KRW-soortenlijst van het watertype (emers, ondergedoken, drijvend) en de bedekking, in dezelfde kaartlaag -> `web/wkp_waterplanten.json` |
 | 18 | `scripts/18_macrofauna_wkp.R` | macrofauna per meetpunt van stap 16: aandeel van de taxa per voorkeur voor stroming, saprobie, trofie, zuurgraad en substraat (EBEO-dataset), in dezelfde kaartlaag -> `web/wkp_macrofauna.json` |
 | 19 | `scripts/19_toxische_druk_mspaf.R` | toxische druk van stofmengsels (msPAF) per meetpunt en jaar volgens het chemiespoor van de sleutelfactor Toxiciteit, in vijf verontreinigingsklassen -> `web/wkp_mspaf.json` |
+| 20 | `scripts/20_onderweg.R` | pagina voor wandelaars (`web/onderweg/`): eigen locatie, gelopen route opnemen en opmerkingen op de kaart -> `output/onderweg/`, op de site onder `/onderweg/`. Alles blijft op de telefoon; de wandelaar deelt zelf een bestand. Dat bestand is te openen op `/onderweg/#bekijk` en daar als GPX te bewaren. **Gelopen routes en opmerkingen zijn persoonsgegevens: niet in deze repository zetten.** |
 
 Stap 10 en 11 draaien alleen als je ze noemt (`run_pipeline.R 10 11`), want ze halen AHN op 0,5 m op en duren elk
 ongeveer 10 minuten. Stap 12 draait ook alleen als je hem noemt (`run_pipeline.R 12`); hij staat los van de kaart. Stap 13 (printkaarten) draait ook alleen als je hem noemt.

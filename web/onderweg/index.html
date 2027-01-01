@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https://service.pdok.nl; connect-src 'self' https://service.pdok.nl; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Eemwandeling onderweg</title>
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="onderweg.css">
+</head>
+<body>
+<div id="map" aria-label="Kaart"></div>
+<div id="status" role="status" hidden></div>
+<div id="melding" role="alert" hidden><span></span><button type="button" aria-label="Melding sluiten">×</button></div>
+<button type="button" id="waar" aria-label="Laat zien waar ik ben">◎</button>
+
+<section id="paneel">
+  <div id="p-start">
+    <h1>Eemwandeling onderweg</h1>
+    <p>Leg vast waar je loopt en zet opmerkingen op de kaart. Laat deze pagina open en het scherm aan: de opname staat stil als je scherm uitgaat of je een andere app opent.</p>
+    <button type="button" class="groot rood" id="b-start">Start opname</button>
+    <p class="klein">Je route en opmerkingen blijven op deze telefoon, tot je ze zelf verstuurt. De kaartbeelden komen van PDOK (Kadaster). <span id="offline"></span></p>
+    <button type="button" class="link" id="b-bekijk">Ontvangen bestanden bekijken</button>
+  </div>
+  <div id="p-opname" hidden>
+    <button type="button" class="groot blauw" data-doe="opmerking">Opmerking</button>
+    <div class="rij">
+      <button type="button" id="b-donker">Scherm donker</button>
+      <button type="button" id="b-stop">Stop opname</button>
+    </div>
+  </div>
+  <div id="p-klaar" hidden>
+    <p id="samenvatting"></p>
+    <button type="button" class="groot blauw" id="b-deel">Verstuur wandeling</button>
+    <p class="klein">Kies bijvoorbeeld WhatsApp of e-mail en stuur het bestand naar degene van wie je deze link kreeg. Doe dit bij voorkeur dezelfde dag.</p>
+    <div class="rij">
+      <button type="button" id="b-verder">Verder opnemen</button>
+      <button type="button" data-doe="opmerking">Opmerking</button>
+    </div>
+    <div class="rij">
+      <button type="button" id="b-bewaar">Bewaar als bestand</button>
+      <button type="button" id="b-wis">Wis alles</button>
+    </div>
+  </div>
+  <div id="p-bekijk" hidden>
+    <h1>Ontvangen wandelingen</h1>
+    <p class="klein">Kies de bestanden die je kreeg (.txt van deze pagina, of .gpx uit een andere app). Ze blijven op dit apparaat en worden nergens naartoe gestuurd.</p>
+    <label class="groot blauw knop">Kies bestanden<input type="file" id="bestanden" multiple></label>
+    <div id="lijst"></div>
+    <button type="button" class="link" id="b-terug">Terug naar opnemen</button>
+  </div>
+</section>
+
+<div id="prik" hidden>
+  <span aria-hidden="true">+</span>
+  <div><p>Schuif de kaart tot het kruis op de goede plek staat.</p><button type="button" class="groot blauw" id="b-hier">Deze plek</button></div>
+</div>
+
+<dialog id="d-opm">
+  <form method="dialog">
+    <h2 id="opm-kop">Opmerking</h2>
+    <div id="soorten" role="group" aria-label="Soort opmerking"></div>
+    <label for="tekst">Wat zie je?</label>
+    <textarea id="tekst" rows="4" maxlength="2000"></textarea>
+    <p class="klein" id="plek"></p>
+    <button type="button" class="link" id="b-plek">Andere plek aanwijzen op de kaart</button>
+    <button type="button" class="groot blauw" id="b-opslaan">Bewaar opmerking</button>
+    <div class="rij"><button type="button" id="b-annuleer">Annuleer</button><button type="button" id="b-verwijder" hidden>Verwijder</button></div>
+  </form>
+</dialog>
+
+<div id="donker" hidden><p>Opname loopt<br><b id="donker-km"></b><br>Houd 2 seconden vast om te openen</p></div>
+<script src="leaflet.js"></script>
+<script src="onderweg.js"></script>
+</body>
+</html>
