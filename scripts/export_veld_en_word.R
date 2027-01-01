@@ -125,26 +125,100 @@ write_gpx <- function(path, name, line, points) {
   invisible(path)
 }
 
-gpx_files <- character()
-for (i in seq_len(nrow(routes))) {
-  r <- routes$route[i]
-  p <- routes$profiel[i]
-  km <- stop_km[stop_km$route == r & stop_km$profiel == p, ]
+#' Waypoints of a route: the stops and the points to check in the field
+#'
+#' @param r,p Route code and profile.
+#' @param from Distance along the route where the walk starts (km); points
+#'   before it are left out and the distances count from there.
+#' @return sf data frame with columns `wpt_name` and `wpt_desc`.
+route_waypoints <- function(r, p, from = 0) {
+  km <- stop_km[stop_km$route == r & stop_km$profiel == p & stop_km$km >= from - 0.05, ]
   km <- km[order(km$km), ]
+  km$km <- pmax(round(km$km - from, 1), 0)
   pts <- stops[match(km$id, stops$id), ]
   pts$wpt_name <- paste(km$id, pts$naam)
   pts$wpt_desc <- paste0("km ", format(km$km, decimal.mark = ",", trim = TRUE), ". ",
                          pts$verhaal)
-  ck <- checks[checks$route == r & checks$profiel == p, ]
+  pts <- pts[, c("wpt_name", "wpt_desc")]
+  ck <- checks[checks$route == r & checks$profiel == p & checks$km >= from, ]
   if (!is.null(ck) && nrow(ck) > 0) {
-    ck$wpt_name <- paste0("Controleren km ", format(ck$km, decimal.mark = ","))
+    ck$wpt_name <- paste0("Controleren km ", format(round(ck$km - from, 2), decimal.mark = ",", trim = TRUE))
     ck$wpt_desc <- trimws(paste(ck$omschrijving, ck$uitleg))
-    pts <- rbind(pts[, c("wpt_name", "wpt_desc")], ck[, c("wpt_name", "wpt_desc")])
+    pts <- rbind(pts, ck[, c("wpt_name", "wpt_desc")])
   }
+  pts
+}
+
+#' The part of a route from a point on it to its end
+#'
+#' The lines in web/data.json are simplified, so distances along them differ a
+#' little from the real ones. The cut is therefore at the place on the line
+#' nearest to the point, within 1 km of the expected distance.
+#'
+#' @param line sf geometry (one LINESTRING) in WGS84.
+#' @param lon,lat Point to start from.
+#' @param share Expected place of the point, as a share of the line length.
+#' @return sfc LINESTRING in WGS84.
+line_from_point <- function(line, lon, lat, share) {
+  xy <- sf::st_coordinates(sf::st_transform(sf::st_geometry(line), 28992))[, 1:2]
+  pt <- sf::st_coordinates(sf::st_transform(sf::st_sfc(sf::st_point(c(lon, lat)), crs = 4326), 28992))[1, 1:2]
+  n <- nrow(xy)
+  a <- xy[-n, , drop = FALSE]
+  d <- xy[-1, , drop = FALSE] - a
+  len <- sqrt(rowSums(d^2))
+  t <- ((pt[1] - a[, 1]) * d[, 1] + (pt[2] - a[, 2]) * d[, 2]) / pmax(len^2, 1e-9)
+  t <- pmin(pmax(t, 0), 1)
+  foot <- a + d * t
+  away <- sqrt((foot[, 1] - pt[1])^2 + (foot[, 2] - pt[2])^2)
+  along <- cumsum(c(0, len))[-n] + t * len
+  away[abs(along - share * sum(len)) > 1000] <- Inf
+  i <- which.min(away)
+  cut <- rbind(foot[i, ], xy[(i + 1):n, , drop = FALSE])
+  sf::st_transform(sf::st_sfc(sf::st_linestring(unname(cut)), crs = 28992), 4326)
+}
+
+gpx_files <- character()
+for (i in seq_len(nrow(routes))) {
+  r <- routes$route[i]
+  p <- routes$profiel[i]
+  title <- paste0("Eemwandeling ", route_names[[r]], ", ", profile_names[[p]])
   f <- file.path(out_dir, paste0("Eemwandeling_route_", r, "_", p, ".gpx"))
-  write_gpx(f, paste0("Eemwandeling ", route_names[[r]], ", ",
-                      profile_names[[p]]),
-            routes[i, ], pts)
+  write_gpx(f, title, routes[i, ], route_waypoints(r, p))
+  gpx_files <- c(gpx_files, f)
+}
+
+# the three-day routes: from their own start, with the start and the end of
+# each day as waypoints
+day_plan <- do.call(rbind, lapply(web$dagen, as.data.frame))
+for (i in seq_len(nrow(routes))) {
+  r <- routes$route[i]
+  p <- routes$profiel[i]
+  d <- day_plan[day_plan$route == r & day_plan$profiel == p, ]
+  if (nrow(d) == 0) next
+  d <- d[order(d$dag), ]
+  from <- d$km_van[1]
+  line <- if (from > 0) {
+    line_from_point(routes[i, ], d$van_lon[1], d$van_lat[1], from / routes$km[i])
+  } else {
+    sf::st_geometry(routes[i, ])
+  }
+  nl_km <- function(x) format(round(x, 1), decimal.mark = ",", trim = TRUE)
+  ends <- sf::st_as_sf(
+    data.frame(
+      wpt_name = c(paste("Start:", sub("^Start: ", "", d$van_naam[1])), paste0("Einde dag ", d$dag, ": ", d$tot_naam)),
+      wpt_desc = c(
+        paste0("km 0. In drie dagen: ", nl_km(max(d$km_tot) - from), " km."),
+        paste0("km ", nl_km(d$km_tot - from), ". Dag ", d$dag, ": ", nl_km(d$km), " km.")
+      ),
+      lon = c(d$van_lon[1], d$tot_lon), lat = c(d$van_lat[1], d$tot_lat)
+    ),
+    coords = c("lon", "lat"), crs = 4326
+  )
+  pts <- route_waypoints(r, p, from)
+  ends <- sf::st_set_geometry(ends, attr(pts, "sf_column"))
+  f <- file.path(out_dir, paste0("Eemwandeling_drie_dagen_", r, "_", p, ".gpx"))
+  write_gpx(f, paste0("Eemwandeling in drie dagen vanaf ", d$naam[1], ", ", profile_names[[p]]),
+            line, rbind(ends, pts))
   gpx_files <- c(gpx_files, f)
 }
 
