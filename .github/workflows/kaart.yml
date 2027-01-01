@@ -57,6 +57,8 @@ jobs:
           mkdir -p _site
           cp output/Eemwandeling_kaart.html _site/index.html
           touch _site/.nojekyll
+          # maps to print, made locally with step 13
+          cp -r print _site/print
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

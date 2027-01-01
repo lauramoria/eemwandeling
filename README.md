@@ -106,9 +106,8 @@ Bij elke push en pull request draait `.github/workflows/kaart.yml`:
    Lokaal: `Rscript scripts/export_veld_en_word.R release` (R met sf en jsonlite, plus pandoc).
 
 De printkaarten maakt de Action niet: stap 13 heeft de grote bestanden in `work/`, `data/raw/` en `output/rem/` nodig. Draai die lokaal
-en zet de PDF's uit `output/print/` daarna in de release
-[printkaarten-nieuwste](https://github.com/lauramoria/eemwandeling/releases/tag/printkaarten-nieuwste). Doe dat na elke wijziging
-van de routes, stops of dagindeling; de webkaart linkt naar die bestanden.
+en kopieer de PDF's uit `output/print/` daarna naar `print/`; de Action zet ze op https://lauramoria.github.io/eemwandeling/print/,
+waar de webkaart naar linkt. Doe dat na elke wijziging van de routes, stops of dagindeling.
 
 Stap 01 t/m 07 blijven lokaal (`Rscript scripts/run_pipeline.R`): draai ze, commit `web/` en de Action doet de rest. Eenmalig instellen:
 *Settings > Pages > Source: GitHub Actions*.
