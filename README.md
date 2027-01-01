@@ -100,10 +100,14 @@ Bij elke push en pull request draait `.github/workflows/kaart.yml`:
 3. Alleen op `main`: het resultaat wordt op GitHub Pages gezet.
 4. `scripts/export_veld_en_word.R` maakt uit `web/data.json` de veldbestanden: `Eemwandeling_QField.zip`
    (GeoPackage met routes, stops, controlepunten, eerdere veldcontroles en bronnen, plus een lege laag `veldcontroles`), een GPX per route
-   en profiel, en `Eemwandeling_routeopties.docx`. Bij een pull request staan ze onder *Artifacts* van de run;
+   en profiel (`Eemwandeling_route_*`) en per driedaagse route (`Eemwandeling_drie_dagen_*`), en `Eemwandeling_routeopties.docx`. Bij een pull request staan ze onder *Artifacts* van de run;
    op `main` vervangen ze de bestanden van de release
    [veld-nieuwste](https://github.com/lauramoria/eemwandeling/releases/tag/veld-nieuwste).
    Lokaal: `Rscript scripts/export_veld_en_word.R release` (R met sf en jsonlite, plus pandoc).
+
+De printkaarten maakt de Action niet: stap 13 heeft de grote bestanden in `work/`, `data/raw/` en `output/rem/` nodig. Draai die lokaal
+en kopieer de PDF's uit `output/print/` daarna naar `print/`; de Action zet ze op https://lauramoria.github.io/eemwandeling/print/,
+waar de webkaart naar linkt. Doe dat na elke wijziging van de routes, stops of dagindeling.
 
 Stap 01 t/m 07 blijven lokaal (`Rscript scripts/run_pipeline.R`): draai ze, commit `web/` en de Action doet de rest. Eenmalig instellen:
 *Settings > Pages > Source: GitHub Actions*.
