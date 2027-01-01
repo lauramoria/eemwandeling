@@ -66,9 +66,10 @@ steps <- list(
   "16" = \(cfg) run_script(cfg, "16_waterkwaliteit_tijdreeksen.R"),
   "17" = \(cfg) run_script(cfg, "17_waterplanten_wkp.R"),
   "18" = \(cfg) run_script(cfg, "18_macrofauna_wkp.R"),
-  "19" = \(cfg) run_script(cfg, "19_toxische_druk_mspaf.R")
+  "19" = \(cfg) run_script(cfg, "19_toxische_druk_mspaf.R"),
+  "20" = \(cfg) run_script(cfg, "20_onderweg.R")
 )
-default_steps <- setdiff(names(steps), c("10", "11", "12", "13", "14", "15", "16", "17", "18", "19"))
+default_steps <- setdiff(names(steps), c("10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"))
 
 wanted <- commandArgs(trailingOnly = TRUE)
 if (length(wanted) == 0) wanted <- default_steps

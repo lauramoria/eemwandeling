@@ -52,10 +52,13 @@ jobs:
         run: Rscript -e 'install.packages(c("jsonlite", "base64enc"))'
       - name: Build stand-alone HTML (step 08, base R + jsonlite + base64enc)
         run: Rscript scripts/08_standalone_html.R
+      - name: Build page for walkers (step 20, base R + jsonlite)
+        run: Rscript scripts/20_onderweg.R
       - name: Prepare site
         run: |
           mkdir -p _site
           cp output/Eemwandeling_kaart.html _site/index.html
+          cp -r output/onderweg _site/onderweg
           touch _site/.nojekyll
           # maps to print, made locally with step 13
           cp -r print _site/print
